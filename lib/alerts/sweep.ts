@@ -2,7 +2,9 @@ import type { PortfolioRow } from "@/lib/health/row";
 
 import {
   ALERT_OUTCOMES,
+  clearsTheRecord,
   isWarningOutcome,
+  recordsTheWarning,
   type AlertOutcome,
 } from "./outcome";
 import { alertReading } from "./reading";
@@ -113,4 +115,25 @@ export function countWarnings(
   swept: readonly ProjectAlertDecision[],
 ): number {
   return swept.filter((one) => isWarningOutcome(one.decision.outcome)).length;
+}
+
+/**
+ * Whether recording this sweep would change anything.
+ *
+ * The question the button on the health page asks. Three of the six outcomes
+ * write a row and one takes a row down; the other two leave the table exactly
+ * as it was, so a sweep made up entirely of those is a press that does nothing
+ * and should not be offered as though it did.
+ *
+ * Built from the two predicates rather than a list of outcomes, so an outcome
+ * added later is covered by whichever of them claims it rather than by this
+ * being updated separately and disagreeing with what the write actually does.
+ */
+export function hasAlertsToRecord(
+  swept: readonly ProjectAlertDecision[],
+): boolean {
+  return swept.some(
+    ({ decision }) =>
+      recordsTheWarning(decision.outcome) || clearsTheRecord(decision.outcome),
+  );
 }
