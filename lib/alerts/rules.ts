@@ -1,3 +1,7 @@
+import { calendarDayGap } from "@/lib/dates";
+
+import type { StandingAlert } from "./standing";
+
 /**
  * The rules that decide whether a flagged project is warned about today.
  *
@@ -62,3 +66,30 @@ export type AlertRules = {
 export const DEFAULT_ALERT_RULES: AlertRules = Object.freeze({
   remindAfterDays: REMIND_AFTER_DAYS,
 });
+
+/**
+ * How many days ago the standing warning was given, or nothing if there is no
+ * standing warning.
+ *
+ * `calendarDayGap` and not a subtraction of timestamps, so the answer is whole
+ * days between two dates and a warning given at six in the evening is a day
+ * old the following morning rather than eighteen hours old.
+ *
+ * Negative when the record is dated after today. That is not a case to swallow
+ * — it means a clock went backwards or a record was written for a day that has
+ * not happened — and the figure says so rather than clamping to nought, which
+ * would read as "warned today" about a warning from next week. The rule below
+ * refuses to remind on it either way.
+ *
+ * It throws if either date is not a calendar date, because `calendarDayGap`
+ * does. A record whose day cannot be read is a record the rules cannot reason
+ * about at all, and quietly treating it as fresh would suppress a project for
+ * ever.
+ */
+export function daysSinceWarning(
+  record: StandingAlert | null,
+  today: string,
+): number | null {
+  if (record === null) return null;
+  return calendarDayGap(record.lastWarnedOn, today);
+}
