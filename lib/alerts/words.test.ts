@@ -6,14 +6,17 @@ import { ALERT_OUTCOMES } from "./outcome";
 import type { AlertReading } from "./reading";
 import { decideAlert } from "./rules";
 import type { StandingAlert } from "./standing";
+import type { ProjectAlertDecision } from "./sweep";
 import {
   ALERT_OUTCOME_LABELS,
   alertCell,
   alertOutcomeLabel,
   alertSentence,
   daysAgoPhrase,
+  describeAlerts,
   FIRST_WARNING_CLAUSE,
   NO_RECORD_CLAUSE,
+  NOTHING_TO_REPORT,
 } from "./words";
 
 describe("alertOutcomeLabel", () => {
@@ -202,5 +205,86 @@ describe("alertCell", () => {
     expect(alertCell(decideAlert(READING, RECORD, "2026-12-09")).outcome).toBe(
       "remind",
     );
+  });
+});
+
+/** A decision with the given outcome, as a sweep would hand one over. */
+function swept(
+  projectId: string,
+  reading: AlertReading | null,
+  record: StandingAlert | null,
+  today = "2026-11-27",
+): ProjectAlertDecision {
+  return { projectId, decision: decideAlert(reading, record, today) };
+}
+
+describe("describeAlerts", () => {
+  it("says there is nothing to report on an empty sweep", () => {
+    expect(describeAlerts([])).toBe(NOTHING_TO_REPORT);
+  });
+
+  it("says there is nothing to report when nothing is flagged", () => {
+    expect(describeAlerts([swept("prj_1", null, null)])).toBe(
+      NOTHING_TO_REPORT,
+    );
+  });
+
+  it("counts a single warning in the singular", () => {
+    expect(describeAlerts([swept("prj_1", READING, null)])).toBe(
+      "1 warning to report.",
+    );
+  });
+
+  it("counts several warnings in the plural", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", READING, null),
+        swept("prj_2", READING, null),
+      ]),
+    ).toBe("2 warnings to report.");
+  });
+
+  it("reports the flags that have already been said", () => {
+    expect(describeAlerts([swept("prj_1", READING, RECORD)])).toBe(
+      "1 already reported.",
+    );
+  });
+
+  it("puts the warnings before what has already been said", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", READING, RECORD),
+        swept("prj_2", READING, null),
+      ]),
+    ).toBe("1 warning to report, 1 already reported.");
+  });
+
+  it("puts the recoveries last", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", READING, null),
+        swept("prj_2", READING, RECORD),
+        swept("prj_3", null, RECORD),
+      ]),
+    ).toBe("1 warning to report, 1 already reported, 1 recovered.");
+  });
+
+  it("counts several recoveries in the plural", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", null, RECORD),
+        swept("prj_2", null, RECORD),
+      ]),
+    ).toBe("2 recovered.");
+  });
+
+  it("leaves unflagged projects out of every count", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", READING, null),
+        swept("prj_2", null, null),
+        swept("prj_3", null, null),
+      ]),
+    ).toBe("1 warning to report.");
   });
 });
