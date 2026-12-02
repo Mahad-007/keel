@@ -5,7 +5,11 @@ import type { Database } from "@/lib/db";
 import { createTestDb } from "@/lib/db/testing";
 
 import { createClient } from "./clients";
-import { getProjectAlert, recordProjectAlert } from "./project-alerts";
+import {
+  clearProjectAlert,
+  getProjectAlert,
+  recordProjectAlert,
+} from "./project-alerts";
 import { createProject, deleteProject } from "./projects";
 
 let db: Database;
@@ -176,5 +180,48 @@ describe("recordProjectAlert, repeating a warning", () => {
     );
 
     expect(row.reason).toBeNull();
+  });
+});
+
+describe("clearProjectAlert", () => {
+  it("takes the record down and says it did", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+
+    expect(await clearProjectAlert(projectId, db)).toBe(true);
+    expect(await getProjectAlert(projectId, db)).toBeNull();
+  });
+
+  it("says there was nothing to take down for an unflagged project", async () => {
+    expect(await clearProjectAlert(projectId, db)).toBe(false);
+  });
+
+  it("says there was nothing to take down for a missing project", async () => {
+    expect(await clearProjectAlert("prj_nope", db)).toBe(false);
+  });
+
+  it("leaves other projects' records where they are", async () => {
+    const clientId = (await createClient({ name: "Anvil Co" }, db)).id;
+    const other = (await createProject({ clientId, name: "Rebrand" }, db)).id;
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await recordProjectAlert(
+      { projectId: other, reading: WATCH, on: "2026-11-25" },
+      db,
+    );
+
+    await clearProjectAlert(projectId, db);
+
+    expect(await getProjectAlert(other, db)).not.toBeNull();
+  });
+
+  it("lets a cleared project be warned about afresh", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await clearProjectAlert(projectId, db);
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-12-20" },
+      db,
+    );
+
+    expect(row.firstWarnedOn).toBe("2026-12-20");
+    expect(row.warnedCount).toBe(1);
   });
 });
