@@ -190,3 +190,83 @@ describe("decideAlert, on a warning already given", () => {
     ).toBe("suppress");
   });
 });
+
+describe("decideAlert, on a warning that has changed", () => {
+  it("restates a project that has moved from watch to over", () => {
+    const watched: StandingAlert = {
+      ...RECORD,
+      band: "watch",
+      reason: "contract-nearly-spent",
+    };
+
+    expect(decideAlert(READING, watched, "2026-11-26").outcome).toBe("restate");
+  });
+
+  it("restates a project that has eased from over to watch", () => {
+    expect(
+      decideAlert(
+        { band: "watch", reason: "contract-nearly-spent" },
+        RECORD,
+        "2026-11-26",
+      ).outcome,
+    ).toBe("restate");
+  });
+
+  it("restates the same band flagged for a different comparison", () => {
+    const watched: StandingAlert = {
+      ...RECORD,
+      band: "watch",
+      reason: "contract-nearly-spent",
+    };
+
+    expect(
+      decideAlert(
+        { band: "watch", reason: "burn-ahead-of-delivery" },
+        watched,
+        "2026-11-26",
+      ).outcome,
+    ).toBe("restate");
+  });
+
+  it("restates a change on the day the record was written", () => {
+    expect(
+      decideAlert(
+        { band: "watch", reason: "contract-nearly-spent" },
+        RECORD,
+        "2026-11-25",
+      ).outcome,
+    ).toBe("restate");
+  });
+
+  it("prefers restating to reminding when both would apply", () => {
+    expect(
+      decideAlert(
+        { band: "watch", reason: "contract-nearly-spent" },
+        RECORD,
+        "2027-03-01",
+      ).outcome,
+    ).toBe("restate");
+  });
+});
+
+describe("decideAlert, on a project that has recovered", () => {
+  it("withdraws the record when the project is no longer flagged", () => {
+    const decision = decideAlert(null, RECORD, "2026-12-02");
+
+    expect(decision.outcome).toBe("withdraw");
+    expect(decision.reading).toBeNull();
+    expect(decision.record).toEqual(RECORD);
+  });
+
+  it("withdraws however recently the warning was given", () => {
+    expect(decideAlert(null, RECORD, "2026-11-25").outcome).toBe("withdraw");
+  });
+
+  it("withdraws however long the record has stood", () => {
+    expect(decideAlert(null, RECORD, "2028-01-01").outcome).toBe("withdraw");
+  });
+
+  it("still reports how old the withdrawn warning was", () => {
+    expect(decideAlert(null, RECORD, "2026-12-02").daysSince).toBe(7);
+  });
+});
