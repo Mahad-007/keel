@@ -63,3 +63,67 @@ export function failedRecordAlertsState(
 ): RecordAlertsState {
   return { recorded: null, formError };
 }
+
+/**
+ * What a press that found nothing to do says.
+ *
+ * The ordinary outcome on the second press of a day, and worth a sentence
+ * rather than silence: a button that reports nothing looks like a button that
+ * failed, and the whole point of this milestone is that pressing it twice is
+ * harmless.
+ */
+export const NOTHING_RECORDED =
+  "Nothing to record — every flag on the table has already been reported.";
+
+/**
+ * The problem shown when the records could not be written.
+ *
+ * Says what did *not* happen, because that is the actionable half: nothing was
+ * stored, so the table is still telling the truth and pressing again is safe.
+ */
+export const RECORD_ALERTS_FAILED =
+  "Nothing was recorded. The warnings could not be saved.";
+
+/**
+ * The problem shown when the press never came back at all.
+ *
+ * A dropped connection, a tab suspended mid-request, a page left open across a
+ * deploy. The write may or may not have gone through, which is why this says
+ * so rather than claiming either — and it is safe to retry whichever way it
+ * went, because recording the same sweep twice records it once.
+ */
+export const RECORD_ALERTS_NO_ANSWER =
+  "The server never answered. Reload the page to see what was recorded.";
+
+/**
+ * What the last press came to, in one sentence, or nothing before the first.
+ *
+ * Two figures, each left out when it is nought, for the reason
+ * `describeAlerts` leaves its clauses out: "Recorded 2 warnings" is a press
+ * that did something and "took 1 record down" is a different thing it did,
+ * and a sentence that reported both at nought would be the longest way
+ * possible to say nothing happened.
+ */
+export function recordedAlertsNotice(state: RecordAlertsState): string | null {
+  const { recorded } = state;
+  if (recorded === null) return null;
+
+  const clauses: string[] = [];
+  if (recorded.warnings > 0) {
+    clauses.push(
+      recorded.warnings === 1
+        ? "Recorded 1 warning"
+        : `Recorded ${recorded.warnings} warnings`,
+    );
+  }
+  if (recorded.withdrawn > 0) {
+    clauses.push(
+      recorded.withdrawn === 1
+        ? "took 1 record down"
+        : `took ${recorded.withdrawn} records down`,
+    );
+  }
+
+  if (clauses.length === 0) return NOTHING_RECORDED;
+  return `${clauses.join(" and ")}.`;
+}
