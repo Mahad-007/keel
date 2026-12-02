@@ -3,10 +3,16 @@ import { describe, expect, it } from "vitest";
 import { NO_FIGURE } from "@/lib/health/words";
 
 import { ALERT_OUTCOMES } from "./outcome";
+import type { AlertReading } from "./reading";
+import { decideAlert } from "./rules";
+import type { StandingAlert } from "./standing";
 import {
   ALERT_OUTCOME_LABELS,
   alertOutcomeLabel,
+  alertSentence,
   daysAgoPhrase,
+  FIRST_WARNING_CLAUSE,
+  NO_RECORD_CLAUSE,
 } from "./words";
 
 describe("alertOutcomeLabel", () => {
@@ -57,5 +63,101 @@ describe("daysAgoPhrase", () => {
 
   it("gives the date for a day that has not happened", () => {
     expect(daysAgoPhrase(-3, "2026-12-05")).toBe("on Dec 5, 2026");
+  });
+});
+
+/** An over-scope warning given on 25 November and never repeated. */
+const RECORD: StandingAlert = {
+  band: "over",
+  reason: "contract-overspent",
+  firstWarnedOn: "2026-11-25",
+  lastWarnedOn: "2026-11-25",
+  warnedCount: 1,
+};
+
+/** The reading that produced it. */
+const READING: AlertReading = { band: "over", reason: "contract-overspent" };
+
+describe("alertSentence", () => {
+  it("says nothing about a project nobody has ever flagged", () => {
+    expect(alertSentence(decideAlert(null, null, "2026-12-02"))).toBeNull();
+  });
+
+  it("says a first warning has nothing behind it", () => {
+    expect(alertSentence(decideAlert(READING, null, "2026-12-02"))).toBe(
+      FIRST_WARNING_CLAUSE,
+    );
+  });
+
+  it("says when a suppressed warning was reported", () => {
+    expect(alertSentence(decideAlert(READING, RECORD, "2026-11-27"))).toBe(
+      "Already reported 2 days ago.",
+    );
+  });
+
+  it("counts the repeats of a warning given more than once", () => {
+    const repeated = { ...RECORD, lastWarnedOn: "2026-12-01", warnedCount: 3 };
+
+    expect(alertSentence(decideAlert(READING, repeated, "2026-12-02"))).toBe(
+      "Reported 3 times, most recently yesterday.",
+    );
+  });
+
+  it("says a repeat is due and how long it has been", () => {
+    expect(alertSentence(decideAlert(READING, RECORD, "2026-12-09"))).toBe(
+      "Last reported 14 days ago and still flagged, so it is due again.",
+    );
+  });
+
+  it("says a restated warning has got worse", () => {
+    const watched: StandingAlert = {
+      ...RECORD,
+      band: "watch",
+      reason: "contract-nearly-spent",
+    };
+
+    expect(alertSentence(decideAlert(READING, watched, "2026-11-26"))).toBe(
+      "Worse than the warning on record, given yesterday.",
+    );
+  });
+
+  it("says a restated warning no longer says what it said", () => {
+    expect(
+      alertSentence(
+        decideAlert(
+          { band: "watch", reason: "contract-nearly-spent" },
+          RECORD,
+          "2026-11-26",
+        ),
+      ),
+    ).toBe("No longer what the warning on record said, given yesterday.");
+  });
+
+  it("says how long a withdrawn warning had stood", () => {
+    expect(alertSentence(decideAlert(null, RECORD, "2026-12-02"))).toBe(
+      "Flagged since Nov 25, 2026 and no longer, so the record comes down.",
+    );
+  });
+
+  it("falls back rather than leaving a label with nothing under it", () => {
+    const decision = { ...decideAlert(READING, RECORD, "2026-12-02") };
+
+    expect(alertSentence({ ...decision, record: null })).toBe(
+      NO_RECORD_CLAUSE,
+    );
+  });
+
+  it("has a sentence for every outcome but the quiet one", () => {
+    const decisions = [
+      decideAlert(READING, null, "2026-12-02"),
+      decideAlert(READING, RECORD, "2026-11-27"),
+      decideAlert(READING, RECORD, "2026-12-09"),
+      decideAlert({ band: "watch", reason: null }, RECORD, "2026-11-26"),
+      decideAlert(null, RECORD, "2026-12-02"),
+    ];
+
+    for (const decision of decisions) {
+      expect(alertSentence(decision)).not.toBeNull();
+    }
   });
 });
