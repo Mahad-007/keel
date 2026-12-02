@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { NO_FIGURE } from "@/lib/health/words";
 
 import type { AlertOutcome } from "./outcome";
@@ -50,4 +51,25 @@ export const ALERT_OUTCOME_LABELS: Record<AlertOutcome, string> = {
  */
 export function alertOutcomeLabel(outcome: AlertOutcome): string {
   return ALERT_OUTCOME_LABELS[outcome];
+}
+
+/**
+ * When something happened, given how many days ago it was.
+ *
+ * "2 days ago" is the useful form and the one a reader can act on, but it
+ * reads badly at both ends: "0 days ago" is nobody's phrasing for this
+ * morning, and "1 days ago" is a typo. So the first two days are words and
+ * the rest is a count.
+ *
+ * A day in the future gets the date instead. That is a record dated ahead of
+ * today, which means a clock went backwards or a row was written for a day
+ * that has not happened, and "-3 days ago" would be a bug shown to a reader as
+ * if it were a measurement. The date is the honest answer: it says what is in
+ * the column and lets whoever sees it work out that something is wrong.
+ */
+export function daysAgoPhrase(days: number, on: string): string {
+  if (days < 0) return `on ${formatDate(on)}`;
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
 }
