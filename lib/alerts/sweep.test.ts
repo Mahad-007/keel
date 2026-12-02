@@ -7,7 +7,12 @@ import type { LoggedTotals } from "@/lib/time/rollup";
 
 import { ALERT_OUTCOMES } from "./outcome";
 import type { StandingAlert } from "./standing";
-import { countByOutcome, countWarnings, sweepAlerts } from "./sweep";
+import {
+  countByOutcome,
+  countWarnings,
+  hasAlertsToRecord,
+  sweepAlerts,
+} from "./sweep";
 
 /** A $10,000 engagement billing at $100 an hour, judged at the defaults. */
 function project(id: string, name: string): HealthProject {
@@ -199,5 +204,40 @@ describe("countWarnings", () => {
     expect(countWarnings(sweepAlerts([OVER_ROW], records, "2026-12-09"))).toBe(
       1,
     );
+  });
+});
+
+describe("hasAlertsToRecord", () => {
+  it("has nothing to record for an empty sweep", () => {
+    expect(hasAlertsToRecord([])).toBe(false);
+  });
+
+  it("has a first warning to record", () => {
+    expect(hasAlertsToRecord(sweepAlerts([OVER_ROW], new Map(), "2026-12-02")))
+      .toBe(true);
+  });
+
+  it("has nothing to record when every flag is already on file", () => {
+    const records = new Map([["prj_over", OVER_RECORD]]);
+
+    expect(
+      hasAlertsToRecord(
+        sweepAlerts([OVER_ROW, HEALTHY_ROW], records, "2026-12-02"),
+      ),
+    ).toBe(false);
+  });
+
+  it("has a record to take down after a recovery", () => {
+    const records = new Map([["prj_fine", OVER_RECORD]]);
+
+    expect(
+      hasAlertsToRecord(sweepAlerts([HEALTHY_ROW], records, "2026-12-02")),
+    ).toBe(true);
+  });
+
+  it("has nothing to record for a studio with nothing flagged", () => {
+    expect(
+      hasAlertsToRecord(sweepAlerts([HEALTHY_ROW], new Map(), "2026-12-02")),
+    ).toBe(false);
   });
 });
