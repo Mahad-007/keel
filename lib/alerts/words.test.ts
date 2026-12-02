@@ -15,6 +15,7 @@ import {
   daysAgoPhrase,
   describeAlerts,
   FIRST_WARNING_CLAUSE,
+  NO_ALERT_CELL,
   NO_RECORD_CLAUSE,
   NOTHING_TO_REPORT,
 } from "./words";
@@ -286,5 +287,15 @@ describe("describeAlerts", () => {
         swept("prj_3", null, null),
       ]),
     ).toBe("1 warning to report.");
+  });
+});
+
+describe("NO_ALERT_CELL", () => {
+  it("reads as nothing to report", () => {
+    expect(NO_ALERT_CELL).toEqual(alertCell(decideAlert(null, null, "2026-12-02")));
+  });
+
+  it("cannot be rewritten by whatever renders it", () => {
+    expect(Object.isFrozen(NO_ALERT_CELL)).toBe(true);
   });
 });
