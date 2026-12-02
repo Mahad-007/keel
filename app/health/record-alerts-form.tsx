@@ -6,6 +6,7 @@ import { AlertNote, SubmitButton } from "@/components/form";
 import {
   failedRecordAlertsState,
   INITIAL_RECORD_ALERTS_STATE,
+  RECORD_ALERTS_LABEL,
   RECORD_ALERTS_NO_ANSWER,
   recordedAlertsNotice,
   type RecordAlertsState,
@@ -39,22 +40,12 @@ import {
  */
 export function RecordAlertsForm({
   record,
-  label,
 }: {
   /** The write, declared by the page that served this form. */
   record: (
     previous: RecordAlertsState,
     formData: FormData,
   ) => Promise<RecordAlertsState>;
-  /**
-   * What the button says, which depends on whether there is anything to
-   * record.
-   *
-   * Decided by the page from the sweep it rendered rather than here, so the
-   * button and the summary beside it are describing one reading. A label this
-   * component chose would be a second opinion about what the table shows.
-   */
-  label: string;
 }) {
   /*
     The press has to come back with a state even when the call itself fails.
@@ -91,7 +82,7 @@ export function RecordAlertsForm({
       )}
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton variant="secondary" pendingLabel="Recording…">
-          {label}
+          {RECORD_ALERTS_LABEL}
         </SubmitButton>
         {/*
           Rendered empty rather than conditionally, because a live region has

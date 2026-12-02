@@ -129,3 +129,19 @@ export function recordedAlertsNotice(state: RecordAlertsState): string | null {
   if (recorded.warnings === 0) return `Took ${taken} down.`;
   return `Recorded ${warnings} and took ${taken} down.`;
 }
+
+/**
+ * What the button says.
+ *
+ * "Record" rather than "Acknowledge" or "Dismiss", because recording is what
+ * it does: the row stays on the table and keeps its verdict, and what changes
+ * is that the studio has now been told. A button called "Dismiss" would
+ * promise to make a flagged project go away, which is the one thing this page
+ * must never seem to offer.
+ *
+ * One label whether there is anything to record or not. The sentence under it
+ * says which, and a button that renamed itself to "Nothing to record" would
+ * be inviting a press it had just said was pointless — while removing it would
+ * take the live region reporting the last press away with it.
+ */
+export const RECORD_ALERTS_LABEL = "Record these warnings";
