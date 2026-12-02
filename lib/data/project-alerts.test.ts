@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import type { AlertReading } from "@/lib/alerts/reading";
+import type { Database } from "@/lib/db";
+import { createTestDb } from "@/lib/db/testing";
+
+import { createClient } from "./clients";
+import { getProjectAlert, recordProjectAlert } from "./project-alerts";
+import { createProject, deleteProject } from "./projects";
+
+let db: Database;
+let projectId: string;
+
+/** The warning an over-scope project produces. */
+const OVER: AlertReading = { band: "over", reason: "contract-overspent" };
+
+/** The warning a project nearing its contract produces. */
+const WATCH: AlertReading = { band: "watch", reason: "contract-nearly-spent" };
+
+beforeEach(async () => {
+  db = await createTestDb();
+  const clientId = (await createClient({ name: "Harbour Co" }, db)).id;
+  projectId = (await createProject({ clientId, name: "Site rebuild" }, db)).id;
+});
+
+describe("getProjectAlert", () => {
+  it("answers nothing for a project nobody has warned about", async () => {
+    expect(await getProjectAlert(projectId, db)).toBeNull();
+  });
+
+  it("answers nothing for a project that does not exist", async () => {
+    expect(await getProjectAlert("prj_nope", db)).toBeNull();
+  });
+
+  it("reads back the warning that was recorded", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+
+    const row = await getProjectAlert(projectId, db);
+
+    expect(row?.band).toBe("over");
+    expect(row?.reason).toBe("contract-overspent");
+  });
+});
+
+describe("recordProjectAlert", () => {
+  it("stores the warning and hands back the saved row", async () => {
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+
+    expect(row.id).toMatch(/^alr_/);
+    expect(row.projectId).toBe(projectId);
+    expect(row.band).toBe("over");
+    expect(row.reason).toBe("contract-overspent");
+  });
+
+  it("dates both ends of a first warning to the day it was given", async () => {
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+
+    expect(row.firstWarnedOn).toBe("2026-11-25");
+    expect(row.lastWarnedOn).toBe("2026-11-25");
+  });
+
+  it("counts a first warning as one rather than none", async () => {
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+
+    expect(row.warnedCount).toBe(1);
+  });
+
+  it("stores a warning the classifier could not explain", async () => {
+    const row = await recordProjectAlert(
+      { projectId, reading: { band: "over", reason: null }, on: "2026-11-25" },
+      db,
+    );
+
+    expect(row.reason).toBeNull();
+  });
+
+  it("refuses to record a healthy project as a standing warning", async () => {
+    await expect(
+      recordProjectAlert(
+        { projectId, reading: { band: "healthy", reason: null }, on: "2026-11-25" },
+        db,
+      ),
+    ).rejects.toThrow(/flagged band/);
+  });
+
+  it("refuses a warning day that is a moment rather than a date", async () => {
+    await expect(
+      recordProjectAlert(
+        { projectId, reading: OVER, on: "2026-11-25T09:00:00.000Z" },
+        db,
+      ),
+    ).rejects.toThrow(/calendar date/);
+  });
+
+  it("refuses a warning against a project that does not exist", async () => {
+    await expect(
+      recordProjectAlert(
+        { projectId: "prj_nope", reading: OVER, on: "2026-11-25" },
+        db,
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("drops the record when the project it belongs to is deleted", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await deleteProject(projectId, db);
+
+    expect(await getProjectAlert(projectId, db)).toBeNull();
+  });
+});
+
+describe("recordProjectAlert, repeating a warning", () => {
+  it("keeps one row for a project warned about twice", async () => {
+    const first = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+    const second = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-12-09" },
+      db,
+    );
+
+    expect(second.id).toBe(first.id);
+  });
+
+  it("keeps the day the run of warnings began", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-12-09" },
+      db,
+    );
+
+    expect(row.firstWarnedOn).toBe("2026-11-25");
+    expect(row.lastWarnedOn).toBe("2026-12-09");
+  });
+
+  it("counts every warning given", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-12-09" }, db);
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-12-23" },
+      db,
+    );
+
+    expect(row.warnedCount).toBe(3);
+  });
+
+  it("replaces what was said with what is being said now", async () => {
+    await recordProjectAlert(
+      { projectId, reading: WATCH, on: "2026-11-25" },
+      db,
+    );
+    const row = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-26" },
+      db,
+    );
+
+    expect(row.band).toBe("over");
+    expect(row.reason).toBe("contract-overspent");
+  });
+
+  it("replaces a named reason with one the classifier could not name", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    const row = await recordProjectAlert(
+      { projectId, reading: { band: "over", reason: null }, on: "2026-11-26" },
+      db,
+    );
+
+    expect(row.reason).toBeNull();
+  });
+});
