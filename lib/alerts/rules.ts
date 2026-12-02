@@ -35,3 +35,30 @@
  * other than whoever wrote it down.
  */
 export const REMIND_AFTER_DAYS = 14;
+
+/**
+ * The settings the rules are applied at.
+ *
+ * One field, which looks like a type that did not need writing. It is here for
+ * the reason `CreepThresholds` is: a rule applied at a figure has to be
+ * explainable at that figure, and a decision that read the constant directly
+ * could not be tested at anything else. Every test below sets a shorter
+ * fortnight, and that is the point — the rule and the number it is applied at
+ * are two separate things, and the second is the one that will acquire a form
+ * when Day 038's chain is extended to cover it.
+ */
+export type AlertRules = {
+  /** How many days a warning stays said before it is repeated. */
+  readonly remindAfterDays: number;
+};
+
+/**
+ * The rules nothing has configured: the fortnight above.
+ *
+ * Frozen, like `DEFAULT_CREEP_THRESHOLDS`, because it is handed to every
+ * project in a sweep and one that could be written to would let a single
+ * caller change the rules for the whole studio.
+ */
+export const DEFAULT_ALERT_RULES: AlertRules = Object.freeze({
+  remindAfterDays: REMIND_AFTER_DAYS,
+});
