@@ -10,6 +10,7 @@ import type { ProjectAlertDecision } from "./sweep";
 import {
   ALERT_OUTCOME_LABELS,
   alertCell,
+  alertCellsByProject,
   alertOutcomeLabel,
   alertSentence,
   daysAgoPhrase,
@@ -297,5 +298,27 @@ describe("NO_ALERT_CELL", () => {
 
   it("cannot be rewritten by whatever renders it", () => {
     expect(Object.isFrozen(NO_ALERT_CELL)).toBe(true);
+  });
+});
+
+describe("alertCellsByProject", () => {
+  it("is empty for an empty sweep", () => {
+    expect(alertCellsByProject([]).size).toBe(0);
+  });
+
+  it("files each cell under the project it is about", () => {
+    const cells = alertCellsByProject([
+      swept("prj_1", READING, null),
+      swept("prj_2", READING, RECORD),
+    ]);
+
+    expect(cells.get("prj_1")?.label).toBe("New");
+    expect(cells.get("prj_2")?.label).toBe("Reported");
+  });
+
+  it("has nothing under a project the sweep did not cover", () => {
+    expect(
+      alertCellsByProject([swept("prj_1", READING, null)]).get("prj_2"),
+    ).toBeUndefined();
   });
 });

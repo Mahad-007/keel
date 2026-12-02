@@ -262,3 +262,19 @@ export const NO_ALERT_CELL: AlertCell = Object.freeze({
   sentence: null,
   warning: false,
 });
+
+/**
+ * The cells for a sweep, indexed by the project each is about.
+ *
+ * The shape a table wants, because a row is rendered by id and not by
+ * position: the decisions come back in the portfolio's order, but a component
+ * that relied on that would be one `slice` away from printing one project's
+ * alert against another's name — and both would look plausible.
+ */
+export function alertCellsByProject(
+  swept: readonly ProjectAlertDecision[],
+): Map<string, AlertCell> {
+  return new Map(
+    swept.map(({ projectId, decision }) => [projectId, alertCell(decision)]),
+  );
+}
