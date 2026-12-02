@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { daysSinceWarning, DEFAULT_ALERT_RULES, REMIND_AFTER_DAYS } from "./rules";
+import {
+  daysSinceWarning,
+  DEFAULT_ALERT_RULES,
+  REMIND_AFTER_DAYS,
+  reminderDue,
+} from "./rules";
 import type { StandingAlert } from "./standing";
 
 /** An over-scope warning given on 25 November and never repeated. */
@@ -60,5 +65,46 @@ describe("daysSinceWarning", () => {
         "2026-12-02",
       ),
     ).toThrow(/not a calendar date/);
+  });
+});
+
+describe("reminderDue", () => {
+  const rules = { remindAfterDays: 14 };
+
+  it("holds a warning given today", () => {
+    expect(reminderDue(0, rules)).toBe(false);
+  });
+
+  it("holds a warning the day before the interval is up", () => {
+    expect(reminderDue(13, rules)).toBe(false);
+  });
+
+  it("repeats a warning on the day the interval is up", () => {
+    expect(reminderDue(14, rules)).toBe(true);
+  });
+
+  it("repeats a warning long past the interval", () => {
+    expect(reminderDue(200, rules)).toBe(true);
+  });
+
+  it("has nothing to repeat without a record", () => {
+    expect(reminderDue(null, rules)).toBe(false);
+  });
+
+  it("applies whatever interval it is given", () => {
+    expect(reminderDue(3, { remindAfterDays: 3 })).toBe(true);
+    expect(reminderDue(3, { remindAfterDays: 30 })).toBe(false);
+  });
+
+  it("switches reminders off rather than firing one every day at nought", () => {
+    expect(reminderDue(0, { remindAfterDays: 0 })).toBe(false);
+  });
+
+  it("switches reminders off on a negative interval", () => {
+    expect(reminderDue(90, { remindAfterDays: -7 })).toBe(false);
+  });
+
+  it("never repeats a warning dated after today", () => {
+    expect(reminderDue(-3, rules)).toBe(false);
   });
 });
