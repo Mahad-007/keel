@@ -49,3 +49,22 @@ export const ALERT_OUTCOMES = [
 
 /** What one reading of one project does to the warning standing against it. */
 export type AlertOutcome = (typeof ALERT_OUTCOMES)[number];
+
+/**
+ * Whether this outcome puts a warning in front of somebody today.
+ *
+ * The question the whole milestone turns on, and it is deliberately not "is
+ * this project flagged". Four of the six outcomes belong to a flagged project
+ * and only three of them are warnings — `suppress` is a flag that has already
+ * been reported, which is a project to worry about and not a thing to say
+ * again.
+ *
+ * Written as "none of the three that say nothing" rather than as a list of the
+ * three that do, so a seventh outcome added to the list above is reported by
+ * default. That is the right direction to be wrong in: a warning nobody has
+ * taught this predicate about should arrive too loudly rather than be folded
+ * in with the projects that are fine.
+ */
+export function isWarningOutcome(outcome: AlertOutcome): boolean {
+  return outcome !== "suppress" && outcome !== "withdraw" && outcome !== "none";
+}
