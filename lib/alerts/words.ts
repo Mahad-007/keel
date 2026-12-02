@@ -4,6 +4,11 @@ import { NO_FIGURE } from "@/lib/health/words";
 import { isWarningOutcome, type AlertOutcome } from "./outcome";
 import type { AlertDecision } from "./rules";
 import { isWorseWarning } from "./severity";
+import {
+  countByOutcome,
+  countWarnings,
+  type ProjectAlertDecision,
+} from "./sweep";
 
 /**
  * The words a reader sees for what a sweep decided, and the sentences under
@@ -179,4 +184,58 @@ export function alertCell(decision: AlertDecision): AlertCell {
     sentence: alertSentence(decision),
     warning: isWarningOutcome(decision.outcome),
   };
+}
+
+/**
+ * What a studio with nothing flagged has to report.
+ *
+ * Named rather than written where it is used, because it is the sentence a
+ * good day produces and it is the one worth reading twice. A page whose
+ * flagged count is nought should say so in words: a blank space where a
+ * summary goes is indistinguishable from a summary that failed to render, and
+ * this is the line somebody wants to see every morning.
+ */
+export const NOTHING_TO_REPORT = "Nothing flagged, so there is nothing to report.";
+
+/**
+ * What this sweep comes to, in one line: how much is new, how much has already
+ * been said, and how much has come off the list.
+ *
+ * Three clauses, each left out when it is nought, which is what makes the line
+ * worth reading. "1 warning to report, 7 already reported" is a morning with
+ * one thing to do in it; "8 already reported" is a morning with none, and the
+ * difference between those two is the entire point of storing anything.
+ *
+ * The warnings come first because they are the only part that asks anything of
+ * the reader. The recoveries come last because they are good news, and good
+ * news at the front of a sentence is how the bad news in it gets skipped.
+ *
+ * `suppress` and `withdraw` are counted from the sweep rather than from the
+ * table, so the figures describe what this reading found rather than what the
+ * table happens to hold — a record against a paused project is in the table
+ * and is not in the sweep, and reporting it here would be a count a reader
+ * could not reconcile with the rows in front of them.
+ */
+export function describeAlerts(
+  swept: readonly ProjectAlertDecision[],
+): string {
+  const counts = countByOutcome(swept);
+  const warnings = countWarnings(swept);
+  const clauses: string[] = [];
+
+  if (warnings > 0) {
+    clauses.push(
+      warnings === 1 ? "1 warning to report" : `${warnings} warnings to report`,
+    );
+  }
+  if (counts.suppress > 0) {
+    clauses.push(`${counts.suppress} already reported`);
+  }
+  if (counts.withdraw > 0) {
+    clauses.push(
+      counts.withdraw === 1 ? "1 recovered" : `${counts.withdraw} recovered`,
+    );
+  }
+
+  return clauses.length === 0 ? NOTHING_TO_REPORT : `${clauses.join(", ")}.`;
 }
