@@ -197,3 +197,48 @@ export async function clearProjectAlert(
 
   return cleared.length > 0;
 }
+
+/**
+ * Every standing warning in the studio.
+ *
+ * One query rather than one per project, which is the read the health page
+ * makes. A studio with forty open engagements would otherwise spend forty
+ * round trips to learn which of its rows were news, and the page would get
+ * slower the more work there was to worry about.
+ *
+ * Unscoped and unordered, because there is nothing to scope or order by: there
+ * is one row per flagged project, the flagged projects are the few, and the
+ * caller matches them to its own rows by id rather than reading them down a
+ * page. The page does not get this cheaply by accident — the whole table is
+ * the records that are standing, since a recovery takes its row down.
+ *
+ * Phase 8 is where this acquires an owner. Until then it reads the whole
+ * table, which is the whole studio.
+ */
+export async function listProjectAlerts(
+  database: Database = db,
+): Promise<ProjectAlert[]> {
+  return database.select().from(projectAlerts);
+}
+
+/**
+ * The standing warnings, indexed by the project each is about.
+ *
+ * The shape every caller actually wants, because a record is only ever asked
+ * for against a row that is already in hand: the health page holds a portfolio
+ * and needs to know, per row, whether what it is about to say has been said.
+ * A list would mean a linear scan per project, which is the quiet way a page
+ * over forty engagements does sixteen hundred comparisons.
+ *
+ * The row satisfies `StandingAlert` structurally, so nothing is converted on
+ * the way through. That is what the pure rules were written against a
+ * structural type for: the record goes from the driver to `decideAlert`
+ * without a mapping in between that could file one project's warning under
+ * another.
+ */
+export async function standingAlertsByProject(
+  database: Database = db,
+): Promise<Map<string, ProjectAlert>> {
+  const rows = await listProjectAlerts(database);
+  return new Map(rows.map((row) => [row.projectId, row] as const));
+}
