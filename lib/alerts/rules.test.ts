@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { shiftCalendarDate } from "@/lib/dates";
+
 import type { AlertReading } from "./reading";
 import {
   decideAlert,
@@ -137,5 +139,54 @@ describe("decideAlert", () => {
     expect(decision.reading).toEqual(READING);
     expect(decision.record).toEqual(RECORD);
     expect(decision.daysSince).toBe(7);
+  });
+});
+
+describe("decideAlert, on a warning already given", () => {
+  it("suppresses a warning given a week ago", () => {
+    expect(decideAlert(READING, RECORD, "2026-12-02").outcome).toBe("suppress");
+  });
+
+  it("suppresses a warning given again this morning", () => {
+    expect(decideAlert(READING, RECORD, "2026-11-25").outcome).toBe("suppress");
+  });
+
+  it("suppresses it every day until the fortnight is up", () => {
+    const outcomes = Array.from({ length: 14 }, (_unused, day) =>
+      decideAlert(READING, { ...RECORD, lastWarnedOn: "2026-11-25" },
+        shiftCalendarDate("2026-11-25", day),
+      ).outcome,
+    );
+
+    expect(new Set(outcomes)).toEqual(new Set(["suppress"]));
+  });
+
+  it("repeats it once the fortnight is up", () => {
+    expect(decideAlert(READING, RECORD, "2026-12-09").outcome).toBe("remind");
+  });
+
+  it("repeats it at whatever interval the rules set", () => {
+    expect(
+      decideAlert(READING, RECORD, "2026-11-28", { remindAfterDays: 3 })
+        .outcome,
+    ).toBe("remind");
+  });
+
+  it("measures the fortnight from the last warning, not the first", () => {
+    const repeated = { ...RECORD, lastWarnedOn: "2026-12-01", warnedCount: 2 };
+
+    expect(decideAlert(READING, repeated, "2026-12-09").outcome).toBe(
+      "suppress",
+    );
+  });
+
+  it("suppresses rather than reminding on a record dated ahead of today", () => {
+    expect(
+      decideAlert(
+        READING,
+        { ...RECORD, lastWarnedOn: "2027-01-01" },
+        "2026-12-02",
+      ).outcome,
+    ).toBe("suppress");
   });
 });
