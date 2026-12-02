@@ -1,7 +1,7 @@
 import { formatDate } from "@/lib/dates";
 import { NO_FIGURE } from "@/lib/health/words";
 
-import type { AlertOutcome } from "./outcome";
+import { isWarningOutcome, type AlertOutcome } from "./outcome";
 import type { AlertDecision } from "./rules";
 import { isWorseWarning } from "./severity";
 
@@ -135,4 +135,48 @@ export function alertSentence(decision: AlertDecision): string | null {
   return record.warnedCount === 1
     ? `Already reported ${when}.`
     : `Reported ${record.warnedCount} times, most recently ${when}.`;
+}
+
+/**
+ * One alert cell, as a component reads it.
+ *
+ * Four fields, three of them strings already decided and one the single thing
+ * a component is allowed to branch on. The same arrangement `PortfolioReading`
+ * makes, and for the same reason: a cell that worked out from a record whether
+ * this row was news would be a second set of rules, and it would be the one a
+ * reader believed.
+ *
+ * `warning` rather than the outcome for the branch, because what a component
+ * does with it is set the weight — a row with something new to say has to be
+ * findable from across the table — and that is a two-way distinction over six
+ * outcomes. The outcome is carried too, for a key and for anything that needs
+ * to tell `withdraw` from `none` without re-deriving it.
+ */
+export type AlertCell = {
+  /** What this reading did, or would do, to the record. */
+  readonly outcome: AlertOutcome;
+  /** The label for the column, or a dash. */
+  readonly label: string;
+  /** What has already been said and when, or nothing. */
+  readonly sentence: string | null;
+  /** Whether this row is something new to say. Tone only. */
+  readonly warning: boolean;
+};
+
+/**
+ * One decision, read.
+ *
+ * The call a component makes, so every string in a cell came from one decision
+ * about one project. The pieces stay exported because each is worth testing on
+ * its own, but nothing rendering a row should ask for them one at a time — the
+ * label, the sentence under it and the weight they are set in are all about
+ * the same reading.
+ */
+export function alertCell(decision: AlertDecision): AlertCell {
+  return {
+    outcome: decision.outcome,
+    label: alertOutcomeLabel(decision.outcome),
+    sentence: alertSentence(decision),
+    warning: isWarningOutcome(decision.outcome),
+  };
 }
