@@ -2,6 +2,8 @@ import { formatDate } from "@/lib/dates";
 import { NO_FIGURE } from "@/lib/health/words";
 
 import type { AlertOutcome } from "./outcome";
+import type { AlertDecision } from "./rules";
+import { isWorseWarning } from "./severity";
 
 /**
  * The words a reader sees for what a sweep decided, and the sentences under
@@ -72,4 +74,65 @@ export function daysAgoPhrase(days: number, on: string): string {
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
   return `${days} days ago`;
+}
+
+/**
+ * What a first warning says: that there is nothing behind it.
+ *
+ * Worth a sentence rather than leaving the label to speak, because "New" has
+ * two readings on a page like this one — a new project and a new warning —
+ * and only the second is what the column means.
+ */
+export const FIRST_WARNING_CLAUSE =
+  "Not flagged before, so this is the first warning about it.";
+
+/**
+ * Why a sentence about a record has no record behind it.
+ *
+ * Unreachable from `decideAlert`: four of the six outcomes are only reached
+ * with a record in hand, and the two that are not have their own clauses. It
+ * is here so this file is total and the column is never blank under a label —
+ * a cell reading "Reported" with nothing under it would be the coloured dot
+ * this page was built to replace.
+ */
+export const NO_RECORD_CLAUSE =
+  "Nothing is on record about this warning, which should not be possible.";
+
+/**
+ * The sentence under the label: what has already been said about this project,
+ * and why today is or is not another occasion to say it.
+ *
+ * One clause per outcome, and every one of them carries a day or a count,
+ * because that is the question the label raises and cannot answer. "Reported"
+ * is only useful alongside when: a project reported yesterday needs nothing,
+ * and one reported in September and quiet since is a project somebody should
+ * look at whether the rules repeat it or not.
+ *
+ * Null for `none`, so the cell renders a dash and nothing under it. Nine rows
+ * out of eleven are that case on a good day, and a line of text on each
+ * saying the table is fine would bury the two that are not.
+ */
+export function alertSentence(decision: AlertDecision): string | null {
+  const { outcome, record, daysSince } = decision;
+  if (outcome === "none") return null;
+  if (outcome === "raise") return FIRST_WARNING_CLAUSE;
+  if (record === null || daysSince === null) return NO_RECORD_CLAUSE;
+
+  const when = daysAgoPhrase(daysSince, record.lastWarnedOn);
+  const since = formatDate(record.firstWarnedOn);
+
+  if (outcome === "withdraw") {
+    return `Flagged since ${since} and no longer, so the record comes down.`;
+  }
+  if (outcome === "remind") {
+    return `Last reported ${when} and still flagged, so it is due again.`;
+  }
+  if (outcome === "restate") {
+    return decision.reading !== null && isWorseWarning(decision.reading, record)
+      ? `Worse than the warning on record, given ${when}.`
+      : `No longer what the warning on record said, given ${when}.`;
+  }
+  return record.warnedCount === 1
+    ? `Already reported ${when}.`
+    : `Reported ${record.warnedCount} times, most recently ${when}.`;
 }
