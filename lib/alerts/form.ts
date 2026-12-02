@@ -103,27 +103,29 @@ export const RECORD_ALERTS_NO_ANSWER =
  * that did something and "took 1 record down" is a different thing it did,
  * and a sentence that reported both at nought would be the longest way
  * possible to say nothing happened.
+ *
+ * Four sentences rather than two clauses joined, because the second clause has
+ * to be able to start the sentence: a press that only took records down reads
+ * "Took 1 record down", and joining a lower-cased clause would have printed
+ * it with a small t.
  */
 export function recordedAlertsNotice(state: RecordAlertsState): string | null {
   const { recorded } = state;
   if (recorded === null) return null;
 
-  const clauses: string[] = [];
-  if (recorded.warnings > 0) {
-    clauses.push(
-      recorded.warnings === 1
-        ? "Recorded 1 warning"
-        : `Recorded ${recorded.warnings} warnings`,
-    );
-  }
-  if (recorded.withdrawn > 0) {
-    clauses.push(
-      recorded.withdrawn === 1
-        ? "took 1 record down"
-        : `took ${recorded.withdrawn} records down`,
-    );
-  }
+  const warnings =
+    recorded.warnings === 1
+      ? "1 warning"
+      : `${recorded.warnings} warnings`;
+  const taken =
+    recorded.withdrawn === 1
+      ? "1 record"
+      : `${recorded.withdrawn} records`;
 
-  if (clauses.length === 0) return NOTHING_RECORDED;
-  return `${clauses.join(" and ")}.`;
+  if (recorded.warnings === 0 && recorded.withdrawn === 0) {
+    return NOTHING_RECORDED;
+  }
+  if (recorded.withdrawn === 0) return `Recorded ${warnings}.`;
+  if (recorded.warnings === 0) return `Took ${taken} down.`;
+  return `Recorded ${warnings} and took ${taken} down.`;
 }
