@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import type { RecordAlertsState } from "@/lib/alerts/form";
 import { sweepAlerts } from "@/lib/alerts/sweep";
 import { alertCellsByProject } from "@/lib/alerts/words";
 import { scopeLinesByProject } from "@/lib/data/deliverables";
@@ -16,6 +17,8 @@ import { HEALTH_TITLE, PORTFOLIO_STATUS } from "@/lib/health/route";
 import { describePortfolio } from "@/lib/health/words";
 import { PROJECTS_PATH } from "@/lib/projects/query";
 
+import { writeRecordedAlerts } from "./alert-writes";
+import { AlertsPanel } from "./alerts-panel";
 import { NoProjectsToRank, NothingActiveToRank } from "./nothing-to-rank";
 import { PortfolioTable } from "./portfolio-table";
 
@@ -76,6 +79,18 @@ export default async function HealthPage() {
   const today = utcCalendarDate(new Date());
   const swept = sweepAlerts(rows, records, today);
 
+  /*
+    The press, declared here rather than in a `"use server"` module, so the
+    only registered endpoint is this closure. It captures nothing — the sweep
+    is over the whole studio and takes no id — but the arrangement is the one
+    every other write on this app uses, and a module-level export would be an
+    endpoint anybody could POST to under its own name.
+  */
+  async function record(previous: RecordAlertsState, formData: FormData) {
+    "use server";
+    return writeRecordedAlerts(previous, formData);
+  }
+
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 font-sans">
       <header className="flex items-start justify-between gap-6 border-b border-zinc-200 pb-4 dark:border-zinc-800">
@@ -125,6 +140,15 @@ export default async function HealthPage() {
         <NothingActiveToRank />
       ) : (
         <NoProjectsToRank />
+      )}
+
+      {/*
+        What has been reported out of the table, and the press that records the
+        rest. Only where there is a table: the panel counts rows, and above an
+        empty one it would be offering to record nothing.
+      */}
+      {rows.length === 0 ? null : (
+        <AlertsPanel swept={swept} record={record} />
       )}
 
       {/*
