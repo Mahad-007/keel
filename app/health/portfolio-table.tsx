@@ -1,6 +1,10 @@
 import Link from "next/link";
 
 import { ClientLink } from "@/components/client-link";
+import {
+  NO_ALERT_CELL,
+  type AlertCell as AlertCellReading,
+} from "@/lib/alerts/words";
 import type { PortfolioRow } from "@/lib/health/row";
 import {
   PORTFOLIO_CAPTION,
@@ -9,6 +13,7 @@ import {
 } from "@/lib/health/words";
 import { projectPath } from "@/lib/projects/detail";
 
+import { AlertCell } from "./alert-cell";
 import { VerdictCell } from "./verdict-cell";
 
 /**
@@ -29,8 +34,27 @@ import { VerdictCell } from "./verdict-cell";
  * reader runs left to right from what happened to what it means. Reversing
  * them would put the conclusion in front of its evidence, which is the one
  * order this app does not use.
+ *
+ * The alert column is last, after the verdict, because it is the only column
+ * that is not about the project: it says whether the verdict beside it has
+ * already been reported, which is a fact about what the studio has been told.
+ * A reader runs from what happened, to what it means, to whether it is news.
  */
-export function PortfolioTable({ rows }: { rows: readonly PortfolioRow[] }) {
+export function PortfolioTable({
+  rows,
+  alerts,
+}: {
+  rows: readonly PortfolioRow[];
+  /**
+   * What has already been said about each row, by project id.
+   *
+   * By id rather than by position, even though the sweep hands its decisions
+   * back in the order the rows went in. A list matched up by index is one
+   * `slice` away from printing one project's alert against another's name, and
+   * both would look perfectly plausible.
+   */
+  alerts: ReadonlyMap<string, AlertCellReading>;
+}) {
   return (
     <table className="mt-4 w-full border-collapse text-sm">
       <caption className="sr-only">{PORTFOLIO_CAPTION}</caption>
@@ -54,8 +78,11 @@ export function PortfolioTable({ rows }: { rows: readonly PortfolioRow[] }) {
           <th scope="col" className="py-2 pr-6 text-right font-medium">
             {PORTFOLIO_COLUMNS.gap}
           </th>
-          <th scope="col" className="py-2 font-medium">
+          <th scope="col" className="py-2 pr-6 font-medium">
             {PORTFOLIO_COLUMNS.verdict}
+          </th>
+          <th scope="col" className="py-2 font-medium">
+            {PORTFOLIO_COLUMNS.alert}
           </th>
         </tr>
       </thead>
@@ -104,8 +131,13 @@ export function PortfolioTable({ rows }: { rows: readonly PortfolioRow[] }) {
               <td className="py-2.5 pr-6 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
                 {reading.gap}
               </td>
-              <td className="py-2.5 text-zinc-700 dark:text-zinc-300">
+              <td className="py-2.5 pr-6 text-zinc-700 dark:text-zinc-300">
                 <VerdictCell reading={reading} />
+              </td>
+              <td className="py-2.5 text-zinc-700 dark:text-zinc-300">
+                <AlertCell
+                  cell={alerts.get(row.project.id) ?? NO_ALERT_CELL}
+                />
               </td>
             </tr>
           );

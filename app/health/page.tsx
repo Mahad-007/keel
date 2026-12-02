@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { sweepAlerts } from "@/lib/alerts/sweep";
+import { alertCellsByProject } from "@/lib/alerts/words";
 import { scopeLinesByProject } from "@/lib/data/deliverables";
+import { standingAlertsByProject } from "@/lib/data/project-alerts";
 import {
   countProjectsByStatus,
   listProjectsWithClient,
 } from "@/lib/data/projects";
 import { timeTotalsByProject } from "@/lib/data/time-entries";
+import { utcCalendarDate } from "@/lib/dates";
 import { buildPortfolio } from "@/lib/health/portfolio";
 import { HEALTH_TITLE, PORTFOLIO_STATUS } from "@/lib/health/route";
 import { describePortfolio } from "@/lib/health/words";
@@ -42,15 +46,35 @@ export default async function HealthPage() {
     Which engagements belong on this page is a question about the studio, and
     the predicate is cheaper than the rows it leaves out.
   */
-  const [projects, totals, lines, statusCounts] = await Promise.all([
+  const [projects, totals, lines, statusCounts, records] = await Promise.all([
     listProjectsWithClient({ status: PORTFOLIO_STATUS }),
     timeTotalsByProject(),
     scopeLinesByProject(),
     countProjectsByStatus(),
+    standingAlertsByProject(),
   ]);
 
   const rows = buildPortfolio(projects, totals, lines);
   const anyProjects = Object.values(statusCounts).some((count) => count > 0);
+
+  /*
+    What has already been said about each row, decided here and not written.
+
+    The page is a read, and a read that recorded a warning would be a page that
+    silenced itself: the first reader of the morning would mark every flag as
+    reported, and the next one — or the same one on a reload — would see a
+    table with nothing new on it. So the sweep is rendered and the record is
+    written only when somebody presses the button under the table, which is
+    also the only moment anybody can be said to have been told.
+
+    `utcCalendarDate` is the same day the timesheet picks its week from, and it
+    is wrong for part of every day for most of the world. Day 098 is where the
+    reader's own timezone becomes a setting; until then the honest default is
+    the one that is the same everywhere, and the figures it produces are whole
+    days apart from one another either way.
+  */
+  const today = utcCalendarDate(new Date());
+  const swept = sweepAlerts(rows, records, today);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 font-sans">
@@ -96,7 +120,7 @@ export default async function HealthPage() {
         reason the status counts are read at all.
       */}
       {rows.length > 0 ? (
-        <PortfolioTable rows={rows} />
+        <PortfolioTable rows={rows} alerts={alertCellsByProject(swept)} />
       ) : anyProjects ? (
         <NothingActiveToRank />
       ) : (
