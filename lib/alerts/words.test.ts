@@ -8,6 +8,7 @@ import { decideAlert } from "./rules";
 import type { StandingAlert } from "./standing";
 import {
   ALERT_OUTCOME_LABELS,
+  alertCell,
   alertOutcomeLabel,
   alertSentence,
   daysAgoPhrase,
@@ -159,5 +160,47 @@ describe("alertSentence", () => {
     for (const decision of decisions) {
       expect(alertSentence(decision)).not.toBeNull();
     }
+  });
+});
+
+describe("alertCell", () => {
+  it("reads a first warning as something new to say", () => {
+    const cell = alertCell(decideAlert(READING, null, "2026-12-02"));
+
+    expect(cell).toEqual({
+      outcome: "raise",
+      label: "New",
+      sentence: FIRST_WARNING_CLAUSE,
+      warning: true,
+    });
+  });
+
+  it("reads a reported project as nothing new to say", () => {
+    const cell = alertCell(decideAlert(READING, RECORD, "2026-11-27"));
+
+    expect(cell.label).toBe("Reported");
+    expect(cell.warning).toBe(false);
+    expect(cell.sentence).not.toBeNull();
+  });
+
+  it("reads an unflagged project as a dash with nothing under it", () => {
+    const cell = alertCell(decideAlert(null, null, "2026-12-02"));
+
+    expect(cell.label).toBe(NO_FIGURE);
+    expect(cell.sentence).toBeNull();
+    expect(cell.warning).toBe(false);
+  });
+
+  it("reads a recovery as news that is not a warning", () => {
+    const cell = alertCell(decideAlert(null, RECORD, "2026-12-02"));
+
+    expect(cell.label).toBe("Recovered");
+    expect(cell.warning).toBe(false);
+  });
+
+  it("carries the outcome the cell was read from", () => {
+    expect(alertCell(decideAlert(READING, RECORD, "2026-12-09")).outcome).toBe(
+      "remind",
+    );
   });
 });
