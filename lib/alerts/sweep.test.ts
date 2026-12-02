@@ -5,8 +5,9 @@ import type { ScopeLine } from "@/lib/scope";
 import { NO_THRESHOLD_OVERRIDES } from "@/lib/thresholds/resolve";
 import type { LoggedTotals } from "@/lib/time/rollup";
 
+import { ALERT_OUTCOMES } from "./outcome";
 import type { StandingAlert } from "./standing";
-import { sweepAlerts } from "./sweep";
+import { countByOutcome, countWarnings, sweepAlerts } from "./sweep";
 
 /** A $10,000 engagement billing at $100 an hour, judged at the defaults. */
 function project(id: string, name: string): HealthProject {
@@ -142,5 +143,61 @@ describe("sweepAlerts", () => {
 
     expect(swept.decision.record).toEqual(OVER_RECORD);
     expect(swept.decision.daysSince).toBe(7);
+  });
+});
+
+describe("countByOutcome", () => {
+  it("counts every outcome at nought for an empty sweep", () => {
+    const counts = countByOutcome([]);
+
+    expect(Object.keys(counts).sort()).toEqual([...ALERT_OUTCOMES].sort());
+    expect(Object.values(counts).every((count) => count === 0)).toBe(true);
+  });
+
+  it("counts each project under the outcome it reached", () => {
+    const records = new Map([["prj_over", OVER_RECORD]]);
+    const counts = countByOutcome(
+      sweepAlerts([OVER_ROW, HEALTHY_ROW], records, "2026-12-02"),
+    );
+
+    expect(counts.suppress).toBe(1);
+    expect(counts.none).toBe(1);
+    expect(counts.raise).toBe(0);
+  });
+});
+
+describe("countWarnings", () => {
+  it("counts nothing for an empty sweep", () => {
+    expect(countWarnings([])).toBe(0);
+  });
+
+  it("counts a first warning", () => {
+    expect(countWarnings(sweepAlerts([OVER_ROW], new Map(), "2026-12-02"))).toBe(
+      1,
+    );
+  });
+
+  it("counts a flagged project with nothing new to say as no warning", () => {
+    const records = new Map([["prj_over", OVER_RECORD]]);
+
+    expect(countWarnings(sweepAlerts([OVER_ROW], records, "2026-12-02"))).toBe(
+      0,
+    );
+  });
+
+  it("counts a recovery as no warning", () => {
+    const records = new Map([["prj_fine", OVER_RECORD]]);
+
+    expect(
+      countWarnings(sweepAlerts([HEALTHY_ROW], records, "2026-12-02")),
+    ).toBe(0);
+  });
+
+  it("counts a repeat once the fortnight is up", () => {
+    const records = new Map([["prj_over", OVER_RECORD]]);
+
+    expect(countWarnings(sweepAlerts([OVER_ROW], records, "2026-12-09"))).toBe(
+      1,
+    );
   });
 });
