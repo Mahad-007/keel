@@ -1,6 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 
+import {
+  clearsTheRecord,
+  recordsTheWarning,
+} from "@/lib/alerts/outcome";
 import type { AlertReading } from "@/lib/alerts/reading";
+import type { AlertDecision } from "@/lib/alerts/rules";
 import { db, type Database } from "@/lib/db";
 import { projectAlerts, type ProjectAlert } from "@/lib/db/schema";
 import { newId } from "@/lib/id";
@@ -241,4 +246,57 @@ export async function standingAlertsByProject(
 ): Promise<Map<string, ProjectAlert>> {
   const rows = await listProjectAlerts(database);
   return new Map(rows.map((row) => [row.projectId, row] as const));
+}
+
+/**
+ * Applies what a decision came to: records the warning, takes the record
+ * down, or does nothing at all.
+ *
+ * The one place the rules meet the table, and it is deliberately the narrowest
+ * thing that could be: three branches over the predicates in
+ * `lib/alerts/outcome.ts`, with no opinion of its own about which outcome
+ * means what. A function here that decided anything would be a second
+ * classifier, and it would be the one the database believed.
+ *
+ * `suppress` and `none` write nothing, which is the whole milestone. The
+ * suppression is why the record is not refreshed on a quiet day: the row says
+ * what was last *said*, so touching it on a reading nobody saw would push the
+ * fortnight out by a day every day and a reminder would never arrive for a
+ * studio that opens the page each morning.
+ *
+ * Returns the row if one was written, and null otherwise — which covers both a
+ * record taken down and a reading nothing happened on. A caller that needs to
+ * tell those apart has the decision in hand and should ask it, not this.
+ *
+ * `on` is the day the decision was made as of, which is the same day it was
+ * made against. Passed through rather than read from the clock so a sweep over
+ * a studio cannot straddle midnight and date half its records to yesterday.
+ */
+export async function applyAlertDecision(
+  projectId: string,
+  decision: AlertDecision,
+  on: string,
+  database: Database = db,
+): Promise<ProjectAlert | null> {
+  if (clearsTheRecord(decision.outcome)) {
+    await clearProjectAlert(projectId, database);
+    return null;
+  }
+
+  /*
+    The reading is non-null on every outcome that records a warning —
+    `decideAlert` reaches all three of them only from a flagged reading — but
+    the type does not say so, and a cast here would be a claim that outlives
+    whoever checked it. Treated as nothing to write instead, which is the safe
+    direction: a warning that was not stored is repeated tomorrow, where a
+    warning stored as a band nobody read would be suppressed for ever.
+  */
+  if (!recordsTheWarning(decision.outcome) || decision.reading === null) {
+    return null;
+  }
+
+  return recordProjectAlert(
+    { projectId, reading: decision.reading, on },
+    database,
+  );
 }
