@@ -15,11 +15,13 @@ import {
   DEFAULT_DELIVERABLE_STATUS,
   DELIVERABLE_STATUSES,
 } from "@/lib/deliverables/status";
+import { RISK_BANDS } from "@/lib/health/band";
 import {
   DEFAULT_PROJECT_STATUS,
   PROJECT_STATUSES,
 } from "@/lib/projects/status";
 import { RATE_SOURCES } from "@/lib/rates";
+import { CREEP_REASONS } from "@/lib/scope-creep";
 import { RUNNING_TIMER_SLOT } from "@/lib/time/timer";
 
 /**
@@ -749,3 +751,100 @@ export const burnSnapshots = sqliteTable(
 
 export type BurnSnapshot = typeof burnSnapshots.$inferSelect;
 export type NewBurnSnapshot = typeof burnSnapshots.$inferInsert;
+
+/**
+ * The warning standing against one project.
+ *
+ * Every other table in Phase 4 records a measurement. This one records
+ * something the studio was *told*, which is why it exists at all: the verdict
+ * on a project is recomputed from the rows every time a page is opened — and
+ * has to be, because a judgement about the present that was cached is a
+ * judgement that is wrong — but a warning that is recomputed is a warning that
+ * is repeated. "Harbour Co is over scope" on Tuesday, Wednesday and Thursday
+ * is one piece of news and three interruptions, and by Thursday the project
+ * that went over overnight is indistinguishable from the two that went over
+ * last month.
+ *
+ * So the columns here are not figures. There is no burn, no consumed share and
+ * no contract value, and leaving them out is the design rather than an
+ * economy: every one of them moves the moment an hour is logged, so a record
+ * holding one would differ from every reading taken after it and the
+ * suppression would never fire. What is stored is what was said — the band and
+ * the comparison behind it — because that is the thing a second warning would
+ * repeat.
+ *
+ * One row per project, which the unique index enforces. A project has one
+ * standing warning, not a history of them: the row is replaced as the warning
+ * changes and deleted when the project recovers. That last part matters more
+ * than it reads. A stale row left behind after a recovery would match the next
+ * genuine flag and suppress it, so a project that recovered once would buy
+ * itself permanent silence.
+ *
+ * What this table therefore is *not* is an audit trail. It cannot answer "when
+ * was this project first flagged, three engagements ago" — Day 087's audit log
+ * is where a question like that belongs, and a table that tried to be both
+ * would be a suppression lookup that grew without bound and got slower every
+ * day it worked.
+ *
+ * Both days are calendar dates and not moments, like `on_date` beside them. A
+ * warning belongs to a day: two readings on one Tuesday are the same warning,
+ * and the fortnightly rule in `lib/alerts/rules.ts` counts whole days, so a
+ * time of day would be a precision the comparison discards and that reads as
+ * the wrong day for anybody east or west of UTC.
+ *
+ * There is no `created_at` or `updated_at` pair, which every other table here
+ * carries. `first_warned_on` is when the row was created and `last_warned_on`
+ * is when it last changed, to the only precision the rules use, and a second
+ * pair of timestamps saying the same thing in a different unit is how two
+ * answers to one question come to disagree.
+ *
+ * Rows cascade with the project, like every other table that records part of
+ * an engagement rather than a fact about the studio.
+ */
+export const projectAlerts = sqliteTable(
+  "project_alerts",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    /** The band the last warning was given at. Always a flagged one. */
+    band: text("band", { enum: RISK_BANDS }).notNull(),
+    /**
+     * The worst comparison the last warning named.
+     *
+     * Nullable, and NULL means "flagged, with no comparison nameable" rather
+     * than "not yet looked at". `assessScopeCreep` cannot produce that — a
+     * verdict is derived from its reasons — but the column has to be able to
+     * hold it, because the alternative is a sweep across a studio that refuses
+     * to store the one project nobody can explain and so never stops warning
+     * about it.
+     */
+    reason: text("reason", { enum: CREEP_REASONS }),
+    /** The day this project was first warned about, and still is. */
+    firstWarnedOn: text("first_warned_on").notNull(),
+    /** The day the most recent warning about it was given. */
+    lastWarnedOn: text("last_warned_on").notNull(),
+    /** How many warnings have been given since the first, counting it. */
+    warnedCount: integer("warned_count").notNull().default(1),
+  },
+  /**
+   * One index, and it is both the constraint and the lookup.
+   *
+   * Unique on the project, because a project has one standing warning. Two
+   * rows would be two things being suppressed against, and whichever the query
+   * happened to read first would decide whether this morning's flag was news
+   * — which is to say it would be arbitrary. The upsert in the data layer
+   * depends on this index existing: it is what `on conflict` conflicts with.
+   *
+   * It is also how the table is read, both ways. One project's record is a
+   * lookup by the leading column, and the studio-wide read the health page
+   * makes is the whole index scanned — which is the whole table, because there
+   * is exactly one row per flagged project and the flagged projects are the
+   * few.
+   */
+  (table) => [uniqueIndex("project_alerts_project_id_idx").on(table.projectId)],
+);
+
+export type ProjectAlert = typeof projectAlerts.$inferSelect;
+export type NewProjectAlert = typeof projectAlerts.$inferInsert;
