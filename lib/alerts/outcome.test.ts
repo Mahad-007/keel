@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { ALERT_OUTCOMES, isWarningOutcome } from "./outcome";
+import {
+  ALERT_OUTCOMES,
+  clearsTheRecord,
+  isWarningOutcome,
+  recordsTheWarning,
+} from "./outcome";
 
 describe("isWarningOutcome", () => {
   it("reports the first warning about a project", () => {
@@ -39,5 +44,41 @@ describe("isWarningOutcome", () => {
       "restate",
       "remind",
     ]);
+  });
+});
+
+describe("clearsTheRecord", () => {
+  it("takes down the record of a project that recovered", () => {
+    expect(clearsTheRecord("withdraw")).toBe(true);
+  });
+
+  it("leaves nothing to take down for a project never flagged", () => {
+    expect(clearsTheRecord("none")).toBe(false);
+  });
+
+  it("leaves the record standing while the project is still flagged", () => {
+    for (const outcome of ["raise", "restate", "remind", "suppress"] as const) {
+      expect(clearsTheRecord(outcome)).toBe(false);
+    }
+  });
+});
+
+describe("recordsTheWarning", () => {
+  it("writes a record for each of the three warnings", () => {
+    for (const outcome of ["raise", "restate", "remind"] as const) {
+      expect(recordsTheWarning(outcome)).toBe(true);
+    }
+  });
+
+  it("leaves the record untouched when the warning is suppressed", () => {
+    expect(recordsTheWarning("suppress")).toBe(false);
+  });
+
+  it("never both writes and clears the same record", () => {
+    for (const outcome of ALERT_OUTCOMES) {
+      expect(recordsTheWarning(outcome) && clearsTheRecord(outcome)).toBe(
+        false,
+      );
+    }
   });
 });
