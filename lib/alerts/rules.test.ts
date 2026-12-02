@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { AlertReading } from "./reading";
 import {
+  decideAlert,
   daysSinceWarning,
   DEFAULT_ALERT_RULES,
   REMIND_AFTER_DAYS,
@@ -106,5 +108,34 @@ describe("reminderDue", () => {
 
   it("never repeats a warning dated after today", () => {
     expect(reminderDue(-3, rules)).toBe(false);
+  });
+});
+
+/** The reading that produced the record above. */
+const READING: AlertReading = { band: "over", reason: "contract-overspent" };
+
+describe("decideAlert", () => {
+  it("raises the first warning about a newly flagged project", () => {
+    const decision = decideAlert(READING, null, "2026-12-02");
+
+    expect(decision.outcome).toBe("raise");
+    expect(decision.reading).toEqual(READING);
+    expect(decision.record).toBeNull();
+    expect(decision.daysSince).toBeNull();
+  });
+
+  it("says nothing about a project that is not flagged and never was", () => {
+    const decision = decideAlert(null, null, "2026-12-02");
+
+    expect(decision.outcome).toBe("none");
+    expect(decision.reading).toBeNull();
+  });
+
+  it("carries the reading and the record the decision was made from", () => {
+    const decision = decideAlert(READING, RECORD, "2026-12-02");
+
+    expect(decision.reading).toEqual(READING);
+    expect(decision.record).toEqual(RECORD);
+    expect(decision.daysSince).toBe(7);
   });
 });
