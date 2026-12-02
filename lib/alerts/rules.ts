@@ -93,3 +93,35 @@ export function daysSinceWarning(
   if (record === null) return null;
   return calendarDayGap(record.lastWarnedOn, today);
 }
+
+/**
+ * Whether a warning this old is due to be given again.
+ *
+ * The one rule with a figure in it. `>=` rather than `>`, so a fortnight-old
+ * warning is repeated on the fourteenth day rather than the fifteenth: the
+ * setting reads as "say it again after a fortnight", and off-by-one here would
+ * be a reminder that arrives a day later than the number anybody configured.
+ *
+ * An age of null is not due. There is no record, so there is nothing to
+ * repeat — the project is being warned about for the first time, which is a
+ * `raise` and not a reminder.
+ *
+ * A non-positive interval switches reminders off rather than firing one every
+ * day. Nought would mean an age of nought days is already due, which is a
+ * warning repeated at every reading — exactly the behaviour this milestone
+ * exists to stop, reachable by a single mistyped setting. There is no form for
+ * it yet, and refusing the value here is what makes it safe for there to be
+ * one later.
+ *
+ * A negative age is not due either, for the same reason it is reported as
+ * negative rather than clamped: a record dated after today is a clock problem,
+ * and reminding on it would repeat a warning the moment it was given.
+ */
+export function reminderDue(
+  daysSince: number | null,
+  rules: AlertRules,
+): boolean {
+  if (daysSince === null) return false;
+  if (rules.remindAfterDays < 1) return false;
+  return daysSince >= rules.remindAfterDays;
+}
