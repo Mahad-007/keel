@@ -165,3 +165,35 @@ export async function recordProjectAlert(
 
   return row;
 }
+
+/**
+ * Takes the record on a project down, and says whether there was one.
+ *
+ * A delete rather than a cleared column, because there is nothing to keep. The
+ * row says what a project was last warned about; a project that is no longer
+ * flagged was last warned about nothing, and a row saying that is a row every
+ * read of the table has to skip. The history of flags belongs to Day 087's
+ * audit log, not to a lookup whose whole job is to be fast and small.
+ *
+ * Taking it down is not tidiness. A stale record left behind after a recovery
+ * would match the next genuine flag and `decideAlert` would suppress it, so
+ * recovering once would buy a project permanent silence — which is the one
+ * failure of this machinery nobody would notice, because its symptom is an
+ * absence.
+ *
+ * Returns whether a record was taken down, so a sweep can report how many
+ * projects came off the list. False for a project with no record and for a
+ * project that does not exist: both had nothing standing against them, which
+ * is the same answer to the question asked.
+ */
+export async function clearProjectAlert(
+  projectId: string,
+  database: Database = db,
+): Promise<boolean> {
+  const cleared = await database
+    .delete(projectAlerts)
+    .where(eq(projectAlerts.projectId, projectId))
+    .returning({ id: projectAlerts.id });
+
+  return cleared.length > 0;
+}
