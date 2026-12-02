@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calendarDate,
+  flaggedBand,
   isOptionalWholeCents,
   isRecordableCents,
   isWholeCount,
@@ -526,5 +527,30 @@ describe("isWholeCount", () => {
       })();
       expect(isWholeCount(value)).toBe(guarded);
     }
+  });
+});
+
+describe("flaggedBand", () => {
+  it("accepts the two bands a warning can be given at", () => {
+    expect(flaggedBand("over", "band")).toBe("over");
+    expect(flaggedBand("watch", "band")).toBe("watch");
+  });
+
+  it("refuses a healthy project as a standing warning", () => {
+    expect(() => flaggedBand("healthy", "warning band")).toThrow(
+      /warning band must be a flagged band/,
+    );
+  });
+
+  it("refuses a project whose burn could not be read", () => {
+    expect(() => flaggedBand("unassessed", "band")).toThrow(/flagged band/);
+  });
+
+  it("refuses an engagement that has not started", () => {
+    expect(() => flaggedBand("unstarted", "band")).toThrow(/flagged band/);
+  });
+
+  it("names the value it refused", () => {
+    expect(() => flaggedBand("healthy", "band")).toThrow(/got healthy/);
   });
 });

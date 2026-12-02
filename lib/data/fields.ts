@@ -1,4 +1,5 @@
 import { isCalendarDate } from "@/lib/dates";
+import { isFlaggedBand, type RiskBand } from "@/lib/health/band";
 
 /**
  * The validators the data layer applies on the way into a column. They throw
@@ -299,4 +300,26 @@ export function wholeCount(value: number, field: string): number {
  */
 export function isWholeCount(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * A column that holds a risk band a warning could have been given at: one of
+ * the two the classifier reaches by flagging something.
+ *
+ * `RiskBand` has five values and only two of them are findings. The other
+ * three — healthy, unassessed, unstarted — are perfectly good answers to "how
+ * is this project doing" and no answer at all to "what was this project warned
+ * about", which is the question the column holds. Storing one would be a
+ * standing warning that suppresses nothing, counts as a flag everywhere flags
+ * are counted, and has to be reasoned about by every later reader of the row.
+ *
+ * `isFlaggedBand` is the portfolio's own rule for the distinction rather than
+ * a list of the two repeated here, so the rows this column accepts are exactly
+ * the rows that page prints in bold.
+ */
+export function flaggedBand(value: RiskBand, field: string): RiskBand {
+  if (!isFlaggedBand(value)) {
+    throw new Error(`${field} must be a flagged band, got ${value}`);
+  }
+  return value;
 }
