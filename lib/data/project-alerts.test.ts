@@ -8,7 +8,9 @@ import { createClient } from "./clients";
 import {
   clearProjectAlert,
   getProjectAlert,
+  listProjectAlerts,
   recordProjectAlert,
+  standingAlertsByProject,
 } from "./project-alerts";
 import { createProject, deleteProject } from "./projects";
 
@@ -223,5 +225,62 @@ describe("clearProjectAlert", () => {
 
     expect(row.firstWarnedOn).toBe("2026-12-20");
     expect(row.warnedCount).toBe(1);
+  });
+});
+
+describe("listProjectAlerts", () => {
+  it("answers nothing for a studio with nothing flagged", async () => {
+    expect(await listProjectAlerts(db)).toEqual([]);
+  });
+
+  it("returns one row per flagged project", async () => {
+    const clientId = (await createClient({ name: "Anvil Co" }, db)).id;
+    const other = (await createProject({ clientId, name: "Rebrand" }, db)).id;
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await recordProjectAlert(
+      { projectId: other, reading: WATCH, on: "2026-11-25" },
+      db,
+    );
+
+    expect(await listProjectAlerts(db)).toHaveLength(2);
+  });
+
+  it("holds one row for a project warned about repeatedly", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-12-09" }, db);
+
+    expect(await listProjectAlerts(db)).toHaveLength(1);
+  });
+
+  it("leaves out a project whose record has been taken down", async () => {
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await clearProjectAlert(projectId, db);
+
+    expect(await listProjectAlerts(db)).toEqual([]);
+  });
+});
+
+describe("standingAlertsByProject", () => {
+  it("is empty for a studio with nothing flagged", async () => {
+    expect((await standingAlertsByProject(db)).size).toBe(0);
+  });
+
+  it("files each warning under the project it is about", async () => {
+    const clientId = (await createClient({ name: "Anvil Co" }, db)).id;
+    const other = (await createProject({ clientId, name: "Rebrand" }, db)).id;
+    await recordProjectAlert({ projectId, reading: OVER, on: "2026-11-25" }, db);
+    await recordProjectAlert(
+      { projectId: other, reading: WATCH, on: "2026-11-25" },
+      db,
+    );
+
+    const index = await standingAlertsByProject(db);
+
+    expect(index.get(projectId)?.band).toBe("over");
+    expect(index.get(other)?.band).toBe("watch");
+  });
+
+  it("has nothing under a project nobody has warned about", async () => {
+    expect((await standingAlertsByProject(db)).get(projectId)).toBeUndefined();
   });
 });
