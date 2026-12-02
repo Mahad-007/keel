@@ -548,7 +548,7 @@ export function describePortfolio(rows: readonly PortfolioRow[]): string {
 }
 
 /**
- * What the seven columns of the portfolio are called.
+ * What the eight columns of the portfolio are called.
  *
  * "Consumed" and "Delivered" are the burn panel's and the scope panel's own
  * words for the same two shares, so a reader who has learned them on a project
@@ -565,7 +565,14 @@ export function describePortfolio(rows: readonly PortfolioRow[]): string {
  * "Burned" rather than "Spent", matching the burn panel. The money has been
  * consumed by the work; "spent" reads like an expense somebody authorised.
  *
- * One object rather than seven strings in the markup, so the headings and the
+ * "Alert" is Day 040's, and it is the one column that is not about the
+ * project. The seven to its left are measurements and a judgement; this one
+ * says whether the judgement has already been reported, which is a fact about
+ * what the studio has been told rather than about the engagement. It is last
+ * for that reason — a reader runs left to right from what happened, to what it
+ * means, to whether it is news.
+ *
+ * One object rather than eight strings in the markup, so the headings and the
  * caption that describes them cannot drift apart.
  */
 export const PORTFOLIO_COLUMNS = {
@@ -576,6 +583,7 @@ export const PORTFOLIO_COLUMNS = {
   delivered: "Delivered",
   gap: "Gap",
   verdict: "Verdict",
+  alert: "Alert",
 } as const;
 
 /**

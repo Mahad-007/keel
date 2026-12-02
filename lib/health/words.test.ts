@@ -162,4 +162,8 @@ describe("PORTFOLIO_CAPTION", () => {
   it("says what the gap is, since it is the one column the page introduces", () => {
     expect(PORTFOLIO_CAPTION).toContain("in points");
   });
+
+  it("names the alert column, which is about the warning and not the work", () => {
+    expect(PORTFOLIO_CAPTION).toContain("alert");
+  });
 });
