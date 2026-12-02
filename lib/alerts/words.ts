@@ -239,3 +239,26 @@ export function describeAlerts(
 
   return clauses.length === 0 ? NOTHING_TO_REPORT : `${clauses.join(", ")}.`;
 }
+
+/**
+ * The cell for a row no decision was reached about.
+ *
+ * `sweepAlerts` returns one decision per row it was given, so a table built
+ * from the same rows has a cell for every one of them. This is the fallback
+ * for the case the types cannot rule out — a lookup by id that misses — and it
+ * is deliberately the quiet one: a dash with nothing under it says "nothing to
+ * report about this row", which is what a missing decision amounts to.
+ *
+ * The alternative would be to render the warning cell, which errs the wrong
+ * way: a row that looked like news because its decision went astray is a row
+ * somebody acts on for no reason, and the verdict column beside it is still
+ * saying what the project is.
+ *
+ * Frozen, because every row that misses is handed the same object.
+ */
+export const NO_ALERT_CELL: AlertCell = Object.freeze({
+  outcome: "none",
+  label: ALERT_OUTCOME_LABELS.none,
+  sentence: null,
+  warning: false,
+});
