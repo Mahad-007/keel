@@ -15,6 +15,7 @@ import {
   alertSentence,
   daysAgoPhrase,
   describeAlerts,
+  describeRecording,
   FIRST_WARNING_CLAUSE,
   NO_ALERT_CELL,
   NO_RECORD_CLAUSE,
@@ -320,5 +321,31 @@ describe("alertCellsByProject", () => {
     expect(
       alertCellsByProject([swept("prj_1", READING, null)]).get("prj_2"),
     ).toBeUndefined();
+  });
+});
+
+describe("describeRecording", () => {
+  it("says what a press would store when something is flagged anew", () => {
+    expect(describeRecording([swept("prj_1", READING, null)])).toContain(
+      "not reported again tomorrow",
+    );
+  });
+
+  it("says there is nothing to store when every flag is on record", () => {
+    expect(describeRecording([swept("prj_1", READING, RECORD)])).toContain(
+      "nothing new to store",
+    );
+  });
+
+  it("says there is nothing to store for a studio with nothing flagged", () => {
+    expect(describeRecording([swept("prj_1", null, null)])).toContain(
+      "nothing new to store",
+    );
+  });
+
+  it("says a record is about to come down after a recovery", () => {
+    expect(describeRecording([swept("prj_1", null, RECORD)])).toContain(
+      "not reported again tomorrow",
+    );
   });
 });

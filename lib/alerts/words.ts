@@ -7,6 +7,7 @@ import { isWorseWarning } from "./severity";
 import {
   countByOutcome,
   countWarnings,
+  hasAlertsToRecord,
   type ProjectAlertDecision,
 } from "./sweep";
 
@@ -277,4 +278,26 @@ export function alertCellsByProject(
   return new Map(
     swept.map(({ projectId, decision }) => [projectId, alertCell(decision)]),
   );
+}
+
+/**
+ * What pressing the button would do, in one sentence.
+ *
+ * The sentence the taste of this app asks for in place of a disabled control:
+ * a reader should be told what a press will do rather than find out, and the
+ * two cases are genuinely different pieces of information. One says a record
+ * is about to be made; the other says the table is already accounted for,
+ * which is why nothing on it is in bold.
+ *
+ * It also says *why* the records exist, which nothing else on the page does.
+ * A reader meeting the alert column for the first time can see that a row says
+ * "Reported" and cannot see what reported it or what reporting bought them;
+ * this is the line that explains the column it sits under.
+ */
+export function describeRecording(
+  swept: readonly ProjectAlertDecision[],
+): string {
+  return hasAlertsToRecord(swept)
+    ? "Recording stores what is flagged today, so the same warnings are not reported again tomorrow."
+    : "Everything flagged above is already on record, so there is nothing new to store.";
 }
