@@ -68,3 +68,40 @@ export type AlertOutcome = (typeof ALERT_OUTCOMES)[number];
 export function isWarningOutcome(outcome: AlertOutcome): boolean {
   return outcome !== "suppress" && outcome !== "withdraw" && outcome !== "none";
 }
+
+/**
+ * Whether this outcome takes the record on a project down.
+ *
+ * One outcome, and it is the one that is easiest to leave out. A project that
+ * recovers — the client agreed a change order, somebody corrected a week of
+ * mis-filed hours, the thresholds moved — stops being flagged, and the row
+ * recording the old warning stops being about anything. Leaving it would be
+ * worse than tidiness: the next time the project goes over, the reading would
+ * match the stale record and be *suppressed*, so a recovery would buy a
+ * project permanent silence.
+ *
+ * `none` does not clear anything, because there is nothing to clear. The two
+ * are kept apart rather than folded into "not flagged" so a sweep can report
+ * how many projects came off the list, which is the one piece of good news
+ * this machinery produces.
+ */
+export function clearsTheRecord(outcome: AlertOutcome): boolean {
+  return outcome === "withdraw";
+}
+
+/**
+ * Whether this outcome writes a record for the project.
+ *
+ * Exactly the warnings, and the equality is the rule rather than a
+ * coincidence: the record says what was last *said* about a project, not what
+ * was last seen. A `suppress` that refreshed the row would push the staleness
+ * out by a day every day, and a reminder set fourteen days after the last
+ * warning would never arrive for a project somebody opens every morning.
+ *
+ * Written in terms of `isWarningOutcome` so the two cannot drift apart. If
+ * they ever need to differ, the difference should be argued here, in the
+ * sentence above, rather than discovered as two lists that no longer agree.
+ */
+export function recordsTheWarning(outcome: AlertOutcome): boolean {
+  return isWarningOutcome(outcome);
+}
