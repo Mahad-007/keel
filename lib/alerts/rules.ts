@@ -1,5 +1,7 @@
 import { calendarDayGap } from "@/lib/dates";
 
+import type { AlertOutcome } from "./outcome";
+import type { AlertReading } from "./reading";
 import type { StandingAlert } from "./standing";
 
 /**
@@ -125,3 +127,34 @@ export function reminderDue(
   if (rules.remindAfterDays < 1) return false;
   return daysSince >= rules.remindAfterDays;
 }
+
+/**
+ * What one reading of one project came to, with the working shown.
+ *
+ * The outcome is the answer, and the other three fields are why — the same
+ * arrangement `CreepAssessment` makes, and for the same reason. A sentence
+ * about why a project is not being warned about today has to be written from
+ * the reading and the record the decision used, not from a second look at
+ * either: "already reported on 25 November" under a row whose record was
+ * actually written yesterday is the kind of wrong a reader cannot see and
+ * cannot correct.
+ *
+ * `reading` is null exactly when the project is not flagged, and `record` is
+ * null exactly when nothing is on file. The outcome is a function of which of
+ * the two are present and how they compare, so every one of the four
+ * combinations is reachable and each has its own answer.
+ *
+ * `daysSince` is carried rather than recomputed because it is the figure the
+ * reminder rule turned on, and it is the one number a reader of the sentence
+ * wants: "warned 23 days ago" is actionable and "warned a while back" is not.
+ */
+export type AlertDecision = {
+  /** What this reading does to the record. */
+  readonly outcome: AlertOutcome;
+  /** What would be warned today, or null if the project is not flagged. */
+  readonly reading: AlertReading | null;
+  /** What was on record when the decision was made, or null if nothing. */
+  readonly record: StandingAlert | null;
+  /** How many days since the standing warning, or null without a record. */
+  readonly daysSince: number | null;
+};
