@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { AlertReading } from "@/lib/alerts/reading";
+import { decideAlert } from "@/lib/alerts/rules";
 import type { Database } from "@/lib/db";
 import { createTestDb } from "@/lib/db/testing";
 
 import { createClient } from "./clients";
 import {
+  applyAlertDecision,
   clearProjectAlert,
   getProjectAlert,
   listProjectAlerts,
@@ -282,5 +284,92 @@ describe("standingAlertsByProject", () => {
 
   it("has nothing under a project nobody has warned about", async () => {
     expect((await standingAlertsByProject(db)).get(projectId)).toBeUndefined();
+  });
+});
+
+describe("applyAlertDecision", () => {
+  it("writes the record for a first warning", async () => {
+    const decision = decideAlert(OVER, null, "2026-11-25");
+
+    const row = await applyAlertDecision(projectId, decision, "2026-11-25", db);
+
+    expect(row?.band).toBe("over");
+    expect(await getProjectAlert(projectId, db)).not.toBeNull();
+  });
+
+  it("leaves the record untouched when the warning is suppressed", async () => {
+    const stored = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+    const decision = decideAlert(OVER, stored, "2026-11-26");
+
+    expect(decision.outcome).toBe("suppress");
+    expect(
+      await applyAlertDecision(projectId, decision, "2026-11-26", db),
+    ).toBeNull();
+    expect((await getProjectAlert(projectId, db))?.lastWarnedOn).toBe(
+      "2026-11-25",
+    );
+  });
+
+  it("moves the record on when the warning is repeated", async () => {
+    const stored = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+    const decision = decideAlert(OVER, stored, "2026-12-09");
+
+    expect(decision.outcome).toBe("remind");
+    const row = await applyAlertDecision(projectId, decision, "2026-12-09", db);
+
+    expect(row?.lastWarnedOn).toBe("2026-12-09");
+    expect(row?.firstWarnedOn).toBe("2026-11-25");
+    expect(row?.warnedCount).toBe(2);
+  });
+
+  it("replaces what was said when the warning is restated", async () => {
+    const stored = await recordProjectAlert(
+      { projectId, reading: WATCH, on: "2026-11-25" },
+      db,
+    );
+    const decision = decideAlert(OVER, stored, "2026-11-26");
+
+    expect(decision.outcome).toBe("restate");
+    const row = await applyAlertDecision(projectId, decision, "2026-11-26", db);
+
+    expect(row?.band).toBe("over");
+    expect(row?.warnedCount).toBe(2);
+  });
+
+  it("takes the record down when the project has recovered", async () => {
+    const stored = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+    const decision = decideAlert(null, stored, "2026-11-26");
+
+    expect(
+      await applyAlertDecision(projectId, decision, "2026-11-26", db),
+    ).toBeNull();
+    expect(await getProjectAlert(projectId, db)).toBeNull();
+  });
+
+  it("writes nothing for a project that was never flagged", async () => {
+    const decision = decideAlert(null, null, "2026-11-26");
+
+    expect(
+      await applyAlertDecision(projectId, decision, "2026-11-26", db),
+    ).toBeNull();
+    expect(await listProjectAlerts(db)).toEqual([]);
+  });
+
+  it("writes nothing for a warning outcome with no reading behind it", async () => {
+    const decision = { ...decideAlert(OVER, null, "2026-11-25"), reading: null };
+
+    expect(
+      await applyAlertDecision(projectId, decision, "2026-11-25", db),
+    ).toBeNull();
+    expect(await listProjectAlerts(db)).toEqual([]);
   });
 });
