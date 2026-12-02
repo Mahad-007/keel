@@ -5,12 +5,25 @@ import {
   recordsTheWarning,
 } from "@/lib/alerts/outcome";
 import type { AlertReading } from "@/lib/alerts/reading";
-import type { AlertDecision } from "@/lib/alerts/rules";
+import {
+  DEFAULT_ALERT_RULES,
+  type AlertDecision,
+  type AlertRules,
+} from "@/lib/alerts/rules";
+import {
+  sweepAlerts,
+  type ProjectAlertDecision,
+} from "@/lib/alerts/sweep";
 import { db, type Database } from "@/lib/db";
 import { projectAlerts, type ProjectAlert } from "@/lib/db/schema";
+import { buildPortfolio } from "@/lib/health/portfolio";
+import { PORTFOLIO_STATUS } from "@/lib/health/route";
 import { newId } from "@/lib/id";
 
+import { scopeLinesByProject } from "./deliverables";
 import { calendarDate, flaggedBand, requiredText } from "./fields";
+import { listProjectsWithClient } from "./projects";
+import { timeTotalsByProject } from "./time-entries";
 
 /**
  * Data access for `project_alerts`: the warning standing against each project.
@@ -299,4 +312,79 @@ export async function applyAlertDecision(
     { projectId, reading: decision.reading, on },
     database,
   );
+}
+
+/**
+ * What one sweep of the studio came to.
+ *
+ * The decisions, and the day they were all made as of. The day is carried
+ * rather than left to the caller to remember, because every sentence a reader
+ * is shown about a sweep is relative to it — "warned 23 days ago" is only
+ * true as of a particular morning — and a page that re-read the clock to
+ * render what a sweep decided could label it with a different day.
+ */
+export type AlertSweep = {
+  /** One decision per active project, in the portfolio's own order. */
+  readonly decisions: readonly ProjectAlertDecision[];
+  /** The day every decision was made as of, as a calendar date. */
+  readonly on: string;
+};
+
+/**
+ * Decides the whole studio's warnings as of one day, applies them, and says
+ * what it did.
+ *
+ * Four reads and then the writes the decisions imply. The reads are the same
+ * three the health page makes plus the records, and they are the same three
+ * deliberately: a sweep that judged a project on figures the page had not
+ * shown would be a warning nobody could check against the row it came from.
+ *
+ * The portfolio is built here rather than passed in, and that is the point of
+ * the function. A sweep records what is true at the moment of the sweep, so
+ * the figures have to be read inside it — a caller handing over rows it
+ * rendered some seconds ago would be recording a warning about a page rather
+ * than about a studio, the same reasoning `captureScopeSnapshot` reads the
+ * scope list inside its own transaction for.
+ *
+ * Narrowed to the active projects, which is `PORTFOLIO_STATUS` — the health
+ * page's own predicate, asked rather than restated. A draft is not an
+ * engagement to warn about and a closed one is not one to act on, and a record
+ * against either is left exactly as it stands: `sweepAlerts` skips a record
+ * whose project is not in the rows, so pausing a flagged project holds its
+ * warning rather than withdrawing it and raising it again on the day it
+ * resumes.
+ *
+ * The writes run one after another rather than all at once. There are at most
+ * as many as there are projects with something new to say about them — on an
+ * ordinary day that is nought or one — and a transaction over the lot would
+ * buy atomicity nothing here needs: each record is independent, and a sweep
+ * cut off halfway has recorded the warnings it got to and will decide the rest
+ * the next time it runs.
+ */
+export async function sweepProjectAlerts(
+  on: string,
+  rules: AlertRules = DEFAULT_ALERT_RULES,
+  database: Database = db,
+): Promise<AlertSweep> {
+  const day = calendarDate(on, "sweep day");
+
+  const [projects, totals, lines, records] = await Promise.all([
+    listProjectsWithClient({ status: PORTFOLIO_STATUS }, database),
+    timeTotalsByProject(database),
+    scopeLinesByProject(database),
+    standingAlertsByProject(database),
+  ]);
+
+  const decisions = sweepAlerts(
+    buildPortfolio(projects, totals, lines),
+    records,
+    day,
+    rules,
+  );
+
+  for (const { projectId, decision } of decisions) {
+    await applyAlertDecision(projectId, decision, day, database);
+  }
+
+  return { decisions, on: day };
 }
