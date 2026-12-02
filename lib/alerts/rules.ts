@@ -2,6 +2,7 @@ import { calendarDayGap } from "@/lib/dates";
 
 import type { AlertOutcome } from "./outcome";
 import type { AlertReading } from "./reading";
+import { sameWarning } from "./severity";
 import type { StandingAlert } from "./standing";
 
 /**
@@ -158,3 +159,51 @@ export type AlertDecision = {
   /** How many days since the standing warning, or null without a record. */
   readonly daysSince: number | null;
 };
+
+/**
+ * The decision: today's reading, the record standing against the project, and
+ * what the pair of them comes to.
+ *
+ * Four branches, in the order a reader would ask them:
+ *
+ *   1. **Not flagged.** Either there is a record to take down or there never
+ *      was one. Asked first, because a project that has recovered needs its
+ *      record cleared whatever is in it, and comparing a reading that does not
+ *      exist against one that does is how a recovery comes to be suppressed.
+ *   2. **Flagged, nothing on record.** The first warning.
+ *   3. **Flagged, and it does not match the record.** Restated, whichever way
+ *      it moved. `sameWarning` owns what counts as a match; this does not
+ *      second-guess it.
+ *   4. **Flagged, matching the record.** The milestone's own case: silence,
+ *      unless the record has gone stale, in which case it is said again.
+ *
+ * Total over the four, so there is no reading this function has no answer for.
+ * A sweep across a studio cannot afford a fifth case that falls through to
+ * `none`: that would be a flagged project stored as unflagged, and the next
+ * genuine warning about it suppressed against a record nobody wrote.
+ *
+ * `today` is passed in rather than read from the clock. Every rule here is
+ * counted in days, and a function that asked `new Date()` could not be tested
+ * at the boundary that matters — nor could a sweep guarantee that the hundred
+ * projects it decided were all decided as of the same day, which is the one
+ * thing a daily sweep has to be able to say.
+ */
+export function decideAlert(
+  reading: AlertReading | null,
+  record: StandingAlert | null,
+  today: string,
+  rules: AlertRules = DEFAULT_ALERT_RULES,
+): AlertDecision {
+  const daysSince = daysSinceWarning(record, today);
+  const decided = (outcome: AlertOutcome): AlertDecision => ({
+    outcome,
+    reading,
+    record,
+    daysSince,
+  });
+
+  if (reading === null) return decided(record === null ? "none" : "withdraw");
+  if (record === null) return decided("raise");
+  if (!sameWarning(reading, record)) return decided("restate");
+  return decided(reminderDue(daysSince, rules) ? "remind" : "suppress");
+}
