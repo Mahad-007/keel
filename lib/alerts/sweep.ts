@@ -1,5 +1,10 @@
 import type { PortfolioRow } from "@/lib/health/row";
 
+import {
+  ALERT_OUTCOMES,
+  isWarningOutcome,
+  type AlertOutcome,
+} from "./outcome";
 import { alertReading } from "./reading";
 import {
   decideAlert,
@@ -72,4 +77,40 @@ export function sweepAlerts(
       rules,
     ),
   }));
+}
+
+/**
+ * How many projects each outcome came to.
+ *
+ * Every outcome is present, even at nought, so a caller reading one does not
+ * have to tell an outcome nothing reached from an outcome it has misspelled.
+ * The same arrangement `countByBand` and `countProjectsByStatus` make.
+ *
+ * Built off `ALERT_OUTCOMES`, so a seventh outcome is counted the day it is
+ * added rather than the day somebody notices it was left out of a summary.
+ */
+export function countByOutcome(
+  swept: readonly ProjectAlertDecision[],
+): Record<AlertOutcome, number> {
+  const counts = Object.fromEntries(
+    ALERT_OUTCOMES.map((outcome) => [outcome, 0]),
+  ) as Record<AlertOutcome, number>;
+
+  for (const one of swept) counts[one.decision.outcome] += 1;
+  return counts;
+}
+
+/**
+ * How many of the swept projects are being warned about today.
+ *
+ * The figure the whole milestone is judged by, and it is deliberately not "how
+ * many are flagged". A studio with eleven flagged projects and nothing new to
+ * say about any of them should see nought here, and seeing nought is the
+ * feature: it is the difference between a page that is worth opening every
+ * morning and one that is not.
+ */
+export function countWarnings(
+  swept: readonly ProjectAlertDecision[],
+): number {
+  return swept.filter((one) => isWarningOutcome(one.decision.outcome)).length;
 }
