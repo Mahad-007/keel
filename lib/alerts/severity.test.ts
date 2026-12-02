@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { riskBandRank } from "@/lib/health/band";
+
 import type { AlertReading } from "./reading";
-import { sameWarning } from "./severity";
+import { isWorseWarning, sameWarning } from "./severity";
 import type { StandingAlert } from "./standing";
 
 /** An over-scope warning recorded a week ago and never repeated. */
@@ -61,5 +63,32 @@ describe("sameWarning", () => {
     expect(
       sameWarning({ ...READING, reason: null }, { ...RECORD, reason: null }),
     ).toBe(true);
+  });
+});
+
+describe("isWorseWarning", () => {
+  it("calls a move from watch to over worse", () => {
+    expect(isWorseWarning(READING, { ...RECORD, band: "watch" })).toBe(true);
+  });
+
+  it("does not call a move from over to watch worse", () => {
+    expect(isWorseWarning({ ...READING, band: "watch" }, RECORD)).toBe(false);
+  });
+
+  it("does not call an unchanged band worse", () => {
+    expect(isWorseWarning(READING, RECORD)).toBe(false);
+  });
+
+  it("does not call a different comparison at the same band worse", () => {
+    expect(
+      isWorseWarning(
+        { band: "watch", reason: "burn-ahead-of-delivery" },
+        { ...RECORD, band: "watch", reason: "contract-nearly-spent" },
+      ),
+    ).toBe(false);
+  });
+
+  it("agrees with the portfolio about which band is worse", () => {
+    expect(riskBandRank("over")).toBeLessThan(riskBandRank("watch"));
   });
 });
