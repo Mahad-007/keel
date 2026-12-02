@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import type { AlertReading } from "@/lib/alerts/reading";
 import { db, type Database } from "@/lib/db";
@@ -102,4 +102,66 @@ function projectAlertValues(
     lastWarnedOn: on,
     warnedCount: 1,
   };
+}
+
+/**
+ * What a repeated warning takes from the warning that repeated it, and what it
+ * keeps.
+ *
+ * Three columns move and two do not, and the two are the point. `id` stays, so
+ * the row is the same standing warning better informed rather than a new one —
+ * the same reasoning `REFRESHED_FROM_THE_READING` keeps. `first_warned_on`
+ * stays, because it is the only column that can still say when this run of
+ * warnings began: a project warned about every fortnight since September would
+ * otherwise read as having been flagged this morning, which is the opposite of
+ * the news.
+ *
+ * `warned_count` is incremented in SQL off the stored row rather than
+ * interpolated from a value the caller read earlier. Two sweeps racing would
+ * otherwise both read two and both write three, and a count that loses
+ * increments is a count nobody can quote.
+ *
+ * `band` and `reason` are read off `excluded` — SQLite's name for the row the
+ * insert offered — rather than interpolated, so the same statement could
+ * record several projects' warnings at once without setting every one of them
+ * to whichever row the object was built from.
+ */
+const REPEATED_WARNING = {
+  band: sql`excluded.band`,
+  reason: sql`excluded.reason`,
+  lastWarnedOn: sql`excluded.last_warned_on`,
+  warnedCount: sql`${projectAlerts.warnedCount} + 1`,
+};
+
+/**
+ * Records that a project was warned about today, and hands back the row.
+ *
+ * An upsert, because a project has one standing warning. A project flagged in
+ * September and flagged again today has not acquired a second warning: it has
+ * the same one, repeated, and the row says what was last said and how many
+ * times. Two rows would be two things to suppress against, and whichever the
+ * query read first would decide whether this morning's flag was news.
+ *
+ * It writes what it is told. Whether a warning should be given at all is
+ * `decideAlert`'s judgement and `applyAlertDecision` is what applies it —
+ * keeping them apart is what lets a sweep record a reminder and a restatement
+ * through the same narrow write, and what lets this be tested without a
+ * portfolio.
+ *
+ * Nothing checks that the project exists, because the foreign key does.
+ */
+export async function recordProjectAlert(
+  input: NewProjectAlertInput,
+  database: Database = db,
+): Promise<ProjectAlert> {
+  const [row] = await database
+    .insert(projectAlerts)
+    .values(projectAlertValues(input))
+    .onConflictDoUpdate({
+      target: projectAlerts.projectId,
+      set: REPEATED_WARNING,
+    })
+    .returning();
+
+  return row;
 }
