@@ -76,13 +76,22 @@ export const NOTHING_RECORDED =
   "Nothing to record — every flag on the table has already been reported.";
 
 /**
- * The problem shown when the records could not be written.
+ * The problem shown when the sweep stopped partway through.
  *
- * Says what did *not* happen, because that is the actionable half: nothing was
- * stored, so the table is still telling the truth and pressing again is safe.
+ * It does not say that nothing was recorded, which is the sentence it would
+ * obviously want to say, because that is not something this can know. A sweep
+ * writes one record at a time and deliberately does not wrap them in a
+ * transaction — a run cut off halfway has recorded the warnings it got to —
+ * so "nothing was stored" would be the one line on this page that could be
+ * flatly false, and false in the direction that matters: a reader told nothing
+ * happened has been told the records they can see are not there.
+ *
+ * What it says instead is the half that is actionable either way. The table is
+ * re-read after a failed press, so whatever did land is on it, and pressing
+ * again records the rest — recording the same sweep twice records it once.
  */
 export const RECORD_ALERTS_FAILED =
-  "Nothing was recorded. The warnings could not be saved.";
+  "The warnings could not all be recorded. The table above shows what was stored, and pressing again records the rest.";
 
 /**
  * The problem shown when the press never came back at all.
