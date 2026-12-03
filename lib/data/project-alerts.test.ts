@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { AlertReading } from "@/lib/alerts/reading";
+import { UNREADABLE, type AlertReading } from "@/lib/alerts/reading";
 import { decideAlert } from "@/lib/alerts/rules";
 import type { Database } from "@/lib/db";
 import { createTestDb } from "@/lib/db/testing";
@@ -353,6 +353,22 @@ describe("applyAlertDecision", () => {
       await applyAlertDecision(projectId, decision, "2026-11-26", db),
     ).toBeNull();
     expect(await getProjectAlert(projectId, db)).toBeNull();
+  });
+
+  it("leaves a held record exactly as it stands", async () => {
+    const stored = await recordProjectAlert(
+      { projectId, reading: OVER, on: "2026-11-25" },
+      db,
+    );
+    const decision = decideAlert(UNREADABLE, stored, "2026-12-09");
+
+    expect(decision.outcome).toBe("hold");
+    expect(
+      await applyAlertDecision(projectId, decision, "2026-12-09", db),
+    ).toBeNull();
+    // Not refreshed and not deleted: the fortnight keeps running from the day
+    // the warning was given, so a reminder still arrives on time.
+    expect(await getProjectAlert(projectId, db)).toEqual(stored);
   });
 
   it("writes nothing for a project that was never flagged", async () => {
