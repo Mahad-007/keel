@@ -1,0 +1,86 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { AlertDecision } from "@/lib/alerts/rules";
+import type { ProjectAlertDecision } from "@/lib/alerts/sweep";
+import { sweepProjectAlerts } from "@/lib/data/project-alerts";
+
+import { writeRecordedAlerts } from "./alert-writes";
+
+/**
+ * A mocked sweep rather than a database. What the sweep decides is tested in
+ * `lib/alerts/sweep.ts` and what it writes in `lib/data/project-alerts.ts`;
+ * what this write adds is the day it is taken as of, the counts it reports
+ * back, and what the reader is told when the sweep cannot run at all.
+ */
+vi.mock("@/lib/data/project-alerts", () => ({
+  sweepProjectAlerts: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+const swept = vi.mocked(sweepProjectAlerts);
+
+/** A decision with only the fields these counts are read from. */
+function decided(
+  projectId: string,
+  outcome: AlertDecision["outcome"],
+): ProjectAlertDecision {
+  return {
+    projectId,
+    decision: { outcome, reading: null, record: null, daysSince: null },
+  };
+}
+
+/** Two warnings, one flag already on record, and one project recovered. */
+const MIXED: ProjectAlertDecision[] = [
+  decided("prj_harbour", "raise"),
+  decided("prj_atlas", "restate"),
+  decided("prj_quay", "suppress"),
+  decided("prj_mill", "withdraw"),
+  decided("prj_fen", "none"),
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  swept.mockResolvedValue({ decisions: MIXED, on: "2026-12-02" });
+});
+
+describe("recording the studio's warnings", () => {
+  it("reports how many warnings were written down", async () => {
+    const state = await writeRecordedAlerts(
+      { recorded: null, formError: null },
+      new FormData(),
+    );
+
+    // The raise and the restate. The suppressed flag is not a warning given
+    // today, which is the whole point of the record it was suppressed against.
+    expect(state.recorded?.warnings).toBe(2);
+    expect(state.formError).toBeNull();
+  });
+
+  it("reports how many records came down after a recovery", async () => {
+    const state = await writeRecordedAlerts(
+      { recorded: null, formError: null },
+      new FormData(),
+    );
+
+    expect(state.recorded?.withdrawn).toBe(1);
+  });
+
+  it("reports the day the sweep decided, not a second reading of the clock", async () => {
+    const state = await writeRecordedAlerts(
+      { recorded: null, formError: null },
+      new FormData(),
+    );
+
+    expect(state.recorded?.on).toBe("2026-12-02");
+  });
+
+  it("sweeps as of a calendar date", async () => {
+    await writeRecordedAlerts({ recorded: null, formError: null }, new FormData());
+
+    expect(swept).toHaveBeenCalledWith(
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    );
+  });
+});
