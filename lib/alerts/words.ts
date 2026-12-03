@@ -227,6 +227,13 @@ export const NOTHING_TO_REPORT = "Nothing flagged, so there is nothing to report
  * the reader. The recoveries come last because they are good news, and good
  * news at the front of a sentence is how the bad news in it gets skipped.
  *
+ * The held records are a clause of their own rather than counted with the ones
+ * already reported, so each clause still answers to a label in the column: a
+ * reader who wants to know which row the figure is about can find it. Folding
+ * them in would also overstate what the page knows — a held record is a
+ * warning nothing was compared against today, and counting it as reported
+ * would say the reading agreed with it.
+ *
  * `suppress` and `withdraw` are counted from the sweep rather than from the
  * table, so the figures describe what this reading found rather than what the
  * table happens to hold — a record against a paused project is in the table
@@ -247,6 +254,11 @@ export function describeAlerts(
   }
   if (counts.suppress > 0) {
     clauses.push(`${counts.suppress} already reported`);
+  }
+  if (counts.hold > 0) {
+    clauses.push(
+      counts.hold === 1 ? "1 record held" : `${counts.hold} records held`,
+    );
   }
   if (counts.withdraw > 0) {
     clauses.push(
