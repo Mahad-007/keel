@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { shiftCalendarDate } from "@/lib/dates";
 
-import type { AlertReading } from "./reading";
+import { UNREADABLE, type AlertReading } from "./reading";
 import {
   decideAlert,
   daysSinceWarning,
@@ -268,5 +268,38 @@ describe("decideAlert, on a project that has recovered", () => {
 
   it("still reports how old the withdrawn warning was", () => {
     expect(decideAlert(null, RECORD, "2026-12-02").daysSince).toBe(7);
+  });
+});
+
+describe("decideAlert, on a project whose figures cannot be read", () => {
+  it("holds the record rather than taking it down", () => {
+    // The project was not fixed, its price was taken off it. Withdrawing here
+    // would read as a recovery on the page and would lose the day it was
+    // first flagged along with the count of how often it has been reported.
+    const decision = decideAlert(UNREADABLE, RECORD, "2026-12-02");
+
+    expect(decision.outcome).toBe("hold");
+    expect(decision.record).toEqual(RECORD);
+  });
+
+  it("carries no warning, because none could be read", () => {
+    expect(decideAlert(UNREADABLE, RECORD, "2026-12-02").reading).toBeNull();
+  });
+
+  it("still reports how old the held warning is", () => {
+    expect(decideAlert(UNREADABLE, RECORD, "2026-12-02").daysSince).toBe(7);
+  });
+
+  it("holds however long the record has stood, rather than reminding", () => {
+    // A reminder is a warning, and there is nothing to warn about today: the
+    // figures that would say so cannot be read.
+    expect(decideAlert(UNREADABLE, RECORD, "2028-01-01").outcome).toBe("hold");
+  });
+
+  it("says nothing about an unreadable project with no record", () => {
+    const decision = decideAlert(UNREADABLE, null, "2026-12-02");
+
+    expect(decision.outcome).toBe("none");
+    expect(decision.reading).toBeNull();
   });
 });
