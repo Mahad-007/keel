@@ -32,6 +32,12 @@ import {
  * concerned — the project has already been reported, and that is what the cell
  * says.
  *
+ * "Held" is the odd one, and it is deliberately not "Reported". A held project
+ * is on record and its figures cannot be read today, so nothing has been
+ * learned: the warning is neither repeated nor taken down. Calling it
+ * "Reported" would claim the record matches a reading nobody could take, and
+ * the sentence under it is where the difference is explained.
+ *
  * `none` is the dash the figure columns use, not a word. A project that has
  * never been flagged has nothing in this column, and "Not flagged" on nine
  * rows out of eleven would be nine lines of text saying that the table is
@@ -45,6 +51,7 @@ export const ALERT_OUTCOME_LABELS: Record<AlertOutcome, string> = {
   restate: "Changed",
   remind: "Due again",
   suppress: "Reported",
+  hold: "Held",
   withdraw: "Recovered",
   none: NO_FIGURE,
 };

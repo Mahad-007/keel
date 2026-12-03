@@ -38,7 +38,11 @@ describe("isWarningOutcome", () => {
     }
   });
 
-  it("counts three of the six outcomes as warnings", () => {
+  it("stays quiet about a record held because the figures stopped reading", () => {
+    expect(isWarningOutcome("hold")).toBe(false);
+  });
+
+  it("counts three of the seven outcomes as warnings", () => {
     expect(ALERT_OUTCOMES.filter(isWarningOutcome)).toEqual([
       "raise",
       "restate",

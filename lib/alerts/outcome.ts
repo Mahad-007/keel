@@ -11,8 +11,8 @@
  * that are not.
  *
  * So a warning needs a memory, and this is the vocabulary of what the memory
- * does with a reading. Six outcomes, and the first three are warnings while
- * the last three are not:
+ * does with a reading. Seven outcomes, and the first three are warnings while
+ * the last four are not:
  *
  *   - `raise` — flagged, and nothing is on record. The first warning.
  *   - `restate` — flagged, and what would be said is not what is on record.
@@ -22,6 +22,9 @@
  *     stale. A warning nobody repeats is a warning nobody remembers.
  *   - `suppress` — flagged, the same as on record, said recently enough. The
  *     outcome this milestone exists for.
+ *   - `hold` — on record, and today the figures cannot be read at all. The
+ *     warning is neither repeated nor withdrawn, because nothing has been
+ *     learned either way.
  *   - `withdraw` — not flagged, and there is a record to take down. The
  *     project recovered, or its thresholds moved, and leaving the row would
  *     suppress the next genuine warning about it.
@@ -41,6 +44,8 @@ export const ALERT_OUTCOMES = [
   "remind",
   /** Flagged as recorded, and said recently. Nothing is said today. */
   "suppress",
+  /** On record, and the figures cannot be read today. The record stands. */
+  "hold",
   /** No longer flagged, so the record on it comes down. */
   "withdraw",
   /** Not flagged and never was. Nothing to say and nothing to store. */
@@ -59,14 +64,26 @@ export type AlertOutcome = (typeof ALERT_OUTCOMES)[number];
  * been reported, which is a project to worry about and not a thing to say
  * again.
  *
- * Written as "none of the three that say nothing" rather than as a list of the
- * three that do, so a seventh outcome added to the list above is reported by
+ * Written as "none of the four that say nothing" rather than as a list of the
+ * three that do, so an eighth outcome added to the list above is reported by
  * default. That is the right direction to be wrong in: a warning nobody has
  * taught this predicate about should arrive too loudly rather than be folded
  * in with the projects that are fine.
+ *
+ * `hold` is one of the quiet four, and it is the one that had to be argued.
+ * Nothing is being said about a held project today — the figures that would
+ * say it cannot be read — so counting it as a warning would put it in the
+ * "to report" figure, which a press would then fail to record: the row is
+ * stored as it stands, and a count that promised otherwise would read as a
+ * press that lost a warning.
  */
 export function isWarningOutcome(outcome: AlertOutcome): boolean {
-  return outcome !== "suppress" && outcome !== "withdraw" && outcome !== "none";
+  return (
+    outcome !== "suppress" &&
+    outcome !== "hold" &&
+    outcome !== "withdraw" &&
+    outcome !== "none"
+  );
 }
 
 /**
