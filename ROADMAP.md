@@ -59,7 +59,7 @@ as an atomic commit and what does not.
 - [x] **Day 037** — Projected completion: extrapolate from the burn rate to an expected overage, with confidence caveats surfaced honestly in the UI.
 - [x] **Day 038** — Configurable thresholds per client and per project, falling back to sensible defaults, with the resolution logic tested.
 - [x] **Day 039** — A portfolio view at `/health` ranking every active project by scope risk.
-- [ ] **Day 040** — Alerting rules: persist which projects have already been flagged so the same warning is not repeated every day.
+- [x] **Day 040** — Alerting rules: persist which projects have already been flagged so the same warning is not repeated every day.
 - [ ] **Day 041** — Weekly digest generation: a pure function producing a summary of at-risk projects, tested against fixtures.
 - [ ] **Day 042** — Digest rendering as both HTML and plain text, with a preview route.
 - [ ] **Day 043** — Scope creep attribution: which deliverables consumed the overage, ranked.
