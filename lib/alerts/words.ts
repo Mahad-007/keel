@@ -124,6 +124,12 @@ export const NO_RECORD_CLAUSE =
  * Null for `none`, so the cell renders a dash and nothing under it. Nine rows
  * out of eleven are that case on a good day, and a line of text on each
  * saying the table is fine would bury the two that are not.
+ *
+ * The clause for a held record is the one that has to say why nothing
+ * happened, because the label cannot: "Held" beside a row whose verdict column
+ * reads as a missing field is only comprehensible alongside the fact that the
+ * warning was given before and has not been taken down. The verdict column
+ * names the field; this names the record.
  */
 export function alertSentence(decision: AlertDecision): string | null {
   const { outcome, record, daysSince } = decision;
@@ -136,6 +142,9 @@ export function alertSentence(decision: AlertDecision): string | null {
 
   if (outcome === "withdraw") {
     return `Flagged since ${since} and no longer, so the record comes down.`;
+  }
+  if (outcome === "hold") {
+    return `Flagged since ${since} and last reported ${when}, so the record stands until the figures can be read again.`;
   }
   if (outcome === "remind") {
     return `Last reported ${when} and still flagged, so it is due again.`;
