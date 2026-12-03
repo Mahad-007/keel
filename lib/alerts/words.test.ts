@@ -310,6 +310,48 @@ describe("describeAlerts", () => {
     ).toBe("2 recovered.");
   });
 
+  it("counts a held record in the singular", () => {
+    expect(describeAlerts([swept("prj_1", UNREADABLE, RECORD)])).toBe(
+      "1 record held.",
+    );
+  });
+
+  it("counts several held records in the plural", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", UNREADABLE, RECORD),
+        swept("prj_2", UNREADABLE, RECORD),
+      ]),
+    ).toBe("2 records held.");
+  });
+
+  it("holds its clause between what was reported and what recovered", () => {
+    expect(
+      describeAlerts([
+        swept("prj_1", READING, null),
+        swept("prj_2", READING, RECORD),
+        swept("prj_3", UNREADABLE, RECORD),
+        swept("prj_4", null, RECORD),
+      ]),
+    ).toBe(
+      "1 warning to report, 1 already reported, 1 record held, 1 recovered.",
+    );
+  });
+
+  it("does not count a held record as one already reported", () => {
+    // Nothing was compared against it today, so saying it was reported would
+    // claim a reading agreed with the record when none could be taken.
+    expect(describeAlerts([swept("prj_1", UNREADABLE, RECORD)])).not.toBe(
+      "1 already reported.",
+    );
+  });
+
+  it("leaves an unreadable project with no record out of every count", () => {
+    expect(describeAlerts([swept("prj_1", UNREADABLE, null)])).toBe(
+      NOTHING_TO_REPORT,
+    );
+  });
+
   it("leaves unflagged projects out of every count", () => {
     expect(
       describeAlerts([
