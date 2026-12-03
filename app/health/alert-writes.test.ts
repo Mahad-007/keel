@@ -1,8 +1,10 @@
+import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AlertDecision } from "@/lib/alerts/rules";
 import type { ProjectAlertDecision } from "@/lib/alerts/sweep";
 import { sweepProjectAlerts } from "@/lib/data/project-alerts";
+import { HEALTH_PATH } from "@/lib/health/route";
 
 import { writeRecordedAlerts } from "./alert-writes";
 
@@ -82,5 +84,13 @@ describe("recording the studio's warnings", () => {
     expect(swept).toHaveBeenCalledWith(
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     );
+  });
+});
+
+describe("the page the press was made from", () => {
+  it("is revalidated, so the alert column shows what was just recorded", async () => {
+    await writeRecordedAlerts({ recorded: null, formError: null }, new FormData());
+
+    expect(revalidatePath).toHaveBeenCalledWith(HEALTH_PATH);
   });
 });
