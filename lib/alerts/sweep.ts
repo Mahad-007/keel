@@ -7,7 +7,7 @@ import {
   recordsTheWarning,
   type AlertOutcome,
 } from "./outcome";
-import { alertReading } from "./reading";
+import { todaysReading } from "./reading";
 import {
   decideAlert,
   DEFAULT_ALERT_RULES,
@@ -51,6 +51,12 @@ export type ProjectAlertDecision = {
  * portfolio's own ranking, worst first, so a caller rendering these beside the
  * table does not have to match them back up by id.
  *
+ * Rows are read through `todaysReading` rather than `alertReading`, which is
+ * what keeps a row with no verdict from being mistaken for a row with nothing
+ * to warn about. A project whose contract value was cleared overnight has not
+ * recovered, and a sweep that withdrew its record would silence the next
+ * genuine warning about it as well as losing the day it was first flagged.
+ *
  * Records are looked up by id and default to nothing, so a project with no
  * record is a first warning rather than a row that falls out of the sweep.
  * Records naming a project that is not in the rows are ignored, and that is
@@ -73,7 +79,7 @@ export function sweepAlerts(
   return rows.map((row) => ({
     projectId: row.project.id,
     decision: decideAlert(
-      alertReading(row),
+      todaysReading(row),
       records.get(row.project.id) ?? null,
       today,
       rules,
