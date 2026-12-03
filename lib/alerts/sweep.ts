@@ -34,7 +34,7 @@ import type { StandingAlert } from "./standing";
  * The id is carried beside the decision rather than inside it, because a
  * decision is about a reading and a record and not about an identity:
  * `decideAlert` can be tested from five literal fields, and nothing in it has
- * to be trusted to carry an id through four branches without swapping two.
+ * to be trusted to carry an id through five branches without swapping two.
  * This is the one place the two are tied together, and it is one line long.
  */
 export type ProjectAlertDecision = {
@@ -94,7 +94,7 @@ export function sweepAlerts(
  * have to tell an outcome nothing reached from an outcome it has misspelled.
  * The same arrangement `countByBand` and `countProjectsByStatus` make.
  *
- * Built off `ALERT_OUTCOMES`, so a seventh outcome is counted the day it is
+ * Built off `ALERT_OUTCOMES`, so an eighth outcome is counted the day it is
  * added rather than the day somebody notices it was left out of a summary.
  */
 export function countByOutcome(

@@ -43,7 +43,7 @@ import {
  * rows out of eleven would be nine lines of text saying that the table is
  * fine — which the verdict column has already said.
  *
- * A record over every outcome, so a seventh added to the rules is a compile
+ * A record over every outcome, so an eighth added to the rules is a compile
  * error here rather than a blank cell on a page.
  */
 export const ALERT_OUTCOME_LABELS: Record<AlertOutcome, string> = {
@@ -170,8 +170,8 @@ export function alertSentence(decision: AlertDecision): string | null {
  *
  * `warning` rather than the outcome for the branch, because what a component
  * does with it is set the weight — a row with something new to say has to be
- * findable from across the table — and that is a two-way distinction over six
- * outcomes. The outcome is carried too, for a key and for anything that needs
+ * findable from across the table — and that is a two-way distinction over
+ * seven outcomes. The outcome is carried too, for a key and for anything that needs
  * to tell `withdraw` from `none` without re-deriving it.
  */
 export type AlertCell = {
@@ -218,7 +218,7 @@ export const NOTHING_TO_REPORT = "Nothing flagged, so there is nothing to report
  * What this sweep comes to, in one line: how much is new, how much has already
  * been said, and how much has come off the list.
  *
- * Three clauses, each left out when it is nought, which is what makes the line
+ * Four clauses, each left out when it is nought, which is what makes the line
  * worth reading. "1 warning to report, 7 already reported" is a morning with
  * one thing to do in it; "8 already reported" is a morning with none, and the
  * difference between those two is the entire point of storing anything.
@@ -234,8 +234,8 @@ export const NOTHING_TO_REPORT = "Nothing flagged, so there is nothing to report
  * warning nothing was compared against today, and counting it as reported
  * would say the reading agreed with it.
  *
- * `suppress` and `withdraw` are counted from the sweep rather than from the
- * table, so the figures describe what this reading found rather than what the
+ * `suppress`, `hold` and `withdraw` are counted from the sweep rather than
+ * from the table, so the figures describe what this reading found rather than what the
  * table happens to hold — a record against a paused project is in the table
  * and is not in the sweep, and reporting it here would be a count a reader
  * could not reconcile with the rows in front of them.
