@@ -309,6 +309,37 @@ export function alertCellsByProject(
 }
 
 /**
+ * What a press stores when something above is flagged anew.
+ *
+ * Says what the record buys, not what it is: a reader meeting this column for
+ * the first time can see that a row says "Reported" and cannot see what
+ * reported it or what reporting bought them.
+ */
+export const RECORDING_STORES_FLAGS =
+  "Recording stores what is flagged today, so the same warnings are not reported again tomorrow.";
+
+/**
+ * What a press does when the only thing to write is a record coming down.
+ *
+ * Its own sentence rather than the one above, because that one would be false
+ * here: nothing is flagged anew, so a press that claimed to store today's
+ * flags would be describing a write it is not about to make. What it does
+ * instead is good news and worth saying plainly — a project came off the list.
+ */
+export const RECORDING_CLEARS =
+  "Nothing above is flagged anew. Recording takes down the records on the projects that have recovered.";
+
+/**
+ * What a press would do when the table is already accounted for.
+ *
+ * The ordinary second press of a morning. It says the table is accounted for
+ * rather than that the button is broken, which is what a reader concludes from
+ * a control that reports nothing.
+ */
+export const NOTHING_NEW_TO_STORE =
+  "Everything flagged above is already on record, so there is nothing new to store.";
+
+/**
  * What pressing the button would do, in one sentence.
  *
  * The sentence the taste of this app asks for in place of a disabled control:
@@ -321,11 +352,16 @@ export function alertCellsByProject(
  * A reader meeting the alert column for the first time can see that a row says
  * "Reported" and cannot see what reported it or what reporting bought them;
  * this is the line that explains the column it sits under.
+ *
+ * Three cases rather than two, because "there is something to record" covers a
+ * warning to store and a record to take down, and a press that only does the
+ * second is not storing anything: a sweep whose one change is a recovery would
+ * otherwise promise to keep today's flags from being reported again tomorrow
+ * when there are no flags today.
  */
 export function describeRecording(
   swept: readonly ProjectAlertDecision[],
 ): string {
-  return hasAlertsToRecord(swept)
-    ? "Recording stores what is flagged today, so the same warnings are not reported again tomorrow."
-    : "Everything flagged above is already on record, so there is nothing new to store.";
+  if (!hasAlertsToRecord(swept)) return NOTHING_NEW_TO_STORE;
+  return countWarnings(swept) > 0 ? RECORDING_STORES_FLAGS : RECORDING_CLEARS;
 }

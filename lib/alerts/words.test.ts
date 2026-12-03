@@ -23,7 +23,10 @@ import {
   FIRST_WARNING_CLAUSE,
   NO_ALERT_CELL,
   NO_RECORD_CLAUSE,
+  NOTHING_NEW_TO_STORE,
   NOTHING_TO_REPORT,
+  RECORDING_CLEARS,
+  RECORDING_STORES_FLAGS,
 } from "./words";
 
 describe("alertOutcomeLabel", () => {
@@ -415,8 +418,27 @@ describe("describeRecording", () => {
   });
 
   it("says a record is about to come down after a recovery", () => {
-    expect(describeRecording([swept("prj_1", null, RECORD)])).toContain(
-      "not reported again tomorrow",
+    // Not the sentence about storing today's flags: nothing is flagged, so
+    // the only write this press would make is the recovery.
+    expect(describeRecording([swept("prj_1", null, RECORD)])).toBe(
+      RECORDING_CLEARS,
+    );
+  });
+
+  it("says what it would store when a warning and a recovery are both due", () => {
+    expect(
+      describeRecording([
+        swept("prj_1", READING, null),
+        swept("prj_2", null, RECORD),
+      ]),
+    ).toBe(RECORDING_STORES_FLAGS);
+  });
+
+  it("offers nothing to store for a held record on its own", () => {
+    // A press would neither write it nor take it down, so there is nothing to
+    // offer: the record stands either way.
+    expect(describeRecording([swept("prj_1", UNREADABLE, RECORD)])).toBe(
+      NOTHING_NEW_TO_STORE,
     );
   });
 });
