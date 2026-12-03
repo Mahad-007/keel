@@ -5,7 +5,7 @@ import type { ScopeLine } from "@/lib/scope";
 import { NO_THRESHOLD_OVERRIDES } from "@/lib/thresholds/resolve";
 import type { LoggedTotals } from "@/lib/time/rollup";
 
-import { alertReading } from "./reading";
+import { alertReading, todaysReading, UNREADABLE } from "./reading";
 
 /**
  * A $10,000 engagement billing at $100 an hour, with nothing configured — so
@@ -100,5 +100,61 @@ describe("alertReading", () => {
     expect(
       alertReading({ ...row, assessment: { ...row.assessment, reasons: [] } }),
     ).toEqual({ band: "over", reason: null });
+  });
+});
+
+describe("todaysReading", () => {
+  it("reads a flagged project as the warning it would give", () => {
+    const row = portfolioRow(PROJECT, logged(80), scope(4, 1));
+
+    expect(todaysReading(row)).toEqual(alertReading(row));
+  });
+
+  it("reads a project tracking its delivery as nothing to warn about", () => {
+    const row = portfolioRow(PROJECT, logged(30), scope(4, 1));
+
+    expect(todaysReading(row)).toBeNull();
+  });
+
+  it("refuses to read a project whose burn cannot be read", () => {
+    // The case the whole distinction exists for. Nothing about this
+    // engagement improved — the price was taken off it — so a null here
+    // would have the record on it taken down as a recovery.
+    const row = portfolioRow(
+      { ...PROJECT, contractValueCents: 0 },
+      logged(40),
+      scope(4, 1),
+    );
+
+    expect(row.band).toBe("unassessed");
+    expect(todaysReading(row)).toBe(UNREADABLE);
+  });
+
+  it("refuses to read an engagement that has not started", () => {
+    const row = portfolioRow(
+      { ...PROJECT, contractValueCents: 0, rateCents: 0 },
+      { entryCount: 0, loggedMinutes: 0, billableMinutes: 0 },
+      [],
+    );
+
+    expect(row.band).toBe("unstarted");
+    expect(todaysReading(row)).toBe(UNREADABLE);
+  });
+
+  it("never reads a row with no verdict as nothing to warn about", () => {
+    // `alertReading` answers null for both bands with no verdict, which is
+    // the answer this function exists to refuse. Pinned as a property rather
+    // than per band, so a sixth band cannot arrive on the quiet side.
+    for (const row of [
+      portfolioRow({ ...PROJECT, contractValueCents: 0 }, logged(40), scope(4, 1)),
+      portfolioRow(
+        { ...PROJECT, contractValueCents: 0, rateCents: 0 },
+        { entryCount: 0, loggedMinutes: 0, billableMinutes: 0 },
+        [],
+      ),
+    ]) {
+      expect(alertReading(row)).toBeNull();
+      expect(todaysReading(row)).not.toBeNull();
+    }
   });
 });
