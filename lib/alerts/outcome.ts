@@ -59,10 +59,11 @@ export type AlertOutcome = (typeof ALERT_OUTCOMES)[number];
  * Whether this outcome puts a warning in front of somebody today.
  *
  * The question the whole milestone turns on, and it is deliberately not "is
- * this project flagged". Four of the six outcomes belong to a flagged project
- * and only three of them are warnings — `suppress` is a flag that has already
- * been reported, which is a project to worry about and not a thing to say
- * again.
+ * this project flagged". Five of the seven outcomes belong to a project with a
+ * flag or a record behind it and only three of them are warnings — `suppress`
+ * is a flag that has already been reported, and `hold` is one nothing could be
+ * compared against today. Both are projects to worry about and neither is a
+ * thing to say again.
  *
  * Written as "none of the four that say nothing" rather than as a list of the
  * three that do, so an eighth outcome added to the list above is reported by

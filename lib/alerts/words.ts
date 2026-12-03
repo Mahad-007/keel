@@ -102,7 +102,7 @@ export const FIRST_WARNING_CLAUSE =
 /**
  * Why a sentence about a record has no record behind it.
  *
- * Unreachable from `decideAlert`: four of the six outcomes are only reached
+ * Unreachable from `decideAlert`: five of the seven outcomes are only reached
  * with a record in hand, and the two that are not have their own clauses. It
  * is here so this file is total and the column is never blank under a label —
  * a cell reading "Reported" with nothing under it would be the coloured dot

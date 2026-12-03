@@ -271,11 +271,14 @@ export async function standingAlertsByProject(
  * means what. A function here that decided anything would be a second
  * classifier, and it would be the one the database believed.
  *
- * `suppress` and `none` write nothing, which is the whole milestone. The
- * suppression is why the record is not refreshed on a quiet day: the row says
- * what was last *said*, so touching it on a reading nobody saw would push the
- * fortnight out by a day every day and a reminder would never arrive for a
- * studio that opens the page each morning.
+ * `suppress`, `hold` and `none` write nothing, which is the whole milestone.
+ * The suppression is why the record is not refreshed on a quiet day: the row
+ * says what was last *said*, so touching it on a reading nobody saw would push
+ * the fortnight out by a day every day and a reminder would never arrive for a
+ * studio that opens the page each morning. A hold writes nothing for a
+ * stronger reason — no reading was taken at all — and taking its record down
+ * instead would read as a recovery on a project that merely stopped being
+ * measurable.
  *
  * Returns the row if one was written, and null otherwise — which covers both a
  * record taken down and a reading nothing happened on. A caller that needs to

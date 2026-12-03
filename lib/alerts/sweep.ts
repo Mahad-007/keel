@@ -126,10 +126,10 @@ export function countWarnings(
 /**
  * Whether recording this sweep would change anything.
  *
- * The question the button on the health page asks. Three of the six outcomes
- * write a row and one takes a row down; the other two leave the table exactly
- * as it was, so a sweep made up entirely of those is a press that does nothing
- * and should not be offered as though it did.
+ * The question the button on the health page asks. Three of the seven outcomes
+ * write a row and one takes a row down; the other three leave the table
+ * exactly as it was, so a sweep made up entirely of those is a press that does
+ * nothing and should not be offered as though it did.
  *
  * Built from the two predicates rather than a list of outcomes, so an outcome
  * added later is covered by whichever of them claims it rather than by this
