@@ -1,4 +1,8 @@
-import { isFlaggedBand, type RiskBand } from "@/lib/health/band";
+import {
+  isAssessedBand,
+  isFlaggedBand,
+  type RiskBand,
+} from "@/lib/health/band";
 import type { PortfolioRow } from "@/lib/health/row";
 import type { CreepReason } from "@/lib/scope-creep";
 
@@ -57,4 +61,53 @@ export function alertReading(row: PortfolioRow): AlertReading | null {
 
   const [worst] = row.assessment.reasons;
   return { band: row.band, reason: worst ?? null };
+}
+
+/**
+ * The stand-in for a reading that could not be taken.
+ *
+ * A value rather than a null, because null already means something here and
+ * the two must not be confused: null is "the figures were read and there is
+ * nothing to warn about", and this is "the figures could not be read".
+ * Collapsing them is the mistake worth naming — it reads a project whose
+ * contract value was cleared as a project that recovered.
+ *
+ * A string literal rather than an object, so a decision narrows on it with an
+ * equality check and a caller that forgets the case does not compile.
+ */
+export const UNREADABLE = "unreadable" as const;
+
+/**
+ * What today's figures came to for one project: a warning, nothing to warn
+ * about, or nothing that could be read at all.
+ *
+ * Three states rather than two, and the third is the one the rules would
+ * otherwise get wrong. A project is flagged on Monday; on Tuesday somebody
+ * clears its contract value, or the rate its hours were valued at stops
+ * resolving. Nothing about the engagement improved — the hours are still
+ * logged and the work is still over — but there is no share to compare, so
+ * the classifier withholds its verdict. A reading that reported that as "not
+ * flagged" would have the record taken down, the cell reading "Recovered", and
+ * the day the project was first flagged lost along with the count of how often
+ * it has been reported since.
+ */
+export type TodaysReading = AlertReading | typeof UNREADABLE | null;
+
+/**
+ * What today's portfolio row says about a project: the warning it would give,
+ * nothing to warn about, or nothing readable.
+ *
+ * The call a sweep makes, and the one `decideAlert` is written against.
+ * `alertReading` stays exported beside it because what a *flagged* row warns
+ * about is worth testing on its own, but nothing deciding what to do with a
+ * record should ask it directly: it answers null for a row with no verdict,
+ * and that is the answer this function exists to refuse.
+ *
+ * `isAssessedBand` is the portfolio's own rule for which bands carry a verdict,
+ * asked rather than restated, so the rows this holds a record for are exactly
+ * the rows that page prints a dash against.
+ */
+export function todaysReading(row: PortfolioRow): TodaysReading {
+  if (!isAssessedBand(row.band)) return UNREADABLE;
+  return alertReading(row);
 }
