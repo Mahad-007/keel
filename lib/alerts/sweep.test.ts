@@ -108,6 +108,23 @@ describe("sweepAlerts", () => {
       .outcome).toBe("withdraw");
   });
 
+  it("holds the record of a project whose price was taken off it", () => {
+    // The same engagement as `OVER_ROW` with no contract value, so its burn
+    // cannot be read. Nothing improved, so the record has to stand: a
+    // withdrawal here would read as a recovery and silence the next genuine
+    // warning about it.
+    const unreadable = portfolioRow(
+      { ...project("prj_over", "Site rebuild"), contractValueCents: 0 },
+      logged(80),
+      scope(4, 1),
+    );
+    const records = new Map([["prj_over", OVER_RECORD]]);
+
+    expect(unreadable.band).toBe("unassessed");
+    expect(sweepAlerts([unreadable], records, "2026-12-02")[0].decision.outcome)
+      .toBe("hold");
+  });
+
   it("keeps the order the portfolio handed the rows over in", () => {
     const swept = sweepAlerts([OVER_ROW, HEALTHY_ROW], new Map(), "2026-12-02");
 
