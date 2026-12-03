@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { NO_FIGURE } from "@/lib/health/words";
 
 import { ALERT_OUTCOMES } from "./outcome";
-import type { AlertReading } from "./reading";
+import {
+  UNREADABLE,
+  type AlertReading,
+  type TodaysReading,
+} from "./reading";
 import { decideAlert } from "./rules";
 import type { StandingAlert } from "./standing";
 import type { ProjectAlertDecision } from "./sweep";
@@ -146,6 +150,22 @@ describe("alertSentence", () => {
     );
   });
 
+  it("says a held record stands and when it was last reported", () => {
+    expect(alertSentence(decideAlert(UNREADABLE, RECORD, "2026-11-27"))).toBe(
+      "Flagged since Nov 25, 2026 and last reported 2 days ago, so the record stands until the figures can be read again.",
+    );
+  });
+
+  it("does not read a held record as a warning already reported", () => {
+    // Both are quiet outcomes and they say opposite things about today: one
+    // compared a reading against the record, the other could not take one.
+    const held = alertSentence(decideAlert(UNREADABLE, RECORD, "2026-11-27"));
+
+    expect(held).not.toBe(
+      alertSentence(decideAlert(READING, RECORD, "2026-11-27")),
+    );
+  });
+
   it("falls back rather than leaving a label with nothing under it", () => {
     const decision = { ...decideAlert(READING, RECORD, "2026-12-02") };
 
@@ -161,6 +181,7 @@ describe("alertSentence", () => {
       decideAlert(READING, RECORD, "2026-12-09"),
       decideAlert({ band: "watch", reason: null }, RECORD, "2026-11-26"),
       decideAlert(null, RECORD, "2026-12-02"),
+      decideAlert(UNREADABLE, RECORD, "2026-12-02"),
     ];
 
     for (const decision of decisions) {
@@ -204,6 +225,14 @@ describe("alertCell", () => {
     expect(cell.warning).toBe(false);
   });
 
+  it("reads a held record as nothing new to say", () => {
+    const cell = alertCell(decideAlert(UNREADABLE, RECORD, "2026-11-27"));
+
+    expect(cell.label).toBe("Held");
+    expect(cell.warning).toBe(false);
+    expect(cell.sentence).not.toBeNull();
+  });
+
   it("carries the outcome the cell was read from", () => {
     expect(alertCell(decideAlert(READING, RECORD, "2026-12-09")).outcome).toBe(
       "remind",
@@ -214,7 +243,7 @@ describe("alertCell", () => {
 /** A decision with the given outcome, as a sweep would hand one over. */
 function swept(
   projectId: string,
-  reading: AlertReading | null,
+  reading: TodaysReading,
   record: StandingAlert | null,
   today = "2026-11-27",
 ): ProjectAlertDecision {
