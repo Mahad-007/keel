@@ -1,7 +1,7 @@
 import { calendarDayGap } from "@/lib/dates";
 
 import type { AlertOutcome } from "./outcome";
-import type { AlertReading } from "./reading";
+import { UNREADABLE, type AlertReading, type TodaysReading } from "./reading";
 import { sameWarning } from "./severity";
 import type { StandingAlert } from "./standing";
 
@@ -140,10 +140,11 @@ export function reminderDue(
  * actually written yesterday is the kind of wrong a reader cannot see and
  * cannot correct.
  *
- * `reading` is null exactly when the project is not flagged, and `record` is
- * null exactly when nothing is on file. The outcome is a function of which of
- * the two are present and how they compare, so every one of the four
- * combinations is reachable and each has its own answer.
+ * `reading` is null when there was no warning to give — either because the
+ * project is not flagged or because today's figures could not be read at all —
+ * and `record` is null exactly when nothing is on file. The outcome is a
+ * function of which of the two are present and how they compare, so every one
+ * of the combinations is reachable and each has its own answer.
  *
  * `daysSince` is carried rather than recomputed because it is the figure the
  * reminder rule turned on, and it is the one number a reader of the sentence
@@ -152,7 +153,7 @@ export function reminderDue(
 export type AlertDecision = {
   /** What this reading does to the record. */
   readonly outcome: AlertOutcome;
-  /** What would be warned today, or null if the project is not flagged. */
+  /** What would be warned today, or null if there was no warning to give. */
   readonly reading: AlertReading | null;
   /** What was on record when the decision was made, or null if nothing. */
   readonly record: StandingAlert | null;
@@ -164,21 +165,27 @@ export type AlertDecision = {
  * The decision: today's reading, the record standing against the project, and
  * what the pair of them comes to.
  *
- * Four branches, in the order a reader would ask them:
+ * Five branches, in the order a reader would ask them:
  *
- *   1. **Not flagged.** Either there is a record to take down or there never
- *      was one. Asked first, because a project that has recovered needs its
- *      record cleared whatever is in it, and comparing a reading that does not
- *      exist against one that does is how a recovery comes to be suppressed.
- *   2. **Flagged, nothing on record.** The first warning.
- *   3. **Flagged, and it does not match the record.** Restated, whichever way
+ *   1. **Unreadable.** Today's figures say nothing either way, so a record
+ *      stands as it is and the absence of one stays an absence. Asked first,
+ *      because it is the branch that looks like every other and is none of
+ *      them: an unreadable project is not a recovery, not a repeat and not a
+ *      change, and the only safe thing to do about it is nothing.
+ *   2. **Not flagged.** Either there is a record to take down or there never
+ *      was one. Asked before the comparisons, because a project that has
+ *      recovered needs its record cleared whatever is in it, and comparing a
+ *      reading that does not exist against one that does is how a recovery
+ *      comes to be suppressed.
+ *   3. **Flagged, nothing on record.** The first warning.
+ *   4. **Flagged, and it does not match the record.** Restated, whichever way
  *      it moved. `sameWarning` owns what counts as a match; this does not
  *      second-guess it.
- *   4. **Flagged, matching the record.** The milestone's own case: silence,
+ *   5. **Flagged, matching the record.** The milestone's own case: silence,
  *      unless the record has gone stale, in which case it is said again.
  *
- * Total over the four, so there is no reading this function has no answer for.
- * A sweep across a studio cannot afford a fifth case that falls through to
+ * Total over the five, so there is no reading this function has no answer for.
+ * A sweep across a studio cannot afford a sixth case that falls through to
  * `none`: that would be a flagged project stored as unflagged, and the next
  * genuine warning about it suppressed against a record nobody wrote.
  *
@@ -189,21 +196,31 @@ export type AlertDecision = {
  * thing a daily sweep has to be able to say.
  */
 export function decideAlert(
-  reading: AlertReading | null,
+  reading: TodaysReading,
   record: StandingAlert | null,
   today: string,
   rules: AlertRules = DEFAULT_ALERT_RULES,
 ): AlertDecision {
   const daysSince = daysSinceWarning(record, today);
-  const decided = (outcome: AlertOutcome): AlertDecision => ({
-    outcome,
-    reading,
-    record,
-    daysSince,
-  });
+  /*
+    The warning is carried on the decision only where there was one to give.
+    An unreadable reading is not a warning with a missing band — it is the
+    absence of a reading — and a decision that carried the sentinel through
+    would be one every reader of a cell had to know about.
+  */
+  const decided = (
+    outcome: AlertOutcome,
+    warning: AlertReading | null = null,
+  ): AlertDecision => ({ outcome, reading: warning, record, daysSince });
 
+  if (reading === UNREADABLE) {
+    return decided(record === null ? "none" : "hold");
+  }
   if (reading === null) return decided(record === null ? "none" : "withdraw");
-  if (record === null) return decided("raise");
-  if (!sameWarning(reading, record)) return decided("restate");
-  return decided(reminderDue(daysSince, rules) ? "remind" : "suppress");
+  if (record === null) return decided("raise", reading);
+  if (!sameWarning(reading, record)) return decided("restate", reading);
+  return decided(
+    reminderDue(daysSince, rules) ? "remind" : "suppress",
+    reading,
+  );
 }
