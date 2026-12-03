@@ -94,3 +94,27 @@ describe("the page the press was made from", () => {
     expect(revalidatePath).toHaveBeenCalledWith(HEALTH_PATH);
   });
 });
+
+describe("a press with nothing left to record", () => {
+  beforeEach(() => {
+    // The second press of a morning: every flag on the table is on record
+    // already, and the rest of the studio was never flagged.
+    swept.mockResolvedValue({
+      decisions: [
+        decided("prj_quay", "suppress"),
+        decided("prj_fen", "none"),
+      ],
+      on: "2026-12-02",
+    });
+  });
+
+  it("reports both counts at nought rather than failing", async () => {
+    const state = await writeRecordedAlerts(
+      { recorded: null, formError: null },
+      new FormData(),
+    );
+
+    expect(state.recorded).toMatchObject({ warnings: 0, withdrawn: 0 });
+    expect(state.formError).toBeNull();
+  });
+});
