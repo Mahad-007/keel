@@ -162,6 +162,39 @@ describe("sweeping a studio's warnings", () => {
     expect(await getProjectAlert(id, db)).toBeNull();
   });
 
+  it("holds the record when the price comes off a flagged project", async () => {
+    const id = await overScopeProject("Site rebuild");
+    await sweepProjectAlerts("2026-11-25", undefined, db);
+
+    // Not a recovery: the hours are still logged and the work is still over.
+    // There is simply no price left to measure them against, so the burn
+    // cannot be read and the verdict is withheld.
+    await updateProject(id, { contractValueCents: 0 }, db);
+    const sweep = await sweepProjectAlerts("2026-12-03", undefined, db);
+
+    expect(sweep.decisions[0].decision.outcome).toBe("hold");
+    const row = await getProjectAlert(id, db);
+    expect(row?.firstWarnedOn).toBe("2026-11-25");
+    expect(row?.lastWarnedOn).toBe("2026-11-25");
+    expect(row?.warnedCount).toBe(1);
+  });
+
+  it("warns again, rather than afresh, once the price is put back", async () => {
+    const id = await overScopeProject("Site rebuild");
+    await sweepProjectAlerts("2026-11-25", undefined, db);
+    await updateProject(id, { contractValueCents: 0 }, db);
+    await sweepProjectAlerts("2026-12-03", undefined, db);
+
+    // The record stood through the gap, so the fortnight is counted from the
+    // warning that was actually given rather than from a first warning raised
+    // against a row the earlier one had been deleted from.
+    await updateProject(id, { contractValueCents: 1_000_000 }, db);
+    const sweep = await sweepProjectAlerts("2026-12-09", undefined, db);
+
+    expect(sweep.decisions[0].decision.outcome).toBe("remind");
+    expect((await getProjectAlert(id, db))?.firstWarnedOn).toBe("2026-11-25");
+  });
+
   it("leaves a paused project's record standing rather than withdrawing it", async () => {
     const id = await overScopeProject("Site rebuild");
     await sweepProjectAlerts("2026-12-02", undefined, db);
