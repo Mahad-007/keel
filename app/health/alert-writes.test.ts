@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RECORD_ALERTS_FAILED } from "@/lib/alerts/form";
 import type { AlertDecision } from "@/lib/alerts/rules";
 import type { ProjectAlertDecision } from "@/lib/alerts/sweep";
 import { sweepProjectAlerts } from "@/lib/data/project-alerts";
@@ -116,5 +117,34 @@ describe("a press with nothing left to record", () => {
 
     expect(state.recorded).toMatchObject({ warnings: 0, withdrawn: 0 });
     expect(state.formError).toBeNull();
+  });
+});
+
+describe("a sweep that could not be run at all", () => {
+  beforeEach(() => {
+    swept.mockRejectedValue(new Error("database is locked"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("tells the reader nothing was recorded", async () => {
+    const state = await writeRecordedAlerts(
+      { recorded: null, formError: null },
+      new FormData(),
+    );
+
+    expect(state.formError).toBe(RECORD_ALERTS_FAILED);
+    expect(state.recorded).toBeNull();
+  });
+
+  it("does not revalidate a page whose rows did not change", async () => {
+    await writeRecordedAlerts({ recorded: null, formError: null }, new FormData());
+
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("keeps the driver's error in the log, where it can be acted on", async () => {
+    await writeRecordedAlerts({ recorded: null, formError: null }, new FormData());
+
+    expect(console.error).toHaveBeenCalled();
   });
 });
