@@ -1515,3 +1515,148 @@ interpolations removed, two of them outside the new page.
 What it does add is two more unscoped reads. That is a Phase 8 debt rather
 than a hole, because there is no owner on any row yet; they are listed with
 the other two above.
+
+## Day 040 ran twice, for the reason Days 037, 038 and 039 did
+
+Day 040 — persisting which projects have already been flagged, so the same
+warning is not repeated every day — was built on 2026-12-02 in 71 commits
+(`5689755..593f4ba`) and pushed. The box in `ROADMAP.md` was never ticked, so
+the workflow picked Day 040 again on 2026-12-03.
+
+`npm run verify` was green on arrival — 202 files, 5329 tests — and the
+milestone was whole: the `project_alerts` table and its migration, the six
+rules modules under `lib/alerts/`, `lib/data/project-alerts.ts` with the
+upsert and the studio-wide sweep, the alert column on the portfolio, and the
+panel with the press that records a sweep.
+
+What the first run had not reached was the end of the day: the review, and the
+test beside `app/health/alert-writes.ts` that every other write module in this
+app has. So the second run is that test, `/code-review` over the whole range, a
+security pass over the surface the day adds, and the fixes — 25 commits.
+
+## What a warning record holds, and what it deliberately does not (Day 040)
+
+No figures. There is no burn, no consumed share and no contract value on
+`project_alerts`, and leaving them out is the design rather than an economy:
+every one of them moves the moment an hour is logged, so a record holding one
+would differ from every reading taken after it and the suppression would never
+fire. What is stored is what was *said* — the band and the worst comparison
+behind it — because that is the thing a second warning would repeat.
+
+One row per project, enforced by a unique index. A project flagged in
+September and flagged again today has not acquired a second warning; it has
+the same one, repeated, and `warned_count` says how often. Two rows would be
+two things to suppress against, and whichever the query read first would
+decide whether this morning's flag was news.
+
+The row comes down when a project recovers, and that matters more than it
+reads: a stale record would match the next genuine flag and suppress it, so
+recovering once would buy a project permanent silence — the one failure of
+this machinery nobody would notice, because its symptom is an absence.
+
+A standing warning is repeated after a fortnight. Fourteen days rather than
+seven or thirty because a studio quotes and invoices monthly: a flag repeated
+monthly would arrive at most once inside the window it could be acted on, and
+one repeated weekly would land beside Day 041's digest and make every digest
+look identical. The figure is `AlertRules`, not a constant read at the call
+site, so Day 038's per-client and per-project chain can be extended to it
+without rewriting the rule.
+
+## A warning held, not withdrawn (Day 040)
+
+The review found the one wrong answer in the rules, and it was in the branch
+that looks like good news. `alertReading` returned null for every band that is
+not flagged, and `decideAlert` reads a null reading as a recovery — so a
+project whose contract value was cleared overnight, or whose rate stopped
+resolving, came out as `withdraw`. Nothing about the engagement had improved:
+the hours were still logged and the work was still over. There was simply no
+price left to measure them against, so the classifier withheld its verdict.
+The cell read "Recovered", a press deleted the record, and the day it was
+first flagged went with it.
+
+So there are three states today rather than two — a warning, nothing to warn
+about, and nothing that could be read — and a seventh outcome, `hold`. A held
+record is neither refreshed nor taken down: the fortnight keeps running from
+the day the warning was actually given, so the reminder still arrives on time
+when the figure comes back. `lib/health/band.ts` grew `isAssessedBand` for the
+distinction, and `isFlaggedBand` is now written through it, so "has no verdict"
+is stated once.
+
+The same reasoning the sweep already applied to a paused project, which it
+skips rather than withdraws. Both are cases where the figures stop saying
+anything, and in both the honest thing to do about a record is nothing.
+
+## Left alone deliberately (Day 040)
+
+- **The sweep is a press, not a schedule.** Recording on a read would mean the
+  first reader of the morning silenced the page for everyone, including
+  themselves on the next reload. A press is also the only moment at which
+  somebody can honestly be said to have been told. A scheduled sweep belongs
+  with the digest that would carry it, which is Day 041 and Day 042.
+- **The sweep is not a transaction.** It writes one record per project, and a
+  run cut off halfway has recorded the warnings it got to and will decide the
+  rest next time. The failure notice and the revalidation were both fixed to
+  say so rather than claiming nothing was stored.
+- **The fortnight is not configurable yet.** `AlertRules` exists so it can be,
+  and every rule test sets a shorter one, but there is no form and no column.
+  Extending Day 038's resolution chain to it is a day of its own.
+- **`project_alerts` is not an audit trail.** It cannot say when a project was
+  first flagged three engagements ago, because the row is replaced and then
+  deleted. Day 087's audit log is where that question belongs; a table trying
+  to be both would be a suppression lookup that grew without bound.
+- **`listProjectAlerts` is unscoped**, like the three reads Day 039 left. One
+  more for Day 084 to put an owner in front of.
+
+## What the Day 040 review found
+
+Three things, two of them real.
+
+- **A press that lied about a failure.** `writeRecordedAlerts` reported
+  "Nothing was recorded" and skipped the revalidation when the sweep threw —
+  but the sweep is not a transaction, so records that had already landed were
+  standing and invisible. A reader told nothing happened presses again, which
+  now genuinely records nothing. The notice says what it can honestly say, and
+  the re-read moved into a `finally` so the table shows whatever did land.
+- **A recovery that was not one.** The `withdraw`-on-unreadable bug above, and
+  the `hold` outcome it led to. The integration test that pins it is the one
+  worth reading: flag a project, take its price off, sweep, and the record is
+  still there with its first-warned day intact — then put the price back and
+  the fortnight is up, so the next sweep reminds rather than raising afresh.
+- **A sentence promising the wrong write.** `describeRecording` said a press
+  "stores what is flagged today" whenever there was anything to record, which
+  on a sweep whose only change is a recovery describes a write it is not about
+  to make. Three cases now, one per thing a press can do.
+
+The rest of the review came back clean, and the two counts it checked hardest
+are the two the milestone turns on: the fortnight boundary at `>=` on the
+fourteenth day, and the upsert that increments `warned_count` in SQL off the
+stored row rather than off a value the caller read earlier.
+
+Two later passes found nothing but stale counts in the prose — "six outcomes",
+"three clauses", "four branches" — which are fixed. Worth the commits: the
+docs in `lib/alerts/` are where the reasoning for every rule lives, and a doc
+that miscounts the list below it is the first thing to be believed over the
+code.
+
+## What the security pass found (Day 040)
+
+Nothing to fix, which is roughly what the shape of the day predicts. It adds
+one server action and that action takes no input: `writeRecordedAlerts` names
+both its parameters `_previous` and `_formData` and reads neither, so a forged
+POST controls nothing about the work it does. The day comes from the clock on
+the server, the portfolio is rebuilt inside the sweep, and the rows are
+narrowed to the active projects — and the whole operation is idempotent, which
+is the milestone restated as a property of the endpoint.
+
+The one thing worth checking twice was the upsert, because it is the first
+write in this app to use raw `sql` fragments. All four are static: three are
+bare `excluded.*` identifier references and the fourth interpolates a Drizzle
+column object, which renders as a quoted identifier and never as a value.
+Every actual value is bound as a parameter. The `band` column is guarded by
+`flaggedBand` on the way in; `reason` is not, and does not need to be — its
+type is exactly the column's enum and the value is derived from the
+classifier, never from a request.
+
+Every string the new column renders is a React text node from a module
+constant or `formatDate`. The two id-keyed lookups are `Map`s rather than
+objects, so a project id cannot reach `__proto__`.
