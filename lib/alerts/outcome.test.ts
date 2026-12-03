@@ -65,6 +65,13 @@ describe("clearsTheRecord", () => {
       expect(clearsTheRecord(outcome)).toBe(false);
     }
   });
+
+  it("does not take down a record the figures cannot speak to", () => {
+    // The one case that looks like a recovery and is not. A project whose
+    // contract value was cleared is not healthy, it is unreadable, and
+    // deleting the record would lose the day it was first flagged.
+    expect(clearsTheRecord("hold")).toBe(false);
+  });
 });
 
 describe("recordsTheWarning", () => {
@@ -76,6 +83,10 @@ describe("recordsTheWarning", () => {
 
   it("leaves the record untouched when the warning is suppressed", () => {
     expect(recordsTheWarning("suppress")).toBe(false);
+  });
+
+  it("writes nothing for a held record, because nothing was said", () => {
+    expect(recordsTheWarning("hold")).toBe(false);
   });
 
   it("never both writes and clears the same record", () => {
