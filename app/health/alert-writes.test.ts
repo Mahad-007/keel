@@ -150,10 +150,13 @@ describe("a sweep that could not be run at all", () => {
     expect(state.recorded).toBeNull();
   });
 
-  it("does not revalidate a page whose rows did not change", async () => {
+  it("re-reads the page anyway, because the sweep is not a transaction", async () => {
+    // A sweep that fails halfway has recorded the warnings it got to. Leaving
+    // the column showing "New" against them would invite a second press that
+    // genuinely records nothing.
     await writeRecordedAlerts({ recorded: null, formError: null }, new FormData());
 
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith(HEALTH_PATH);
   });
 
   it("keeps the driver's error in the log, where it can be acted on", async () => {

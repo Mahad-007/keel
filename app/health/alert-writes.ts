@@ -56,11 +56,20 @@ export async function writeRecordedAlerts(
     // The reader cannot act on a driver error, but the logs should keep it.
     console.error("writeRecordedAlerts: could not record the warnings", error);
     return failedRecordAlertsState(RECORD_ALERTS_FAILED);
-  }
+  } finally {
+    /*
+      Re-read either way, which is the point of doing it here rather than on
+      the way out of the happy path.
 
-  // The alert column is part of this page, so none of the rows show what was
-  // just recorded until it is re-rendered.
-  revalidatePath(HEALTH_PATH);
+      A sweep is not a transaction: it writes one record per project, so a run
+      that fails halfway has recorded the warnings it got to. Those rows are
+      standing, and a page left showing "New" against them would be telling a
+      reader that a warning they have already been given is still waiting to
+      be — and the obvious response to that is to press again, which would now
+      genuinely record nothing.
+    */
+    revalidatePath(HEALTH_PATH);
+  }
 
   return recordedAlertsState({
     on: sweep.on,
