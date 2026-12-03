@@ -79,6 +79,20 @@ describe("recording the studio's warnings", () => {
     expect(state.recorded?.on).toBe("2026-12-02");
   });
 
+  it("stamps the press with the moment it happened, not the day", async () => {
+    const state = await writeRecordedAlerts(
+      { recorded: null, formError: null },
+      new FormData(),
+    );
+    const at = state.recorded?.at ?? "";
+
+    // The key the live region is rendered under. A day would be the same
+    // string on both presses of a morning, and the second press — which is
+    // the one that reports nothing happened — would go unannounced.
+    expect(new Date(at).toISOString()).toBe(at);
+    expect(at).not.toBe(state.recorded?.on);
+  });
+
   it("sweeps as of a calendar date", async () => {
     await writeRecordedAlerts({ recorded: null, formError: null }, new FormData());
 
