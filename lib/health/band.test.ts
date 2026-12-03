@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SCOPE_HEALTH, type ScopeHealth } from "@/lib/scope-creep";
 
 import {
+  isAssessedBand,
   isFlaggedBand,
   riskBand,
   riskBandRank,
@@ -74,6 +75,32 @@ describe("riskBandRank", () => {
 
   it("ranks over above watch", () => {
     expect(riskBandRank("over")).toBeLessThan(riskBandRank("watch"));
+  });
+});
+
+describe("isAssessedBand", () => {
+  it("counts every band the classifier reached a verdict in", () => {
+    for (const band of ["over", "watch", "healthy"] as const) {
+      expect(isAssessedBand(band)).toBe(true);
+    }
+  });
+
+  it("does not count a withheld verdict as an assessment", () => {
+    expect(isAssessedBand(UNASSESSED_BAND)).toBe(false);
+  });
+
+  it("does not count a project with nothing to assess", () => {
+    expect(isAssessedBand(UNSTARTED_BAND)).toBe(false);
+  });
+
+  it("agrees with the flag predicate about every band but healthy", () => {
+    // The one band that is assessed and not a finding. Anywhere else the two
+    // answer alike, which is what lets the alert rules ask the second one
+    // whether today's figures said anything at all.
+    for (const band of RISK_BANDS) {
+      if (band === "healthy") continue;
+      expect(isAssessedBand(band)).toBe(isFlaggedBand(band));
+    }
   });
 });
 

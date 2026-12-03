@@ -118,6 +118,27 @@ export function riskBand(
 }
 
 /**
+ * Whether the classifier reached a verdict about this project at all.
+ *
+ * Three of the five bands are verdicts and two are the absence of one, and the
+ * difference is not a matter of degree. `over`, `watch` and `healthy` are
+ * answers to "how is this engagement doing"; `unassessed` and `unstarted` are
+ * the two ways there is no answer — a project with hours and no rate to value
+ * them, and a project with nothing on it yet.
+ *
+ * Worth a predicate of its own because the distinction decides something
+ * outside this page. A warning on record is repeated or taken down according
+ * to what today's figures say, and "the figures say this project is fine" and
+ * "the figures do not say" are opposite instructions: the first is a recovery
+ * and the second is a reason to leave the record exactly as it stands. Asking
+ * here rather than listing the two bands in `lib/alerts/` keeps the two pages
+ * agreeing about which rows have a verdict.
+ */
+export function isAssessedBand(band: RiskBand): boolean {
+  return band !== UNASSESSED_BAND && band !== UNSTARTED_BAND;
+}
+
+/**
  * Whether a band is one of the two the classifier reached by flagging
  * something.
  *
@@ -127,18 +148,18 @@ export function riskBand(
  * what the page knows. `over` and `watch` are findings; the other three are
  * not.
  *
- * Written as "neither of the two that are not findings" rather than as a list
- * of the two that are, so a fourth verdict added to the classifier counts as a
- * finding by default. That is the right direction to be wrong in: a new
- * verdict nobody has taught this page about would be reported rather than
- * quietly folded in with the projects that are fine.
+ * Written as "assessed, and not the one assessment that is good news" rather
+ * than as a list of the two that are findings, so a fourth verdict added to
+ * the classifier counts as a finding by default. That is the right direction
+ * to be wrong in: a new verdict nobody has taught this page about would be
+ * reported rather than quietly folded in with the projects that are fine.
+ *
+ * Built on `isAssessedBand` rather than repeating the two bands it excludes,
+ * so "has no verdict" is stated once and the two predicates cannot come to
+ * disagree about which bands those are.
  */
 export function isFlaggedBand(band: RiskBand): boolean {
-  return (
-    band !== UNASSESSED_BAND &&
-    band !== UNSTARTED_BAND &&
-    band !== "healthy"
-  );
+  return isAssessedBand(band) && band !== "healthy";
 }
 
 /**
