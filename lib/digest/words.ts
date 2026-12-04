@@ -214,7 +214,9 @@ export function describeDigest(digest: WeeklyDigest): string {
 
   if (digest.findings > 0 && developments.length === 0) parts.push(NOTHING_NEW);
   if (digest.movements.recovered > 0) {
-    parts.push(`${digest.movements.recovered} recovered`);
+    parts.push(
+      `${digest.movements.recovered} ${DIGEST_MOVEMENT_PHRASES.recovered}`,
+    );
   }
 
   return `${total}: ${parts.join(", ")}.`;

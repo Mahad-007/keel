@@ -235,3 +235,16 @@ describe("digestBasis", () => {
     expect(digestBasis(later)).toContain("as of Dec 11, 2026");
   });
 });
+
+describe("describeDigest wording", () => {
+  it("calls every movement what the phrases call it", () => {
+    // Including the recoveries, which are pushed on the end of the sentence
+    // separately. A literal there would have let Day 042 reword the phrase and
+    // leave the opening line calling one movement two things.
+    const line = describeDigest(FIXTURE_DIGEST);
+    for (const movement of DIGEST_MOVEMENTS) {
+      if (movement === "standing") continue;
+      expect(line).toContain(`1 ${DIGEST_MOVEMENT_PHRASES[movement]}`);
+    }
+  });
+});
