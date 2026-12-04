@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { UNREADABLE, type AlertReading } from "@/lib/alerts/reading";
+import type { StandingAlert } from "@/lib/alerts/standing";
+
 import {
+  classifyDigestMovement,
   DIGEST_MOVEMENTS,
   digestMovementRank,
   isDigestFinding,
@@ -93,5 +97,64 @@ describe("isDigestNews", () => {
     expect(isDigestNews("raised")).toBe(true);
     expect(isDigestNews("worsened")).toBe(true);
     expect(isDigestNews("changed")).toBe(true);
+  });
+});
+
+/** A warning on record, with only the two compared fields that matter set. */
+function record(fields: Partial<StandingAlert> = {}): StandingAlert {
+  return {
+    band: "watch",
+    reason: "contract-nearly-spent",
+    firstWarnedOn: "2026-11-02",
+    lastWarnedOn: "2026-11-16",
+    warnedCount: 3,
+    ...fields,
+  };
+}
+
+describe("classifyDigestMovement", () => {
+  it("raises a flagged project with nothing on record", () => {
+    const reading: AlertReading = { band: "over", reason: "contract-overspent" };
+    expect(classifyDigestMovement(reading, null)).toBe("raised");
+  });
+
+  it("calls a project standing when the warning says what the record says", () => {
+    const reading: AlertReading = {
+      band: "watch",
+      reason: "contract-nearly-spent",
+    };
+    expect(classifyDigestMovement(reading, record())).toBe("standing");
+  });
+
+  it("calls it worsened when the band has got worse", () => {
+    const reading: AlertReading = { band: "over", reason: "contract-overspent" };
+    expect(classifyDigestMovement(reading, record())).toBe("worsened");
+  });
+
+  it("calls it changed when the reason moved inside the band", () => {
+    const reading: AlertReading = {
+      band: "watch",
+      reason: "burn-ahead-of-delivery",
+    };
+    expect(classifyDigestMovement(reading, record())).toBe("changed");
+  });
+
+  it("calls it changed when the verdict eased but is still a finding", () => {
+    const reading: AlertReading = {
+      band: "watch",
+      reason: "contract-nearly-spent",
+    };
+    const wasOver = record({ band: "over", reason: "contract-overspent" });
+    expect(classifyDigestMovement(reading, wasOver)).toBe("changed");
+  });
+
+  it("treats a reason appearing where the record had none as changed", () => {
+    const reading: AlertReading = {
+      band: "watch",
+      reason: "contract-nearly-spent",
+    };
+    expect(classifyDigestMovement(reading, record({ reason: null }))).toBe(
+      "changed",
+    );
   });
 });
