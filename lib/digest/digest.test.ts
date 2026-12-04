@@ -122,3 +122,68 @@ describe("buildWeeklyDigest counts", () => {
     expect(DIGEST.firstReportedInWeek).toBe(1);
   });
 });
+
+describe("buildWeeklyDigest on a studio with nothing to report", () => {
+  const silent: readonly string[] = [
+    FIXTURE_IDS.healthy,
+    FIXTURE_IDS.unvalued,
+    FIXTURE_IDS.unstarted,
+  ];
+  const quiet = FIXTURE_ROWS.filter((row) => silent.includes(row.project.id));
+
+  it("produces a digest with no entries rather than no digest", () => {
+    const digest = buildWeeklyDigest(quiet, new Map(), FIXTURE_TODAY);
+
+    expect(digest.entries).toEqual([]);
+    expect(digest.omittedEntries).toBe(0);
+    expect(digest.findings).toBe(0);
+    expect(digest.news).toBe(0);
+  });
+
+  it("still says which week it is about and how much it looked at", () => {
+    const digest = buildWeeklyDigest(quiet, new Map(), FIXTURE_TODAY);
+
+    expect(digest.week.start).toBe("2026-11-30");
+    expect(digest.projectsConsidered).toBe(3);
+    expect(digest.bands.unassessed).toBe(1);
+    expect(digest.bands.unstarted).toBe(1);
+  });
+
+  it("produces an empty digest for a studio with no projects at all", () => {
+    const digest = buildWeeklyDigest([], new Map(), FIXTURE_TODAY);
+
+    expect(digest.projectsConsidered).toBe(0);
+    expect(digest.entries).toEqual([]);
+    expect(digest.movements.raised).toBe(0);
+    expect(digest.bands.over).toBe(0);
+  });
+});
+
+describe("buildWeeklyDigest with more at risk than it will list", () => {
+  it("lists the worst and counts the rest without changing the counts", () => {
+    const digest = buildWeeklyDigest(
+      FIXTURE_ROWS,
+      FIXTURE_RECORDS,
+      FIXTURE_TODAY,
+      2,
+    );
+
+    expect(digest.entries.map((entry) => entry.projectId)).toEqual([
+      FIXTURE_IDS.raised,
+      FIXTURE_IDS.worsened,
+    ]);
+    expect(digest.omittedEntries).toBe(4);
+    // The counts are claims about the studio, not about the message: a reader
+    // told two things are wrong when five are would act on the wrong figure.
+    expect(digest.findings).toBe(5);
+    expect(digest.movements.recovered).toBe(1);
+  });
+});
+
+describe("buildWeeklyDigest refuses a day it cannot build a week around", () => {
+  it("throws rather than digesting a timestamp", () => {
+    expect(() =>
+      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, "2026-12-07T00:00:00Z"),
+    ).toThrow(/no week to digest around/);
+  });
+});
