@@ -158,3 +158,30 @@ describe("classifyDigestMovement", () => {
     );
   });
 });
+
+describe("classifyDigestMovement without a finding", () => {
+  it("reports a recovery when a record stands and nothing is flagged", () => {
+    expect(classifyDigestMovement(null, record())).toBe("recovered");
+  });
+
+  it("has nothing to report about a healthy project nobody warned about", () => {
+    expect(classifyDigestMovement(null, null)).toBeNull();
+  });
+
+  it("holds a record whose figures could not be read this week", () => {
+    expect(classifyDigestMovement(UNREADABLE, record())).toBe("unreadable");
+  });
+
+  it("has nothing to report about an unreadable project with no record", () => {
+    // A project with no contract value is a form to fill in rather than a
+    // risk, and the digest counts those separately from its entries.
+    expect(classifyDigestMovement(UNREADABLE, null)).toBeNull();
+  });
+
+  it("does not read an unreadable project as a recovery", () => {
+    // The mistake worth naming: a project whose price was cleared overnight
+    // has not come good, and reporting it as recovered would take a standing
+    // warning off the digest on the week its figures stopped working.
+    expect(classifyDigestMovement(UNREADABLE, record())).not.toBe("recovered");
+  });
+});
