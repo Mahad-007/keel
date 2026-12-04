@@ -4,6 +4,7 @@ import { DIGEST_MOVEMENTS } from "./movement";
 import {
   DIGEST_MOVEMENT_CLAUSE,
   DIGEST_MOVEMENT_LABELS,
+  DIGEST_MOVEMENT_PHRASES,
   digestMovementClause,
   digestMovementLabel,
 } from "./words";
@@ -59,5 +60,27 @@ describe("DIGEST_MOVEMENT_CLAUSE", () => {
   it("says why an unreadable week is not a recovery", () => {
     expect(digestMovementClause("unreadable")).toContain("could not be read");
     expect(digestMovementClause("recovered")).toContain("No longer flagged");
+  });
+});
+
+describe("DIGEST_MOVEMENT_PHRASES", () => {
+  it("has a phrase for every movement", () => {
+    expect(Object.keys(DIGEST_MOVEMENT_PHRASES).sort()).toEqual(
+      [...DIGEST_MOVEMENTS].sort(),
+    );
+  });
+
+  it("reads as a predicate rather than as a heading", () => {
+    for (const movement of DIGEST_MOVEMENTS) {
+      expect(DIGEST_MOVEMENT_PHRASES[movement]).toMatch(/^[a-z]/);
+    }
+  });
+
+  it("uses the same words the headings use", () => {
+    for (const movement of DIGEST_MOVEMENTS) {
+      expect(DIGEST_MOVEMENT_PHRASES[movement].toLowerCase()).toBe(
+        DIGEST_MOVEMENT_LABELS[movement].toLowerCase(),
+      );
+    }
   });
 });

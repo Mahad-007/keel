@@ -89,3 +89,26 @@ export const DIGEST_MOVEMENT_CLAUSE: Record<DigestMovement, string> = {
 export function digestMovementClause(movement: DigestMovement): string {
   return DIGEST_MOVEMENT_CLAUSE[movement];
 }
+
+/**
+ * What a movement is called inside a sentence, as opposed to at the head of a
+ * line.
+ *
+ * Lower case and read as a predicate — "1 newly flagged" rather than "1 Newly
+ * flagged" — because the opening line of a digest is a sentence and a heading
+ * dropped into one reads like a bug. The same arrangement `RISK_BAND_PHRASES`
+ * makes beside `RISK_BAND_LABELS`, and for the same reason: lowercasing the
+ * label at the call site works until a label has a proper noun in it.
+ *
+ * The words are the labels' words wherever the labels read as predicates
+ * already, so the opening line and the line it is about cannot come to call
+ * one movement two things.
+ */
+export const DIGEST_MOVEMENT_PHRASES: Record<DigestMovement, string> = {
+  raised: "newly flagged",
+  worsened: "worse than reported",
+  changed: "changed since reported",
+  standing: "already reported",
+  unreadable: "no longer readable",
+  recovered: "recovered",
+};
