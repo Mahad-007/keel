@@ -75,3 +75,29 @@ describe("limitDigestEntries", () => {
     expect(limitDigestEntries(ranked(20)).omitted).toBe(8);
   });
 });
+
+describe("limitDigestEntries at a limit that is not a count of lines", () => {
+  it("lists nothing rather than omitting half a project", () => {
+    const limited = limitDigestEntries(ranked(6), 2.5);
+
+    expect(limited.listed).toEqual([]);
+    expect(limited.omitted).toBe(6);
+  });
+
+  it("lists nothing at a limit that is not a number", () => {
+    // `NaN` is neither below one nor above it, so a guard written the other
+    // way round would have let it through and omitted `NaN` projects — which
+    // is a figure the digest would have printed in its own message.
+    const limited = limitDigestEntries(ranked(3), Number.NaN);
+
+    expect(limited.listed).toEqual([]);
+    expect(limited.omitted).toBe(3);
+  });
+
+  it("never omits a count that is not what it left out", () => {
+    for (const limit of [-1, 0, 1, 3, 12, 100]) {
+      const limited = limitDigestEntries(ranked(6), limit);
+      expect(limited.omitted).toBe(6 - limited.listed.length);
+    }
+  });
+});

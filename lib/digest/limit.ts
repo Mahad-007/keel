@@ -49,20 +49,33 @@ export type LimitedEntries = {
  * and it is not something it can check for itself. The digest ranks and then
  * limits, in that order, in one place.
  *
- * A limit below one lists nothing and omits everything rather than throwing or
- * quietly showing the whole list. Nought is a legible instruction — a digest of
- * counts with no lines in it — and a negative one is a mistyped setting whose
- * only safe reading is the same. `slice` would answer both of those by
- * counting from the end of the list, which would silently send the *best* news
- * and leave out the worst.
+ * A limit that is not a whole number of at least one lists nothing and omits
+ * everything, rather than throwing or quietly showing the whole list. Nought is
+ * a legible instruction — a digest of counts with no lines in it — and a
+ * negative or fractional or `NaN` one is a mistyped setting whose only safe
+ * reading is the same. `slice` would answer a negative one by counting from the
+ * end of the list, which would silently send the *best* news and leave out the
+ * worst.
+ *
+ * The condition is written as a claim the limit has to satisfy rather than as
+ * one it has to avoid, because `NaN` is neither less than one nor greater than
+ * it: written the other way round, a mistyped setting walked straight through
+ * the guard and came back as `NaN` projects omitted, which `describeOmitted`
+ * would have printed in the message.
+ *
+ * `omitted` is counted off what was listed rather than off the limit, so the
+ * two halves of the answer cannot disagree about one list. Off the limit they
+ * could: a limit of two and a half lists two entries and omits three and a
+ * half of six, which is not a number of projects.
  */
 export function limitDigestEntries(
   entries: readonly DigestEntry[],
   limit: number = DIGEST_ENTRY_LIMIT,
 ): LimitedEntries {
-  if (limit < 1) return { listed: [], omitted: entries.length };
-  return {
-    listed: entries.slice(0, limit),
-    omitted: Math.max(entries.length - limit, 0),
-  };
+  if (!(Number.isInteger(limit) && limit >= 1)) {
+    return { listed: [], omitted: entries.length };
+  }
+
+  const listed = entries.slice(0, limit);
+  return { listed, omitted: entries.length - listed.length };
 }
