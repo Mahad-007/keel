@@ -15,6 +15,7 @@ import {
   DIGEST_MOVEMENT_LABELS,
   DIGEST_MOVEMENT_PHRASES,
   describeDigest,
+  describeOmitted,
   digestMovementClause,
   digestMovementLabel,
   digestSubject,
@@ -176,6 +177,37 @@ describe("describeDigest", () => {
     ]);
     expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
       "1 active project: nothing at risk, 1 recovered.",
+    );
+  });
+});
+
+describe("describeOmitted", () => {
+  it("says nothing where the digest listed everything", () => {
+    expect(FIXTURE_DIGEST.omittedEntries).toBe(0);
+    expect(describeOmitted(FIXTURE_DIGEST)).toBeNull();
+  });
+
+  it("counts what was left out and says where to find it", () => {
+    const capped = buildWeeklyDigest(
+      FIXTURE_ROWS,
+      FIXTURE_RECORDS,
+      FIXTURE_TODAY,
+      2,
+    );
+    expect(describeOmitted(capped)).toBe(
+      "4 more projects are not listed here. The health page ranks them all.",
+    );
+  });
+
+  it("reads as one project where only one was left out", () => {
+    const capped = buildWeeklyDigest(
+      FIXTURE_ROWS,
+      FIXTURE_RECORDS,
+      FIXTURE_TODAY,
+      5,
+    );
+    expect(describeOmitted(capped)).toBe(
+      "1 more project is not listed here. The health page ranks them all.",
     );
   });
 });

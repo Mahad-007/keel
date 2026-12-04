@@ -218,3 +218,29 @@ export function describeDigest(digest: WeeklyDigest): string {
 
   return `${total}: ${parts.join(", ")}.`;
 }
+
+/**
+ * What the digest left out, in a sentence, or nothing where it left nothing
+ * out.
+ *
+ * The clause that makes the cap honest. A list that stopped at twelve with no
+ * explanation is a list a reader takes for the whole truth, and the week it
+ * matters is the week a studio has twenty engagements in trouble — exactly the
+ * week it must not quietly report twelve.
+ *
+ * It says the figure and where to go, because that is the only useful thing to
+ * say about a line nobody can read: the rest of them are on the health page,
+ * ranked the same way.
+ *
+ * Null rather than an empty string, so a renderer branches on the absence
+ * instead of laying out a blank line for it — and because nought omitted is
+ * the ordinary case, not a special one.
+ */
+export function describeOmitted(digest: WeeklyDigest): string | null {
+  const { omittedEntries } = digest;
+  if (omittedEntries < 1) return null;
+
+  return omittedEntries === 1
+    ? "1 more project is not listed here. The health page ranks them all."
+    : `${omittedEntries} more projects are not listed here. The health page ranks them all.`;
+}
