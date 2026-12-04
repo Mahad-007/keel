@@ -193,3 +193,31 @@ describe("firstReportedInWeek", () => {
     );
   });
 });
+
+describe("digestEntry with nothing to report", () => {
+  it("has no line for a healthy project nobody has warned about", () => {
+    expect(entry(FIXTURE_IDS.healthy)).toBeNull();
+  });
+
+  it("has no line for a project whose hours cannot be valued", () => {
+    // A field to fill in rather than a risk. The digest counts these; it does
+    // not list them beside the engagements that are over budget.
+    expect(entry(FIXTURE_IDS.unvalued)).toBeNull();
+  });
+
+  it("has no line for an engagement nobody has begun", () => {
+    expect(entry(FIXTURE_IDS.unstarted)).toBeNull();
+  });
+
+  it("has a line for every project a record stands against", () => {
+    for (const id of [
+      FIXTURE_IDS.worsened,
+      FIXTURE_IDS.changed,
+      FIXTURE_IDS.standing,
+      FIXTURE_IDS.unreadable,
+      FIXTURE_IDS.recovered,
+    ]) {
+      expect(entry(id)).not.toBeNull();
+    }
+  });
+});
