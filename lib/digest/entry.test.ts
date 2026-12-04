@@ -97,3 +97,99 @@ describe("digestEntry figures", () => {
     expect(line?.gap).toBeNull();
   });
 });
+
+describe("digestEntry history", () => {
+  it("carries what the record says and when it said it", () => {
+    const line = entry(FIXTURE_IDS.standing);
+
+    expect(line?.recordedBand).toBe("over");
+    expect(line?.recordedReason).toBe("contract-overspent");
+    expect(line?.firstReportedOn).toBe("2026-09-14");
+    expect(line?.lastReportedOn).toBe("2026-11-30");
+    expect(line?.reportedCount).toBe(6);
+  });
+
+  it("leaves the history empty where nothing has ever been reported", () => {
+    const line = entry(FIXTURE_IDS.raised);
+
+    expect(line?.movement).toBe("raised");
+    expect(line?.recordedBand).toBeNull();
+    expect(line?.recordedReason).toBeNull();
+    expect(line?.firstReportedOn).toBeNull();
+    expect(line?.lastReportedOn).toBeNull();
+    expect(line?.reportedCount).toBe(0);
+  });
+
+  it("keeps the recorded band on a recovery, which now reads as healthy", () => {
+    // What a reader of good news wants is what the project recovered from, and
+    // this week's verdict cannot say: it reads `healthy`, like every project
+    // that was never in trouble at all.
+    const line = entry(FIXTURE_IDS.recovered);
+
+    expect(line?.band).toBe("healthy");
+    expect(line?.reason).toBeNull();
+    expect(line?.recordedBand).toBe("watch");
+    expect(line?.recordedReason).toBe("contract-nearly-spent");
+  });
+
+  it("keeps the recorded band where this week has no verdict at all", () => {
+    const line = entry(FIXTURE_IDS.unreadable);
+
+    expect(line?.band).toBe("unassessed");
+    expect(line?.reason).toBeNull();
+    expect(line?.recordedBand).toBe("over");
+    expect(line?.recordedReason).toBe("contract-overspent");
+  });
+
+  it("marks a warning first given inside the digest week", () => {
+    expect(entry(FIXTURE_IDS.changed)?.firstReportedOn).toBe("2026-12-02");
+    expect(entry(FIXTURE_IDS.changed)?.firstReportedInWeek).toBe(true);
+  });
+
+  it("does not mark a warning that has been standing for months", () => {
+    expect(entry(FIXTURE_IDS.standing)?.firstReportedInWeek).toBe(false);
+    expect(entry(FIXTURE_IDS.worsened)?.firstReportedInWeek).toBe(false);
+  });
+});
+
+describe("firstReportedInWeek", () => {
+  function reportedOn(day: string): StandingAlert {
+    return {
+      band: "watch",
+      reason: null,
+      firstWarnedOn: day,
+      lastWarnedOn: day,
+      warnedCount: 1,
+    };
+  }
+
+  it("counts both ends of the week", () => {
+    expect(firstReportedInWeek(reportedOn("2026-11-30"), FIXTURE_WEEK)).toBe(
+      true,
+    );
+    expect(firstReportedInWeek(reportedOn("2026-12-06"), FIXTURE_WEEK)).toBe(
+      true,
+    );
+  });
+
+  it("excludes the days either side of it", () => {
+    expect(firstReportedInWeek(reportedOn("2026-11-29"), FIXTURE_WEEK)).toBe(
+      false,
+    );
+    expect(firstReportedInWeek(reportedOn("2026-12-07"), FIXTURE_WEEK)).toBe(
+      false,
+    );
+  });
+
+  it("is false without a record, because nothing was reported at all", () => {
+    expect(firstReportedInWeek(null, FIXTURE_WEEK)).toBe(false);
+  });
+
+  it("does not throw on a stored day that is not a date", () => {
+    // One odd `first_warned_on` should cost an entry its mark, not take down a
+    // digest over the whole studio.
+    expect(firstReportedInWeek(reportedOn("whenever"), FIXTURE_WEEK)).toBe(
+      false,
+    );
+  });
+});
