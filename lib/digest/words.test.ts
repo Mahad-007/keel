@@ -16,6 +16,8 @@ import {
   DIGEST_MOVEMENT_PHRASES,
   describeDigest,
   describeOmitted,
+  NOTHING_AT_RISK,
+  NOTHING_NEW,
   digestBasis,
   digestMovementClause,
   digestMovementLabel,
@@ -141,7 +143,7 @@ describe("describeDigest", () => {
       (row) => row.project.id === FIXTURE_IDS.healthy,
     );
     expect(describeDigest(buildWeeklyDigest(rows, new Map(), FIXTURE_TODAY))).toBe(
-      "1 active project: nothing at risk.",
+      `1 active project: ${NOTHING_AT_RISK}.`,
     );
   });
 
@@ -158,7 +160,7 @@ describe("describeDigest", () => {
       [FIXTURE_IDS.standing, FIXTURE_RECORDS.get(FIXTURE_IDS.standing)!],
     ]);
     expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
-      "1 active project: 1 at risk, nothing new.",
+      `1 active project: 1 at risk, ${NOTHING_NEW}.`,
     );
   });
 
@@ -180,7 +182,7 @@ describe("describeDigest", () => {
       [FIXTURE_IDS.recovered, FIXTURE_RECORDS.get(FIXTURE_IDS.recovered)!],
     ]);
     expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
-      "1 active project: nothing at risk, 1 recovered.",
+      `1 active project: ${NOTHING_AT_RISK}, 1 recovered.`,
     );
   });
 });
