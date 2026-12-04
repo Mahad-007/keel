@@ -1,3 +1,7 @@
+import { UNREADABLE, type TodaysReading } from "@/lib/alerts/reading";
+import { isWorseWarning, sameWarning } from "@/lib/alerts/severity";
+import type { StandingAlert } from "@/lib/alerts/standing";
+
 /**
  * What has happened to a project's standing since anybody was last told about
  * it.
@@ -117,4 +121,53 @@ export function isDigestFinding(movement: DigestMovement): boolean {
  */
 export function isDigestNews(movement: DigestMovement): boolean {
   return movement !== "standing";
+}
+
+/**
+ * What has happened to one project: this week's reading set against the
+ * warning on record.
+ *
+ * Six branches and a seventh answer, in the order a reader would ask them:
+ *
+ *   1. **Unreadable, with a record.** The figures say nothing either way, and
+ *      a warning stands. Asked first, because it is the branch that looks like
+ *      every other one and is none of them — an unreadable project has not
+ *      recovered, has not got worse and has not stayed the same.
+ *   2. **Unreadable, with nothing on record.** Nothing has been said and
+ *      nothing can be read, so there is nothing to put in a digest. A project
+ *      with no price is a form to fill in, not a finding, and the digest
+ *      counts those separately rather than listing them as risks.
+ *   3. **Not flagged, with a record.** It came good. Asked before the
+ *      comparisons, because a recovery is a recovery whatever the record says
+ *      and comparing a reading that does not exist against one that does is
+ *      how good news comes to be reported as a change.
+ *   4. **Not flagged, nothing on record.** The ordinary case, and the one a
+ *      healthy studio is made of. Nothing to report.
+ *   5. **Flagged, nothing on record.** The first warning.
+ *   6. **Flagged, against a record.** The same thing, something worse, or
+ *      something different. `sameWarning` and `isWorseWarning` own those two
+ *      questions and this does not second-guess either — what the digest calls
+ *      worse has to be what the health page's alert column calls worse, or a
+ *      reader who opens the page after reading the message finds it disagrees.
+ *
+ * Null is "nothing to report about this project", which is most of a studio.
+ * It is a return value rather than a seventh movement because a digest's
+ * entries are what it has to say, and a movement meaning "no movement" would
+ * be one every reader of a list had to filter out for itself.
+ *
+ * Total over the three readings and the two states of the record, so there is
+ * no project a digest has no answer for. A sweep across a studio cannot afford
+ * a case that falls through: a flagged project left out of the digest is a
+ * warning nobody is told about, which is the one failure this phase exists to
+ * prevent.
+ */
+export function classifyDigestMovement(
+  reading: TodaysReading,
+  record: StandingAlert | null,
+): DigestMovement | null {
+  if (reading === UNREADABLE) return record === null ? null : "unreadable";
+  if (reading === null) return record === null ? null : "recovered";
+  if (record === null) return "raised";
+  if (sameWarning(reading, record)) return "standing";
+  return isWorseWarning(reading, record) ? "worsened" : "changed";
 }
