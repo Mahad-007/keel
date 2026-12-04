@@ -1,0 +1,353 @@
+import type { StandingAlert } from "@/lib/alerts/standing";
+import type { HealthProject, PortfolioRow } from "@/lib/health/row";
+import { portfolioRow } from "@/lib/health/row";
+import type { ScopeLine } from "@/lib/scope";
+import { NO_THRESHOLD_OVERRIDES } from "@/lib/thresholds/resolve";
+import type { LoggedTotals } from "@/lib/time/rollup";
+
+import { digestWeek } from "./week";
+
+/**
+ * A studio, written down, for the digest to be generated against.
+ *
+ * The milestone asks for the digest to be tested against fixtures rather than
+ * against literals built per test, and the reason is what a digest is. Every
+ * other pure function in this app answers about one project, so a test can
+ * hand it one project. A digest is a claim about a whole studio at once — four
+ * at risk, one of them new, one recovered, two engagements nobody can measure
+ * — and a claim like that is only testable against a studio somebody can read
+ * from top to bottom and count for themselves.
+ *
+ * So this is nine projects and six records, each one there to produce exactly
+ * one outcome, and every figure chosen so the verdict falls out of the app's
+ * own default thresholds rather than out of a threshold set to make a test
+ * pass. The comment above each says which outcome it is for. A test that
+ * disagrees with this file is a test that has found something.
+ *
+ * It lives beside the code rather than in a test file because more than one
+ * test reads it — the entries, the counts, the ranking and the prose are four
+ * separate things to get wrong about the same studio — and because a fixture
+ * that every test rebuilds is a fixture every test can quietly differ about.
+ */
+
+/**
+ * A $100 hourly rate in cents, which every valued project here is charged at.
+ *
+ * One rate across the studio, so the consumed shares below can be read off the
+ * hours by anybody checking them: at this rate a hundred hours is ten thousand
+ * dollars, and every contract value here is a round number of them.
+ *
+ * A project passed `null` instead has no rate of its own, and the clients here
+ * have no default, so its hours cannot be valued at all — which is the one
+ * reading that withholds a verdict without the contract value being missing.
+ */
+const FIXTURE_RATE_CENTS = 10_000;
+
+/** Ten hours, which is what every line of scope below is estimated at. */
+const FIXTURE_LINE_MINUTES = 600;
+
+/**
+ * A project for the fixture studio, at the app's own thresholds.
+ *
+ * Nothing overrides a threshold, which is the point: Day 038 made them
+ * configurable per client and per project, and a fixture that configured them
+ * would be a studio whose verdicts could not be checked against the constants
+ * in `lib/scope-creep.ts`.
+ */
+function fixtureProject(
+  id: string,
+  name: string,
+  clientName: string,
+  contractValueCents: number,
+  rateCents: number | null = FIXTURE_RATE_CENTS,
+): HealthProject {
+  return {
+    id,
+    name,
+    clientId: `cli_${clientName.toLowerCase().replace(/[^a-z]+/g, "_")}`,
+    clientName,
+    clientArchivedAt: null,
+    contractValueCents,
+    rateCents,
+    clientDefaultRateCents: 0,
+    ...NO_THRESHOLD_OVERRIDES,
+    clientThresholds: NO_THRESHOLD_OVERRIDES,
+  };
+}
+
+/** Whole hours logged against a project, as one stretch of work. */
+function loggedHours(hours: number): LoggedTotals {
+  return {
+    entryCount: hours === 0 ? 0 : 1,
+    loggedMinutes: hours * 60,
+    billableMinutes: hours * 60,
+  };
+}
+
+/** A scope list of `total` ten-hour lines with the first `done` signed off. */
+function scopeLines(total: number, done: number): ScopeLine[] {
+  return Array.from({ length: total }, (_unused, index) => ({
+    estimatedMinutes: FIXTURE_LINE_MINUTES,
+    status: index < done ? ("done" as const) : ("pending" as const),
+  }));
+}
+
+/** One assessed row of the fixture studio, assessed the way the page does it. */
+function fixtureRow(
+  project: HealthProject,
+  hours: number,
+  lines: readonly ScopeLine[],
+): PortfolioRow {
+  return portfolioRow(project, loggedHours(hours), lines);
+}
+
+/** A warning on record, dated. */
+function standing(fields: StandingAlert): StandingAlert {
+  return fields;
+}
+
+/**
+ * The day the fixture digest is generated on: a Monday.
+ *
+ * A Monday because that is when a weekly digest would go out, and the week it
+ * covers is therefore the seven days immediately before it — `2026-11-30` to
+ * `2026-12-06`. Every date on a record below is either inside that week or
+ * well outside it, so nothing here depends on the boundary being read one way
+ * or the other.
+ */
+export const FIXTURE_TODAY = "2026-12-07";
+
+/**
+ * The nine projects of the fixture studio, with what each one is here to
+ * produce.
+ *
+ * Ids rather than names at the call sites that assert on them, because a name
+ * is prose and gets reworded and an id is what the digest carries.
+ */
+export const FIXTURE_IDS = {
+  /** Over scope, never reported: the first warning. */
+  raised: "prj_raised",
+  /** Over scope, on record at `watch`: the deterioration. */
+  worsened: "prj_worsened",
+  /** Watched for a different reason than the record names, first seen in the week. */
+  changed: "prj_changed",
+  /** Over scope, on record as over scope, since September. */
+  standing: "prj_standing",
+  /** On record, and its contract value has since been cleared. */
+  unreadable: "prj_unreadable",
+  /** On record, and inside its price again. */
+  recovered: "prj_recovered",
+  /** Inside its price, never reported. Not in the digest at all. */
+  healthy: "prj_healthy",
+  /** Hours logged and no rate to value them. Counted, not entered. */
+  unvalued: "prj_unvalued",
+  /** Set up and not begun. Counted, not entered. */
+  unstarted: "prj_unstarted",
+  /** Closed, so it is not in the rows — only in the records. */
+  closed: "prj_closed",
+} as const;
+
+/**
+ * The studio's active projects, assessed, in no particular order.
+ *
+ * Unranked on purpose. The query the page makes returns whatever order the
+ * database gives it and `buildPortfolio` ranks it; a digest built from these
+ * has to do its own ranking, and a fixture handed over pre-sorted could not
+ * show that it did.
+ */
+export const FIXTURE_ROWS: readonly PortfolioRow[] = [
+  /*
+    120 hours against a $10,000 contract is 120% of it, and one of four lines
+    is signed off — so it is over on the money and 95 points ahead of its
+    delivery. Over scope, for the worst reason there is.
+  */
+  fixtureRow(
+    fixtureProject(FIXTURE_IDS.raised, "Site rebuild", "Harbour Co", 1_000_000),
+    120,
+    scopeLines(4, 1),
+  ),
+  /*
+    210 hours against a $20,000 contract is 105% of it, with three of five
+    lines done — 45 points of gap, which is ahead of delivery but not far
+    ahead. Over scope, and the record below says `watch`.
+  */
+  fixtureRow(
+    fixtureProject(
+      FIXTURE_IDS.worsened,
+      "Checkout flow",
+      "Harbour Co",
+      2_000_000,
+    ),
+    210,
+    scopeLines(5, 3),
+  ),
+  /*
+    120 hours against a $15,000 contract is 80% of it, which is exactly the
+    default for nearly spent, and three of four lines are done — 5 points of
+    gap, so delivery is not a reason. Watched for the contract alone, where
+    the record below is watching the delivery.
+  */
+  fixtureRow(
+    fixtureProject(
+      FIXTURE_IDS.changed,
+      "Brand refresh",
+      "Lantern Studio",
+      1_500_000,
+    ),
+    120,
+    scopeLines(4, 3),
+  ),
+  /*
+    100 hours against an $8,000 contract is 125% of it, and every line is
+    signed off — so there is no gap to read, and the overspend is the only
+    reason. Over scope, which is what the record below already says.
+  */
+  fixtureRow(
+    fixtureProject(
+      FIXTURE_IDS.standing,
+      "Data migration",
+      "Lantern Studio",
+      800_000,
+    ),
+    100,
+    scopeLines(4, 4),
+  ),
+  /*
+    60 hours valued at $100 and no contract value, so there is no share for a
+    verdict to be about. Unassessed — and there is a warning on record.
+  */
+  fixtureRow(
+    fixtureProject(FIXTURE_IDS.unreadable, "Security audit", "Castle & Co", 0),
+    60,
+    scopeLines(3, 1),
+  ),
+  /*
+    20 hours against a $12,000 contract is under 17% of it, with half the
+    lines done. Inside the price and ahead of its delivery, and a warning on
+    record from when it was not.
+  */
+  fixtureRow(
+    fixtureProject(
+      FIXTURE_IDS.recovered,
+      "Newsletter build",
+      "Castle & Co",
+      1_200_000,
+    ),
+    20,
+    scopeLines(4, 2),
+  ),
+  /*
+    40 hours against a $20,000 contract with a quarter of the lines done. Fine
+    on both axes and never reported, so the digest has nothing to say about it.
+  */
+  fixtureRow(
+    fixtureProject(FIXTURE_IDS.healthy, "Microsite", "Harbour Co", 2_000_000),
+    40,
+    scopeLines(4, 1),
+  ),
+  /*
+    40 hours logged and no rate anywhere to value them, so the burn cannot be
+    read against the $5,000 it was sold for. A field to fill in rather than a
+    risk: counted by the digest, not entered in it.
+  */
+  fixtureRow(
+    fixtureProject(
+      FIXTURE_IDS.unvalued,
+      "Support retainer",
+      "Castle & Co",
+      500_000,
+      null,
+    ),
+    40,
+    scopeLines(2, 0),
+  ),
+  /*
+    Nothing agreed, nothing logged, nothing scoped. Set up this morning.
+  */
+  fixtureRow(
+    fixtureProject(FIXTURE_IDS.unstarted, "Discovery", "Lantern Studio", 0),
+    0,
+    [],
+  ),
+];
+
+/**
+ * The warnings standing against the studio when the digest is generated.
+ *
+ * Six records for nine projects, and one of the six names a project that is
+ * not in the rows at all — `prj_closed`, an engagement that has since been
+ * closed. It is here because that is the ordinary case rather than an error:
+ * the rows are the active projects, and a digest that reported on a record
+ * with no row would be mailing a warning about work that finished.
+ */
+export const FIXTURE_RECORDS: ReadonlyMap<string, StandingAlert> = new Map([
+  [
+    FIXTURE_IDS.worsened,
+    standing({
+      band: "watch",
+      reason: "contract-nearly-spent",
+      firstWarnedOn: "2026-10-12",
+      lastWarnedOn: "2026-11-23",
+      warnedCount: 4,
+    }),
+  ],
+  [
+    FIXTURE_IDS.changed,
+    standing({
+      band: "watch",
+      reason: "burn-ahead-of-delivery",
+      firstWarnedOn: "2026-12-02",
+      lastWarnedOn: "2026-12-02",
+      warnedCount: 1,
+    }),
+  ],
+  [
+    FIXTURE_IDS.standing,
+    standing({
+      band: "over",
+      reason: "contract-overspent",
+      firstWarnedOn: "2026-09-14",
+      lastWarnedOn: "2026-11-30",
+      warnedCount: 6,
+    }),
+  ],
+  [
+    FIXTURE_IDS.unreadable,
+    standing({
+      band: "over",
+      reason: "contract-overspent",
+      firstWarnedOn: "2026-11-09",
+      lastWarnedOn: "2026-12-01",
+      warnedCount: 3,
+    }),
+  ],
+  [
+    FIXTURE_IDS.recovered,
+    standing({
+      band: "watch",
+      reason: "contract-nearly-spent",
+      firstWarnedOn: "2026-10-26",
+      lastWarnedOn: "2026-12-04",
+      warnedCount: 2,
+    }),
+  ],
+  [
+    FIXTURE_IDS.closed,
+    standing({
+      band: "over",
+      reason: "contract-overspent",
+      firstWarnedOn: "2026-08-03",
+      lastWarnedOn: "2026-11-16",
+      warnedCount: 9,
+    }),
+  ],
+]);
+
+/**
+ * The week the fixture digest reports on: `2026-11-30` to `2026-12-06`.
+ *
+ * Derived rather than written out, so it cannot come to disagree with
+ * `FIXTURE_TODAY` — and so a test that wants to know whether a record falls
+ * inside the digest week asks the same question the digest asks.
+ */
+export const FIXTURE_WEEK = digestWeek(FIXTURE_TODAY);
