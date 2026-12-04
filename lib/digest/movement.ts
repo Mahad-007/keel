@@ -77,3 +77,44 @@ export type DigestMovement = (typeof DIGEST_MOVEMENTS)[number];
 export function digestMovementRank(movement: DigestMovement): number {
   return DIGEST_MOVEMENTS.indexOf(movement);
 }
+
+/**
+ * Whether this movement is a project to worry about rather than one that has
+ * stopped being one.
+ *
+ * The figure the digest's headline turns on: "4 projects at risk" is a count
+ * of findings, and a recovery in it would be a studio told that a project it
+ * fixed is still a problem. Every other movement is a finding — including
+ * `standing`, which is the dullest line in a digest and still an engagement
+ * burning past what it was sold for, and including `unreadable`, where the
+ * warning stands and nothing this week could check it.
+ *
+ * Written as "not the one movement that is good news" rather than as a list of
+ * the five that are findings, so a seventh movement added above counts as a
+ * finding by default. That is the right direction to be wrong in: a movement
+ * nobody has taught this predicate about should be reported rather than
+ * quietly folded in with the projects that came good.
+ */
+export function isDigestFinding(movement: DigestMovement): boolean {
+  return movement !== "recovered";
+}
+
+/**
+ * Whether this movement is news — something the studio has not been told.
+ *
+ * Not the same question as whether it is a finding, and the difference is what
+ * a digest is for. A `standing` warning is a finding and is not news: it was
+ * reported when it was raised and the record says so. A recovery is news and
+ * is not a finding. The three in between are both.
+ *
+ * `unreadable` is news, and it is the one that had to be argued. Nothing was
+ * learned about the engagement this week — that is what makes it unreadable —
+ * but *that* is the news: a project whose contract value or rate went missing
+ * has a warning standing against it that can no longer be checked, and the
+ * reader is the only one who can put the field back. A digest that counted it
+ * as nothing new would be a digest that went quiet exactly when its own
+ * figures stopped working.
+ */
+export function isDigestNews(movement: DigestMovement): boolean {
+  return movement !== "standing";
+}

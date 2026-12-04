@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   DIGEST_MOVEMENTS,
   digestMovementRank,
+  isDigestFinding,
+  isDigestNews,
   type DigestMovement,
 } from "./movement";
 
@@ -54,5 +56,42 @@ describe("digestMovementRank", () => {
     for (const movement of DIGEST_MOVEMENTS) {
       expect(digestMovementRank(movement)).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe("isDigestFinding", () => {
+  it("counts every movement but a recovery as a project to worry about", () => {
+    for (const movement of DIGEST_MOVEMENTS) {
+      expect(isDigestFinding(movement)).toBe(movement !== "recovered");
+    }
+  });
+
+  it("counts a warning already reported, which is still an overspend", () => {
+    expect(isDigestFinding("standing")).toBe(true);
+  });
+
+  it("counts a record whose figures went missing", () => {
+    expect(isDigestFinding("unreadable")).toBe(true);
+  });
+});
+
+describe("isDigestNews", () => {
+  it("treats a warning that says what the record says as nothing new", () => {
+    expect(isDigestNews("standing")).toBe(false);
+  });
+
+  it("treats a recovery as news even though it is not a finding", () => {
+    expect(isDigestNews("recovered")).toBe(true);
+    expect(isDigestFinding("recovered")).toBe(false);
+  });
+
+  it("treats figures that stopped being readable as news", () => {
+    expect(isDigestNews("unreadable")).toBe(true);
+  });
+
+  it("treats the three changes as news", () => {
+    expect(isDigestNews("raised")).toBe(true);
+    expect(isDigestNews("worsened")).toBe(true);
+    expect(isDigestNews("changed")).toBe(true);
   });
 });
