@@ -109,9 +109,13 @@ export function digestMovementClause(movement: DigestMovement): string {
  * makes beside `RISK_BAND_LABELS`, and for the same reason: lowercasing the
  * label at the call site works until a label has a proper noun in it.
  *
- * The words are the labels' words wherever the labels read as predicates
- * already, so the opening line and the line it is about cannot come to call
- * one movement two things.
+ * The words are the labels' words today, because every label here reads as a
+ * predicate already. Nothing pins them to each other, and that is the point of
+ * the second record: a label is free to become a heading a sentence cannot
+ * take — "Flagged, first time" reads well at the head of a line and not at all
+ * after a number — and when one does, only one of the two moves. A test that
+ * asserted the two were equal would forbid exactly the divergence this record
+ * exists to allow.
  */
 export const DIGEST_MOVEMENT_PHRASES: Record<DigestMovement, string> = {
   raised: "newly flagged",

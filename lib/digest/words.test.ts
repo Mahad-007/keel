@@ -96,11 +96,14 @@ describe("DIGEST_MOVEMENT_PHRASES", () => {
     }
   });
 
-  it("uses the same words the headings use", () => {
+  it("says something different about each movement", () => {
+    const phrases = Object.values(DIGEST_MOVEMENT_PHRASES);
+    expect(new Set(phrases).size).toBe(phrases.length);
+  });
+
+  it("ends no phrase, because each one sits inside a sentence", () => {
     for (const movement of DIGEST_MOVEMENTS) {
-      expect(DIGEST_MOVEMENT_PHRASES[movement].toLowerCase()).toBe(
-        DIGEST_MOVEMENT_LABELS[movement].toLowerCase(),
-      );
+      expect(DIGEST_MOVEMENT_PHRASES[movement].endsWith(".")).toBe(false);
     }
   });
 });
