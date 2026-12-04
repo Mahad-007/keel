@@ -60,3 +60,20 @@ export const DIGEST_MOVEMENTS = [
 
 /** What has happened to one project's standing since it was last reported. */
 export type DigestMovement = (typeof DIGEST_MOVEMENTS)[number];
+
+/**
+ * How far down the digest a movement sits: nought for the worst news.
+ *
+ * An index into `DIGEST_MOVEMENTS` rather than a number written out per
+ * movement, so the list above is the single statement of the order and this
+ * cannot disagree with it. The same arrangement `riskBandRank` makes, and for
+ * the same reason: a comparison sorts on the difference, so the figures only
+ * have to be in the right order and not mean anything on their own.
+ *
+ * Every movement is in the list, so the index is never -1 — which would sort
+ * an unknown movement above `raised` and put the one entry nobody could
+ * explain at the top of the message.
+ */
+export function digestMovementRank(movement: DigestMovement): number {
+  return DIGEST_MOVEMENTS.indexOf(movement);
+}
