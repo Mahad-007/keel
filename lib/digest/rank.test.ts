@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { DigestEntry } from "./entry";
-import {
-  compareDigestEntries,
-  digestEntryBand,
-  rankDigestEntries,
-} from "./rank";
+import { digestEntryBand, type DigestEntry } from "./entry";
 import type { DigestMovement } from "./movement";
+import { compareDigestEntries, rankDigestEntries } from "./rank";
 
 /** An entry with only the fields the ranking reads filled in. */
 export function stub(fields: Partial<DigestEntry> = {}): DigestEntry {

@@ -1,6 +1,6 @@
 import { todaysReading } from "@/lib/alerts/reading";
 import type { StandingAlert } from "@/lib/alerts/standing";
-import type { RiskBand } from "@/lib/health/band";
+import { isAssessedBand, type RiskBand } from "@/lib/health/band";
 import type { PortfolioRow } from "@/lib/health/row";
 import { hasValuedBurn } from "@/lib/projects/burn-summary";
 import type { CreepBlindSpot, CreepReason } from "@/lib/scope-creep";
@@ -166,4 +166,40 @@ export function digestEntry(
     reportedCount: record?.warnedCount ?? 0,
     firstReportedInWeek: firstReportedInWeek(record, week),
   };
+}
+
+/**
+ * The band that speaks for an entry.
+ *
+ * Here rather than beside the comparator that sorts on it, because it is a
+ * property of an entry and not of an order: the renderer that prints a band
+ * against an unreadable or a recovered line needs the same answer, and it
+ * should not have to import a ranking to get it.
+ *
+ * This week's verdict, where there is one. Where there is not — a project
+ * whose price or rate went missing — the band on the record, because that is
+ * the last thing anybody knew about it and it is what the warning standing
+ * against it says. Ranking such an entry by its live band would file an
+ * engagement last reported as over scope below every `watch` in the studio, on
+ * the strength of a field somebody deleted.
+ *
+ * `isAssessedBand` is the portfolio's own rule for which bands carry a
+ * verdict, asked rather than restated, so the entries read off a record and
+ * the rows the health table prints a dash against are the same projects.
+ *
+ * A recovery keeps its live band, which is the whole reason the condition is
+ * written this way round: `healthy` is a verdict, so it wins over the record,
+ * and the good news sorts to the bottom where it belongs. Reaching for the
+ * record there would rank every recovered project among the ones still in
+ * trouble.
+ *
+ * It falls back to the live band when there is no record either. Not reachable
+ * — an entry with no verdict and no record is a project with nothing to report
+ * about it, and `digestEntry` answers null for those — but the alternative at
+ * this spot is a band of null to rank, and the live band at least sorts
+ * somewhere a reader can account for.
+ */
+export function digestEntryBand(entry: DigestEntry): RiskBand {
+  if (isAssessedBand(entry.band)) return entry.band;
+  return entry.recordedBand ?? entry.band;
 }
