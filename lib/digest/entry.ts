@@ -1,4 +1,4 @@
-import { todaysReading } from "@/lib/alerts/reading";
+import { todaysReading, UNREADABLE } from "@/lib/alerts/reading";
 import type { StandingAlert } from "@/lib/alerts/standing";
 import { isAssessedBand, type RiskBand } from "@/lib/health/band";
 import type { PortfolioRow } from "@/lib/health/row";
@@ -124,6 +124,18 @@ export function firstReportedInWeek(
  * reassuring thing this app could get wrong. Null says there is no figure, and
  * the minutes beside it say why anybody should care.
  *
+ * The reason comes off the reading rather than off the assessment, which is
+ * the other line worth pointing at. `alertReading` owns which comparison
+ * speaks for a flagged project — the first of them, the classifier having put
+ * them worst first — and the health page's alert column is written from that
+ * choice. Reading `assessment.reasons[0]` here would be a second statement of
+ * it, and the day the first narrowed its choice the digest and the page would
+ * name different reasons for the same engagement.
+ *
+ * It is null for the two movements that have no reading: a project whose
+ * figures could not be read has no verdict to have a reason, and a recovered
+ * one has nothing left to explain. Both carry the recorded reason instead.
+ *
  * The recorded band and reason are carried as well as this week's, because the
  * two movements that need them are the two where this week's verdict does not
  * speak for the entry. A recovered project reads `healthy` now; what the
@@ -135,11 +147,18 @@ export function digestEntry(
   record: StandingAlert | null,
   week: Week,
 ): DigestEntry | null {
-  const movement = classifyDigestMovement(todaysReading(row), record);
+  const reading = todaysReading(row);
+  const movement = classifyDigestMovement(reading, record);
   if (movement === null) return null;
 
+  /*
+    The warning this week would give, where there is one. `UNREADABLE` is a
+    reading that could not be taken rather than a warning with fields missing,
+    so it is turned back into an absence here instead of being carried into the
+    entry for every later reader to know about.
+  */
+  const warning = reading === UNREADABLE ? null : reading;
   const { assessment, burn, project } = row;
-  const [worstReason] = assessment.reasons;
   const [firstBlindSpot] = assessment.blindSpots;
 
   return {
@@ -149,7 +168,7 @@ export function digestEntry(
     movement,
 
     band: row.band,
-    reason: worstReason ?? null,
+    reason: warning?.reason ?? null,
     blindSpot: firstBlindSpot ?? null,
 
     contractValueCents: project.contractValueCents,

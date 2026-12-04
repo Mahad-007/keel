@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { alertReading } from "@/lib/alerts/reading";
 import type { StandingAlert } from "@/lib/alerts/standing";
 
 import { digestEntry, digestEntryBand, firstReportedInWeek } from "./entry";
@@ -248,5 +249,22 @@ describe("digestEntryBand", () => {
   it("falls back to the live band where there is no record", () => {
     const orphan = fixtureEntry({ band: "unstarted", recordedBand: null });
     expect(digestEntryBand(orphan)).toBe("unstarted");
+  });
+});
+
+describe("digestEntry names the reason the alert column names", () => {
+  it("takes the worst comparison from the reading, not from the assessment", () => {
+    // `alertReading` owns which comparison speaks for a flagged project, and
+    // the health page's alert column is written from that choice. Two
+    // statements of it is how a digest and a page come to name different
+    // reasons for one engagement.
+    for (const id of [FIXTURE_IDS.raised, FIXTURE_IDS.worsened]) {
+      const line = entry(id);
+      expect(line?.reason).toBe(alertReading(fixtureRow(id))?.reason);
+    }
+  });
+
+  it("names no reason where this week's figures could not be read", () => {
+    expect(entry(FIXTURE_IDS.unreadable)?.reason).toBeNull();
   });
 });
