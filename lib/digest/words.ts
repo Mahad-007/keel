@@ -1,4 +1,8 @@
-import type { DigestMovement } from "./movement";
+import { countActiveProjects, NO_ACTIVE_PROJECTS } from "@/lib/health/words";
+import { describeWeek } from "@/lib/time/week";
+
+import type { WeeklyDigest } from "./digest";
+import { DIGEST_MOVEMENTS, type DigestMovement } from "./movement";
 
 /**
  * The words a digest is read in.
@@ -112,3 +116,105 @@ export const DIGEST_MOVEMENT_PHRASES: Record<DigestMovement, string> = {
   unreadable: "no longer readable",
   recovered: "recovered",
 };
+
+/**
+ * What the digest is called where it arrives: a subject line.
+ *
+ * The week and nothing else. A subject that carried the headline figure —
+ * "5 at risk" — would be a subject that reads as an alarm on the week it is
+ * true and as noise on the fifty weeks it is not, and a reader scanning a mail
+ * folder for the week they want would be scanning a column of different
+ * sentences. The week is what identifies this message; what is in it is one
+ * line down.
+ *
+ * `describeWeek` for the span, so the dates at the top of a digest and the
+ * dates over a timesheet are shaped the same way — the month said once inside
+ * a month, the year once inside a year.
+ */
+export function digestSubject(digest: WeeklyDigest): string {
+  return `Keel weekly digest · ${describeWeek(digest.week)}`;
+}
+
+/**
+ * What a studio with nothing in trouble is told.
+ *
+ * A clause rather than a blank, and it is the line the whole of this phase is
+ * aimed at producing: somebody opens a weekly message, reads six words, and
+ * closes it. A digest whose opening line went quiet when there was nothing to
+ * say would be indistinguishable from one that failed to generate.
+ */
+export const NOTHING_AT_RISK = "nothing at risk";
+
+/**
+ * What a studio with problems and no developments is told.
+ *
+ * The other line worth reading, and the one that is easy to leave out. A week
+ * in which five engagements are over scope and every one of them was reported
+ * a fortnight ago is a week with nothing in it to act on — and a reader who
+ * had to work that out by comparing five lines against their memory of last
+ * Monday would stop opening the message.
+ *
+ * It is a claim about the findings, not about the whole digest: a recovery is
+ * news, and a week with one is not a quiet week, but it is still a week in
+ * which nothing *went wrong*.
+ */
+export const NOTHING_NEW = "nothing new";
+
+/**
+ * What the digest adds up to, in one line under the subject.
+ *
+ * The figure a reader wants before they read a single entry, and on most weeks
+ * the only line they need. The shape is `describePortfolio`'s — a total, then
+ * the counts that are worth something, then a full stop — because the two are
+ * read by the same person about the same studio and should not be two
+ * different sentences.
+ *
+ * What is counted and what is left out:
+ *
+ *   - **At risk, first.** The headline, and the only figure that asks anything
+ *     of the reader. Replaced by `NOTHING_AT_RISK` rather than omitted at
+ *     nought, because an absent clause reads as a missing figure.
+ *   - **Every movement that is a development, in digest order.** The first
+ *     warning, the deterioration, the change, the figures that stopped
+ *     working. Each left out at nought, which is what makes the line worth
+ *     reading: a week with one new flag says so in four words.
+ *   - **`standing` is never counted**, because it is the remainder — a reader
+ *     told "5 at risk, 1 newly flagged" can see that four were already known,
+ *     and spelling it out would make them check the arithmetic instead. The
+ *     same reason `describePortfolio` leaves `healthy` out.
+ *   - **`NOTHING_NEW` where nothing developed**, so a quiet week among the bad
+ *     news is still a sentence rather than a figure with nothing after it.
+ *   - **The recoveries, last.** Good news at the front of a sentence is how
+ *     the bad news in it gets skipped — `describeAlerts` puts them last for
+ *     the same reason.
+ *
+ * A studio with no active projects is told so and nothing else, in the
+ * portfolio's own words. A digest about nothing has no counts worth printing,
+ * and "0 active projects: nothing at risk." is true and faintly absurd.
+ */
+export function describeDigest(digest: WeeklyDigest): string {
+  if (digest.projectsConsidered === 0) return NO_ACTIVE_PROJECTS;
+
+  const total = countActiveProjects(digest.projectsConsidered);
+  const developments = DIGEST_MOVEMENTS.filter(
+    (movement) =>
+      movement !== "standing" &&
+      movement !== "recovered" &&
+      digest.movements[movement] > 0,
+  );
+
+  const parts: string[] = [
+    digest.findings > 0 ? `${digest.findings} at risk` : NOTHING_AT_RISK,
+    ...developments.map(
+      (movement) =>
+        `${digest.movements[movement]} ${DIGEST_MOVEMENT_PHRASES[movement]}`,
+    ),
+  ];
+
+  if (digest.findings > 0 && developments.length === 0) parts.push(NOTHING_NEW);
+  if (digest.movements.recovered > 0) {
+    parts.push(`${digest.movements.recovered} recovered`);
+  }
+
+  return `${total}: ${parts.join(", ")}.`;
+}
