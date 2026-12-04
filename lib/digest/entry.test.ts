@@ -1,25 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import type { StandingAlert } from "@/lib/alerts/standing";
-import type { PortfolioRow } from "@/lib/health/row";
 
-import { digestEntry, firstReportedInWeek } from "./entry";
+import { digestEntry, digestEntryBand, firstReportedInWeek } from "./entry";
 import {
+  fixtureEntry,
+  fixtureRow,
   FIXTURE_IDS,
   FIXTURE_RECORDS,
-  FIXTURE_ROWS,
   FIXTURE_WEEK,
 } from "./fixtures";
 
-function row(id: string): PortfolioRow {
-  const found = FIXTURE_ROWS.find((one) => one.project.id === id);
-  if (found === undefined) throw new Error(`no fixture row for ${id}`);
-  return found;
-}
-
 /** The entry for one fixture project, against whatever record it has. */
 function entry(id: string) {
-  return digestEntry(row(id), FIXTURE_RECORDS.get(id) ?? null, FIXTURE_WEEK);
+  return digestEntry(
+    fixtureRow(id),
+    FIXTURE_RECORDS.get(id) ?? null,
+    FIXTURE_WEEK,
+  );
 }
 
 describe("digestEntry figures", () => {
@@ -58,7 +56,7 @@ describe("digestEntry figures", () => {
     // The line that matters most in this file: a burn nobody could value is
     // honestly nought cents, and mailing "$0.00 burned" beside forty logged
     // hours would be the most reassuring thing this app could get wrong.
-    const unvalued = row(FIXTURE_IDS.unvalued);
+    const unvalued = fixtureRow(FIXTURE_IDS.unvalued);
     const record: StandingAlert = {
       band: "watch",
       reason: "contract-nearly-spent",
@@ -75,7 +73,7 @@ describe("digestEntry figures", () => {
 
   it("reports nought cents where the rate is set and nothing is logged", () => {
     const line = digestEntry(
-      row(FIXTURE_IDS.unstarted),
+      fixtureRow(FIXTURE_IDS.unstarted),
       {
         band: "over",
         reason: "contract-overspent",
@@ -219,5 +217,36 @@ describe("digestEntry with nothing to report", () => {
     ]) {
       expect(entry(id)).not.toBeNull();
     }
+  });
+});
+
+describe("digestEntryBand", () => {
+  it("uses this week's verdict where there is one", () => {
+    expect(digestEntryBand(fixtureEntry({ band: "watch", recordedBand: "over" }))).toBe(
+      "watch",
+    );
+  });
+
+  it("uses the record where this week has no verdict", () => {
+    const unreadable = fixtureEntry({
+      movement: "unreadable",
+      band: "unassessed",
+      recordedBand: "over",
+    });
+    expect(digestEntryBand(unreadable)).toBe("over");
+  });
+
+  it("keeps a recovery on its healthy verdict rather than its record", () => {
+    const recovered = fixtureEntry({
+      movement: "recovered",
+      band: "healthy",
+      recordedBand: "over",
+    });
+    expect(digestEntryBand(recovered)).toBe("healthy");
+  });
+
+  it("falls back to the live band where there is no record", () => {
+    const orphan = fixtureEntry({ band: "unstarted", recordedBand: null });
+    expect(digestEntryBand(orphan)).toBe("unstarted");
   });
 });

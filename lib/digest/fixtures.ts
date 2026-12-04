@@ -6,6 +6,7 @@ import type { ScopeLine } from "@/lib/scope";
 import { NO_THRESHOLD_OVERRIDES } from "@/lib/thresholds/resolve";
 import type { LoggedTotals } from "@/lib/time/rollup";
 
+import type { DigestEntry } from "./entry";
 import { digestWeek } from "./week";
 
 /**
@@ -355,3 +356,67 @@ export const FIXTURE_RECORDS: ReadonlyMap<string, StandingAlert> = new Map([
  * inside the digest week asks the same question the digest asks.
  */
 export const FIXTURE_WEEK = digestWeek(FIXTURE_TODAY);
+
+/** The fixture rows by project id, so a lookup is not a scan per assertion. */
+const FIXTURE_ROWS_BY_ID = new Map(
+  FIXTURE_ROWS.map((row) => [row.project.id, row] as const),
+);
+
+/**
+ * One row of the fixture studio, by id.
+ *
+ * Here rather than in each test file, which is the same argument the studio
+ * itself makes: three tests had written this lookup and a fourth would have
+ * written it again, and four copies of "find the row or throw" is four
+ * chances to answer a miss differently.
+ *
+ * It throws on an id that is not in the studio, because a test asking for a
+ * project that is not there has a typo in it — and the alternative is an
+ * assertion against `undefined` that reads as a finding about the digest.
+ */
+export function fixtureRow(id: string): PortfolioRow {
+  const row = FIXTURE_ROWS_BY_ID.get(id);
+  if (row === undefined) throw new Error(`no fixture row for ${id}`);
+  return row;
+}
+
+/**
+ * A digest entry with everything filled in, for a test that cares about two
+ * fields of it.
+ *
+ * `DigestEntry` has eighteen fields and most tests of the ranking or the
+ * counts are about one or two. The alternative written at three call sites was
+ * `{ movement: "raised" } as DigestEntry`, and the cast is what makes that
+ * worse than verbose: it silences the one error that would catch a field added
+ * to the entry and never set — so every one of those tests would go on passing
+ * against entries that do not have it.
+ *
+ * The defaults describe a project over its contract and already reported,
+ * which is the dullest entry there is. A test that cares about a figure
+ * overrides it and the override is then the only interesting thing on the
+ * line.
+ */
+export function fixtureEntry(fields: Partial<DigestEntry> = {}): DigestEntry {
+  return {
+    projectId: "prj_1",
+    projectName: "Site rebuild",
+    clientName: "Harbour Co",
+    movement: "standing",
+    band: "over",
+    reason: "contract-overspent",
+    blindSpot: null,
+    contractValueCents: 1_000_000,
+    burnedCents: 1_200_000,
+    loggedMinutes: 120 * MINUTES_PER_HOUR,
+    consumedShare: 1.2,
+    deliveredShare: 0.25,
+    gap: 0.95,
+    recordedBand: "over",
+    recordedReason: "contract-overspent",
+    firstReportedOn: "2026-10-12",
+    lastReportedOn: "2026-11-30",
+    reportedCount: 4,
+    firstReportedInWeek: false,
+    ...fields,
+  };
+}

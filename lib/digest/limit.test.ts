@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { DigestEntry } from "./entry";
+import { fixtureEntry } from "./fixtures";
 import { DIGEST_ENTRY_LIMIT, limitDigestEntries } from "./limit";
 
 /** A list of entries distinguishable only by id, already in order. */
 function ranked(count: number): DigestEntry[] {
-  return Array.from(
-    { length: count },
-    (_unused, index) => ({ projectId: `prj_${index}` }) as DigestEntry,
+  return Array.from({ length: count }, (_unused, index) =>
+    fixtureEntry({ projectId: `prj_${index}` }),
   );
 }
 

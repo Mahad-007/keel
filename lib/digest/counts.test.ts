@@ -7,14 +7,15 @@ import {
   countFirstReportedInWeek,
 } from "./counts";
 import type { DigestEntry } from "./entry";
+import { fixtureEntry } from "./fixtures";
 import { DIGEST_MOVEMENTS, type DigestMovement } from "./movement";
 
-/** An entry with only the fields the counts read. */
+/** An entry whose movement and week are the only fields the counts read. */
 function entry(
   movement: DigestMovement,
   firstReportedInWeek = false,
 ): DigestEntry {
-  return { movement, firstReportedInWeek } as DigestEntry;
+  return fixtureEntry({ movement, firstReportedInWeek });
 }
 
 describe("countByMovement", () => {

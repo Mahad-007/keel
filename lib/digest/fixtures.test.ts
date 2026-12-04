@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { RiskBand } from "@/lib/health/band";
-import type { PortfolioRow } from "@/lib/health/row";
 import type { CreepReason } from "@/lib/scope-creep";
 
 import { weekdayName } from "@/lib/time/week";
 
 import {
+  fixtureRow,
   FIXTURE_IDS,
   FIXTURE_RECORDS,
   FIXTURE_ROWS,
@@ -21,18 +21,12 @@ import {
  * where it was mistyped rather than as four confusing failures downstream.
  */
 
-function row(id: string): PortfolioRow {
-  const found = FIXTURE_ROWS.find((one) => one.project.id === id);
-  if (found === undefined) throw new Error(`no fixture row for ${id}`);
-  return found;
-}
-
 function bandOf(id: string): RiskBand {
-  return row(id).band;
+  return fixtureRow(id).band;
 }
 
 function worstReasonOf(id: string): CreepReason | undefined {
-  return row(id).assessment.reasons[0];
+  return fixtureRow(id).assessment.reasons[0];
 }
 
 describe("the fixture studio", () => {
@@ -56,35 +50,35 @@ describe("the fixture studio", () => {
 
   it("reaches those verdicts for the reasons the comments give", () => {
     expect(worstReasonOf(FIXTURE_IDS.raised)).toBe("contract-overspent");
-    expect(row(FIXTURE_IDS.raised).assessment.reasons).toContain(
+    expect(fixtureRow(FIXTURE_IDS.raised).assessment.reasons).toContain(
       "burn-far-ahead-of-delivery",
     );
     expect(worstReasonOf(FIXTURE_IDS.worsened)).toBe("contract-overspent");
-    expect(row(FIXTURE_IDS.worsened).assessment.reasons).toContain(
+    expect(fixtureRow(FIXTURE_IDS.worsened).assessment.reasons).toContain(
       "burn-ahead-of-delivery",
     );
     expect(worstReasonOf(FIXTURE_IDS.changed)).toBe("contract-nearly-spent");
-    expect(row(FIXTURE_IDS.changed).assessment.reasons).toHaveLength(1);
+    expect(fixtureRow(FIXTURE_IDS.changed).assessment.reasons).toHaveLength(1);
     expect(worstReasonOf(FIXTURE_IDS.standing)).toBe("contract-overspent");
-    expect(row(FIXTURE_IDS.standing).assessment.reasons).toHaveLength(1);
+    expect(fixtureRow(FIXTURE_IDS.standing).assessment.reasons).toHaveLength(1);
     expect(worstReasonOf(FIXTURE_IDS.recovered)).toBeUndefined();
   });
 
   it("values the consumed shares as the hours and the contracts say", () => {
-    expect(row(FIXTURE_IDS.raised).assessment.consumedShare).toBeCloseTo(1.2);
-    expect(row(FIXTURE_IDS.worsened).assessment.consumedShare).toBeCloseTo(
+    expect(fixtureRow(FIXTURE_IDS.raised).assessment.consumedShare).toBeCloseTo(1.2);
+    expect(fixtureRow(FIXTURE_IDS.worsened).assessment.consumedShare).toBeCloseTo(
       1.05,
     );
-    expect(row(FIXTURE_IDS.changed).assessment.consumedShare).toBeCloseTo(0.8);
-    expect(row(FIXTURE_IDS.standing).assessment.consumedShare).toBeCloseTo(
+    expect(fixtureRow(FIXTURE_IDS.changed).assessment.consumedShare).toBeCloseTo(0.8);
+    expect(fixtureRow(FIXTURE_IDS.standing).assessment.consumedShare).toBeCloseTo(
       1.25,
     );
-    expect(row(FIXTURE_IDS.unreadable).assessment.consumedShare).toBeNull();
-    expect(row(FIXTURE_IDS.unvalued).assessment.consumedShare).toBeNull();
+    expect(fixtureRow(FIXTURE_IDS.unreadable).assessment.consumedShare).toBeNull();
+    expect(fixtureRow(FIXTURE_IDS.unvalued).assessment.consumedShare).toBeNull();
   });
 
   it("leaves the finished project with no gap to read", () => {
-    const finished = row(FIXTURE_IDS.standing).assessment;
+    const finished = fixtureRow(FIXTURE_IDS.standing).assessment;
     expect(finished.deliveredShare).toBe(1);
     expect(finished.gap).toBeNull();
   });
