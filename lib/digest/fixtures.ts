@@ -1,5 +1,6 @@
 import type { StandingAlert } from "@/lib/alerts/standing";
 import type { HealthProject, PortfolioRow } from "@/lib/health/row";
+import { MINUTES_PER_HOUR } from "@/lib/minutes";
 import { portfolioRow } from "@/lib/health/row";
 import type { ScopeLine } from "@/lib/scope";
 import { NO_THRESHOLD_OVERRIDES } from "@/lib/thresholds/resolve";
@@ -44,7 +45,7 @@ import { digestWeek } from "./week";
 const FIXTURE_RATE_CENTS = 10_000;
 
 /** Ten hours, which is what every line of scope below is estimated at. */
-const FIXTURE_LINE_MINUTES = 600;
+const FIXTURE_LINE_MINUTES = 10 * MINUTES_PER_HOUR;
 
 /**
  * A project for the fixture studio, at the app's own thresholds.
@@ -75,12 +76,20 @@ function fixtureProject(
   };
 }
 
-/** Whole hours logged against a project, as one stretch of work. */
+/**
+ * Whole hours logged against a project, as one stretch of work.
+ *
+ * Through `MINUTES_PER_HOUR` rather than a bare 60, so a reader checking the
+ * consumed shares below against the hours above can grep for the one place
+ * this app turns one into the other. Every minute here is billable, because
+ * nothing in these fixtures is about the split between logged and chargeable.
+ */
 function loggedHours(hours: number): LoggedTotals {
+  const minutes = hours * MINUTES_PER_HOUR;
   return {
     entryCount: hours === 0 ? 0 : 1,
-    loggedMinutes: hours * 60,
-    billableMinutes: hours * 60,
+    loggedMinutes: minutes,
+    billableMinutes: minutes,
   };
 }
 
