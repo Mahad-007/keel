@@ -10,11 +10,17 @@ import {
  * What a digest's entries add up to.
  *
  * Counted off the entries rather than off the rows they were built from, which
- * is the one thing to be careful about here. The figures in a digest's opening
- * line are read against the list underneath it: a reader who is told four
- * projects are at risk and can count five lines has lost confidence in the
- * whole message, and will not get it back by being told which figure was
- * right.
+ * is the one thing to be careful about here. A row with nothing to report about
+ * it is not in the entries, so counting the rows would report a studio's whole
+ * portfolio as its week's news.
+ *
+ * Counted off *every* entry, including the ones the cap leaves out of the
+ * message. The figures are claims about the studio and not about the list —
+ * "4 at risk" has to stay true of a studio with forty of them — so a reader
+ * who counts fewer lines than the figure is reading a capped list, and
+ * `describeOmitted` is the sentence that says so. The alternative is worse
+ * than a short list: a count taken off the first twelve entries would tell a
+ * studio in real trouble that it had twelve problems.
  */
 
 /**
