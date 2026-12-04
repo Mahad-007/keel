@@ -1,0 +1,77 @@
+import type { DigestEntry } from "./entry";
+import {
+  DIGEST_MOVEMENTS,
+  isDigestFinding,
+  isDigestNews,
+  type DigestMovement,
+} from "./movement";
+
+/**
+ * What a digest's entries add up to.
+ *
+ * Counted off the entries rather than off the rows they were built from, which
+ * is the one thing to be careful about here. The figures in a digest's opening
+ * line are read against the list underneath it: a reader who is told four
+ * projects are at risk and can count five lines has lost confidence in the
+ * whole message, and will not get it back by being told which figure was
+ * right.
+ */
+
+/**
+ * How many entries each movement came to.
+ *
+ * Every movement is present, even at nought, so a caller reading one does not
+ * have to tell a movement nothing reached from a movement it has misspelled.
+ * The same arrangement `countByBand` and `countByOutcome` make.
+ *
+ * Built off `DIGEST_MOVEMENTS`, so a seventh movement is counted the day it is
+ * added rather than the day somebody notices it was left out of a summary.
+ */
+export function countByMovement(
+  entries: readonly DigestEntry[],
+): Record<DigestMovement, number> {
+  const counts = Object.fromEntries(
+    DIGEST_MOVEMENTS.map((movement) => [movement, 0]),
+  ) as Record<DigestMovement, number>;
+
+  for (const entry of entries) counts[entry.movement] += 1;
+  return counts;
+}
+
+/**
+ * How many of the entries are projects to worry about.
+ *
+ * The headline figure, and it is deliberately not the length of the list: a
+ * digest with five entries one of which is a recovery is a studio with four
+ * problems, and reporting five would be telling somebody that the project they
+ * fixed last week is still broken.
+ */
+export function countDigestFindings(entries: readonly DigestEntry[]): number {
+  return entries.filter((entry) => isDigestFinding(entry.movement)).length;
+}
+
+/**
+ * How many of the entries say something the studio has not been told.
+ *
+ * The figure that decides whether the digest was worth opening. A week whose
+ * every entry is a standing warning is a week with nothing new in it, and
+ * saying so at the top is worth more than making a reader compare five lines
+ * against their memory of last Monday.
+ */
+export function countDigestNews(entries: readonly DigestEntry[]): number {
+  return entries.filter((entry) => isDigestNews(entry.movement)).length;
+}
+
+/**
+ * How many of the entries were first reported inside the week being digested.
+ *
+ * Not the same as the count of first warnings, and the difference is what a
+ * weekly message is for. `raised` means nobody has ever been told; this means
+ * somebody was told, during the week in question, for the first time. A studio
+ * running the sweep every day has the second figure and rarely the first.
+ */
+export function countFirstReportedInWeek(
+  entries: readonly DigestEntry[],
+): number {
+  return entries.filter((entry) => entry.firstReportedInWeek).length;
+}
