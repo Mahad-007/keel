@@ -16,6 +16,7 @@ import {
   DIGEST_MOVEMENT_PHRASES,
   describeDigest,
   describeOmitted,
+  digestBasis,
   digestMovementClause,
   digestMovementLabel,
   digestSubject,
@@ -209,5 +210,28 @@ describe("describeOmitted", () => {
     expect(describeOmitted(capped)).toBe(
       "1 more project is not listed here. The health page ranks them all.",
     );
+  });
+});
+
+describe("digestBasis", () => {
+  it("dates the figures to the day the digest was generated", () => {
+    expect(digestBasis(FIXTURE_DIGEST)).toContain("as of Dec 7, 2026");
+  });
+
+  it("says the week is the period the changes are measured over", () => {
+    expect(digestBasis(FIXTURE_DIGEST)).toContain(
+      "not the end of the week above",
+    );
+    expect(digestBasis(FIXTURE_DIGEST)).toContain("changes are measured over");
+  });
+
+  it("moves with the day rather than with the week", () => {
+    const later = buildWeeklyDigest(
+      FIXTURE_ROWS,
+      FIXTURE_RECORDS,
+      "2026-12-11",
+    );
+    expect(later.week).toEqual(FIXTURE_DIGEST.week);
+    expect(digestBasis(later)).toContain("as of Dec 11, 2026");
   });
 });

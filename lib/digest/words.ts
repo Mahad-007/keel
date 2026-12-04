@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { countActiveProjects, NO_ACTIVE_PROJECTS } from "@/lib/health/words";
 import { describeWeek } from "@/lib/time/week";
 
@@ -243,4 +244,31 @@ export function describeOmitted(digest: WeeklyDigest): string | null {
   return omittedEntries === 1
     ? "1 more project is not listed here. The health page ranks them all."
     : `${omittedEntries} more projects are not listed here. The health page ranks them all.`;
+}
+
+/**
+ * What the digest's figures are, and are not, a reading of.
+ *
+ * The one caveat a weekly message owes its reader, and it is easy to leave out
+ * because nothing on screen is wrong without it. A digest names a week and
+ * then prints money: the obvious reading is that the money is the week's, and
+ * it is not. Every figure here is a reading of the studio on the day the
+ * digest was generated — the same reading the health page would give that
+ * morning — and the week is the period the *movements* are measured over.
+ *
+ * The difference shows up the moment anybody acts on it. "120% of the contract
+ * consumed" is not what the project had consumed on Sunday night; it is what
+ * it has consumed now, hours logged since included. A reader comparing two
+ * digests a week apart is comparing two Monday mornings, which is a sound
+ * comparison — and one who subtracts them to get a week's burn is not, which
+ * is what this sentence is for.
+ *
+ * `formatDate` for the day, so the date in this clause is shaped like every
+ * other date in the app rather than like the ISO string it came from.
+ */
+export function digestBasis(digest: WeeklyDigest): string {
+  return [
+    `Figures are as of ${formatDate(digest.generatedOn)}, not the end of the week above.`,
+    "The week is the period the changes are measured over.",
+  ].join(" ");
 }
