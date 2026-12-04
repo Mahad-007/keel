@@ -49,3 +49,43 @@ export const DIGEST_MOVEMENT_LABELS: Record<DigestMovement, string> = {
 export function digestMovementLabel(movement: DigestMovement): string {
   return DIGEST_MOVEMENT_LABELS[movement];
 }
+
+/**
+ * What a movement means, in a clause with no figures in it.
+ *
+ * The label says what happened in three words and these say why it matters in
+ * one sentence. Two fields rather than one because a digest is read at two
+ * speeds: somebody scanning the headings wants to know whether to read on, and
+ * somebody who has stopped at a line wants to know what it is asking of them.
+ *
+ * No figures, for the reason `REASON_CLAUSE` has none: the renderer has the
+ * entry and will print the money and the shares, and a clause quoting them
+ * would be the same number twice on one line. What the clause carries instead
+ * is the *comparison* — against the record, against nothing, against figures
+ * that have stopped working — which is the one thing no column can say.
+ *
+ * Present tense, and each one ends. The consequence belongs to whoever reads
+ * it: "so somebody has to decide whether to keep logging hours" is a clause
+ * that reads well once and badly five times, and a digest is five lines.
+ *
+ * A record over every movement, so a seventh is a compile error in the one
+ * file that has to have words for it.
+ */
+export const DIGEST_MOVEMENT_CLAUSE: Record<DigestMovement, string> = {
+  raised: "Flagged for the first time, so nobody has been told about it yet.",
+  worsened: "Worse now than when it was last reported.",
+  changed: "Flagged for something other than what was last reported.",
+  standing: "Flagged for what it was last reported for, and still flagged.",
+  unreadable:
+    "A warning stands against it and this week's figures could not be read, so nothing checked it.",
+  recovered: "No longer flagged, so the warning against it comes down.",
+};
+
+/**
+ * What one movement means.
+ *
+ * A function over the record, for the reason `digestMovementLabel` is one.
+ */
+export function digestMovementClause(movement: DigestMovement): string {
+  return DIGEST_MOVEMENT_CLAUSE[movement];
+}
