@@ -187,3 +187,40 @@ describe("buildWeeklyDigest refuses a day it cannot build a week around", () => 
     ).toThrow(/no week to digest around/);
   });
 });
+
+describe("buildWeeklyDigest is reproducible", () => {
+  it("produces the same digest twice from the same studio", () => {
+    // A digest is a snapshot that gets mailed. A run that failed halfway and
+    // was retried has to produce the message the first run would have.
+    expect(buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY)).toEqual(
+      DIGEST,
+    );
+  });
+
+  it("does not depend on the order the rows were read in", () => {
+    const shuffled = [...FIXTURE_ROWS].reverse();
+    const digest = buildWeeklyDigest(shuffled, FIXTURE_RECORDS, FIXTURE_TODAY);
+
+    expect(digest.entries.map((entry) => entry.projectId)).toEqual(
+      DIGEST.entries.map((entry) => entry.projectId),
+    );
+  });
+
+  it("does not rearrange the rows it was handed", () => {
+    const rows = [...FIXTURE_ROWS];
+    buildWeeklyDigest(rows, FIXTURE_RECORDS, FIXTURE_TODAY);
+
+    expect(rows.map((row) => row.project.id)).toEqual(
+      FIXTURE_ROWS.map((row) => row.project.id),
+    );
+  });
+
+  it("produces the same digest on every day of the week it reports on", () => {
+    for (const day of ["2026-12-08", "2026-12-11", "2026-12-13"]) {
+      const digest = buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, day);
+      expect(digest.week).toEqual(DIGEST.week);
+      expect(digest.entries).toEqual(DIGEST.entries);
+      expect(digest.generatedOn).toBe(day);
+    }
+  });
+});
