@@ -1,13 +1,31 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_ACTIVE_PROJECTS } from "@/lib/health/words";
+
+import { buildWeeklyDigest } from "./digest";
+import {
+  FIXTURE_IDS,
+  FIXTURE_RECORDS,
+  FIXTURE_ROWS,
+  FIXTURE_TODAY,
+} from "./fixtures";
 import { DIGEST_MOVEMENTS } from "./movement";
 import {
   DIGEST_MOVEMENT_CLAUSE,
   DIGEST_MOVEMENT_LABELS,
   DIGEST_MOVEMENT_PHRASES,
+  describeDigest,
   digestMovementClause,
   digestMovementLabel,
+  digestSubject,
 } from "./words";
+
+/** The digest the fixture studio produces, which the prose is read off. */
+const FIXTURE_DIGEST = buildWeeklyDigest(
+  FIXTURE_ROWS,
+  FIXTURE_RECORDS,
+  FIXTURE_TODAY,
+);
 
 describe("DIGEST_MOVEMENT_LABELS", () => {
   it("names every movement and nothing else", () => {
@@ -82,5 +100,82 @@ describe("DIGEST_MOVEMENT_PHRASES", () => {
         DIGEST_MOVEMENT_LABELS[movement].toLowerCase(),
       );
     }
+  });
+});
+
+describe("digestSubject", () => {
+  it("names the app and the week it reports on", () => {
+    expect(digestSubject(FIXTURE_DIGEST)).toBe(
+      "Keel weekly digest · Nov 30 – Dec 6, 2026",
+    );
+  });
+
+  it("says the month once where the week sits inside one", () => {
+    const digest = buildWeeklyDigest([], new Map(), "2026-11-30");
+    expect(digestSubject(digest)).toBe(
+      "Keel weekly digest · Nov 23 – 29, 2026",
+    );
+  });
+
+  it("carries no figure, so the subject reads the same every week", () => {
+    const quiet = buildWeeklyDigest([], new Map(), FIXTURE_TODAY);
+    expect(digestSubject(quiet)).toBe(digestSubject(FIXTURE_DIGEST));
+  });
+});
+
+describe("describeDigest", () => {
+  it("sums up the fixture studio in one line", () => {
+    expect(describeDigest(FIXTURE_DIGEST)).toBe(
+      "9 active projects: 5 at risk, 1 newly flagged, 1 worse than reported, " +
+        "1 changed since reported, 1 no longer readable, 1 recovered.",
+    );
+  });
+
+  it("says a studio with nothing wrong has nothing at risk", () => {
+    const rows = FIXTURE_ROWS.filter(
+      (row) => row.project.id === FIXTURE_IDS.healthy,
+    );
+    expect(describeDigest(buildWeeklyDigest(rows, new Map(), FIXTURE_TODAY))).toBe(
+      "1 active project: nothing at risk.",
+    );
+  });
+
+  it("says a studio with no projects at all in the portfolio's words", () => {
+    const digest = buildWeeklyDigest([], new Map(), FIXTURE_TODAY);
+    expect(describeDigest(digest)).toBe(NO_ACTIVE_PROJECTS);
+  });
+
+  it("says nothing new where every finding was already reported", () => {
+    const rows = FIXTURE_ROWS.filter(
+      (row) => row.project.id === FIXTURE_IDS.standing,
+    );
+    const records = new Map([
+      [FIXTURE_IDS.standing, FIXTURE_RECORDS.get(FIXTURE_IDS.standing)!],
+    ]);
+    expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
+      "1 active project: 1 at risk, nothing new.",
+    );
+  });
+
+  it("does not count the warnings already reported, which are the remainder", () => {
+    expect(describeDigest(FIXTURE_DIGEST)).not.toContain("already reported");
+  });
+
+  it("puts the recoveries last, so the bad news is read first", () => {
+    const line = describeDigest(FIXTURE_DIGEST);
+    expect(line.indexOf("recovered")).toBeGreaterThan(line.indexOf("at risk"));
+    expect(line.endsWith("1 recovered.")).toBe(true);
+  });
+
+  it("reports a recovery in a week with nothing else wrong", () => {
+    const rows = FIXTURE_ROWS.filter(
+      (row) => row.project.id === FIXTURE_IDS.recovered,
+    );
+    const records = new Map([
+      [FIXTURE_IDS.recovered, FIXTURE_RECORDS.get(FIXTURE_IDS.recovered)!],
+    ]);
+    expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
+      "1 active project: nothing at risk, 1 recovered.",
+    );
   });
 });
