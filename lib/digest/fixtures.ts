@@ -93,17 +93,12 @@ function scopeLines(total: number, done: number): ScopeLine[] {
 }
 
 /** One assessed row of the fixture studio, assessed the way the page does it. */
-function fixtureRow(
+function assessed(
   project: HealthProject,
   hours: number,
   lines: readonly ScopeLine[],
 ): PortfolioRow {
   return portfolioRow(project, loggedHours(hours), lines);
-}
-
-/** A warning on record, dated. */
-function standing(fields: StandingAlert): StandingAlert {
-  return fields;
 }
 
 /**
@@ -161,7 +156,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     is signed off — so it is over on the money and 95 points ahead of its
     delivery. Over scope, for the worst reason there is.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(FIXTURE_IDS.raised, "Site rebuild", "Harbour Co", 1_000_000),
     120,
     scopeLines(4, 1),
@@ -171,7 +166,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     lines done — 45 points of gap, which is ahead of delivery but not far
     ahead. Over scope, and the record below says `watch`.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(
       FIXTURE_IDS.worsened,
       "Checkout flow",
@@ -187,7 +182,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     gap, so delivery is not a reason. Watched for the contract alone, where
     the record below is watching the delivery.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(
       FIXTURE_IDS.changed,
       "Brand refresh",
@@ -202,7 +197,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     signed off — so there is no gap to read, and the overspend is the only
     reason. Over scope, which is what the record below already says.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(
       FIXTURE_IDS.standing,
       "Data migration",
@@ -216,7 +211,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     60 hours valued at $100 and no contract value, so there is no share for a
     verdict to be about. Unassessed — and there is a warning on record.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(FIXTURE_IDS.unreadable, "Security audit", "Castle & Co", 0),
     60,
     scopeLines(3, 1),
@@ -226,7 +221,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     lines done. Inside the price and ahead of its delivery, and a warning on
     record from when it was not.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(
       FIXTURE_IDS.recovered,
       "Newsletter build",
@@ -240,7 +235,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     40 hours against a $20,000 contract with a quarter of the lines done. Fine
     on both axes and never reported, so the digest has nothing to say about it.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(FIXTURE_IDS.healthy, "Microsite", "Harbour Co", 2_000_000),
     40,
     scopeLines(4, 1),
@@ -250,7 +245,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
     read against the $5,000 it was sold for. A field to fill in rather than a
     risk: counted by the digest, not entered in it.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(
       FIXTURE_IDS.unvalued,
       "Support retainer",
@@ -264,7 +259,7 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
   /*
     Nothing agreed, nothing logged, nothing scoped. Set up this morning.
   */
-  fixtureRow(
+  assessed(
     fixtureProject(FIXTURE_IDS.unstarted, "Discovery", "Lantern Studio", 0),
     0,
     [],
@@ -283,63 +278,63 @@ export const FIXTURE_ROWS: readonly PortfolioRow[] = [
 export const FIXTURE_RECORDS: ReadonlyMap<string, StandingAlert> = new Map([
   [
     FIXTURE_IDS.worsened,
-    standing({
+    {
       band: "watch",
       reason: "contract-nearly-spent",
       firstWarnedOn: "2026-10-12",
       lastWarnedOn: "2026-11-23",
       warnedCount: 4,
-    }),
+    },
   ],
   [
     FIXTURE_IDS.changed,
-    standing({
+    {
       band: "watch",
       reason: "burn-ahead-of-delivery",
       firstWarnedOn: "2026-12-02",
       lastWarnedOn: "2026-12-02",
       warnedCount: 1,
-    }),
+    },
   ],
   [
     FIXTURE_IDS.standing,
-    standing({
+    {
       band: "over",
       reason: "contract-overspent",
       firstWarnedOn: "2026-09-14",
       lastWarnedOn: "2026-11-30",
       warnedCount: 6,
-    }),
+    },
   ],
   [
     FIXTURE_IDS.unreadable,
-    standing({
+    {
       band: "over",
       reason: "contract-overspent",
       firstWarnedOn: "2026-11-09",
       lastWarnedOn: "2026-12-01",
       warnedCount: 3,
-    }),
+    },
   ],
   [
     FIXTURE_IDS.recovered,
-    standing({
+    {
       band: "watch",
       reason: "contract-nearly-spent",
       firstWarnedOn: "2026-10-26",
       lastWarnedOn: "2026-12-04",
       warnedCount: 2,
-    }),
+    },
   ],
   [
     FIXTURE_IDS.closed,
-    standing({
+    {
       band: "over",
       reason: "contract-overspent",
       firstWarnedOn: "2026-08-03",
       lastWarnedOn: "2026-11-16",
       warnedCount: 9,
-    }),
+    },
   ],
 ]);
 
