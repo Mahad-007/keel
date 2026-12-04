@@ -1,7 +1,12 @@
+import { todaysReading } from "@/lib/alerts/reading";
+import type { StandingAlert } from "@/lib/alerts/standing";
 import type { RiskBand } from "@/lib/health/band";
+import type { PortfolioRow } from "@/lib/health/row";
+import { hasValuedBurn } from "@/lib/projects/burn-summary";
 import type { CreepBlindSpot, CreepReason } from "@/lib/scope-creep";
+import { isInWeek, type Week } from "@/lib/time/week";
 
-import type { DigestMovement } from "./movement";
+import { classifyDigestMovement, type DigestMovement } from "./movement";
 
 /**
  * One line of the digest: a project, what has happened to its standing, and
@@ -68,3 +73,97 @@ export type DigestEntry = {
   /** Whether the warning on record was first given inside the digest week. */
   readonly firstReportedInWeek: boolean;
 };
+
+/**
+ * Whether the warning on record was first given inside the week being
+ * digested.
+ *
+ * The difference between "this went wrong last Tuesday" and "this has been
+ * going wrong since September", which is the one thing a weekly message can
+ * say that a live page cannot. A reader who sees four standing warnings needs
+ * to know which of them started on their watch.
+ *
+ * False without a record, because nothing has been reported at all — a project
+ * flagged for a month that nobody has ever pressed the button on has no first
+ * report, in the week or out of it. The movement says that case separately,
+ * and says it better: `raised` is "you have not been told about this before".
+ *
+ * String comparison through `isInWeek`, which `YYYY-MM-DD` makes safe and
+ * which does not throw on a stored value that is not a date — a single odd
+ * `first_warned_on` should cost one entry its "new this week" mark rather than
+ * take down a digest over the whole studio.
+ */
+export function firstReportedInWeek(
+  record: StandingAlert | null,
+  week: Week,
+): boolean {
+  if (record === null) return false;
+  return isInWeek(week, record.firstWarnedOn);
+}
+
+/**
+ * One project's line in the digest, or nothing to report about it.
+ *
+ * The whole of an entry is assembled here, from one row and one record, so
+ * every figure on a line is a reading of the same project at the same moment.
+ * That is the discipline `portfolioRow` keeps and it matters more here: a
+ * digest is read away from the app, with nothing to check it against, so a
+ * line whose money came from one project and whose history came from another
+ * is a line nobody could ever catch.
+ *
+ * Null for a project with nothing to say about it, which is most of a working
+ * studio: healthy and never warned about, or not far enough along to assess
+ * and never warned about. `classifyDigestMovement` owns that judgement and
+ * this does not add to it — in particular it does not drop a project because
+ * its figures went missing, which is the one absence that is news.
+ *
+ * `burnedCents` goes through `hasValuedBurn` rather than being copied, which
+ * is the single most important line in this function. An unvalued burn is
+ * honestly nought cents — minutes times a rate of nothing — and a digest that
+ * mailed "$0.00 burned" beside eighty logged hours would be the most
+ * reassuring thing this app could get wrong. Null says there is no figure, and
+ * the minutes beside it say why anybody should care.
+ *
+ * The recorded band and reason are carried as well as this week's, because the
+ * two movements that need them are the two where this week's verdict does not
+ * speak for the entry. A recovered project reads `healthy` now; what the
+ * reader wants is what it recovered *from*. An unreadable one has no verdict
+ * at all; the record is the only thing that says what the warning was about.
+ */
+export function digestEntry(
+  row: PortfolioRow,
+  record: StandingAlert | null,
+  week: Week,
+): DigestEntry | null {
+  const movement = classifyDigestMovement(todaysReading(row), record);
+  if (movement === null) return null;
+
+  const { assessment, burn, project } = row;
+  const [worstReason] = assessment.reasons;
+  const [firstBlindSpot] = assessment.blindSpots;
+
+  return {
+    projectId: project.id,
+    projectName: project.name,
+    clientName: project.clientName,
+    movement,
+
+    band: row.band,
+    reason: worstReason ?? null,
+    blindSpot: firstBlindSpot ?? null,
+
+    contractValueCents: project.contractValueCents,
+    burnedCents: hasValuedBurn(burn) ? burn.burnedCents : null,
+    loggedMinutes: burn.loggedMinutes,
+    consumedShare: assessment.consumedShare,
+    deliveredShare: assessment.deliveredShare,
+    gap: assessment.gap,
+
+    recordedBand: record?.band ?? null,
+    recordedReason: record?.reason ?? null,
+    firstReportedOn: record?.firstWarnedOn ?? null,
+    lastReportedOn: record?.lastWarnedOn ?? null,
+    reportedCount: record?.warnedCount ?? 0,
+    firstReportedInWeek: firstReportedInWeek(record, week),
+  };
+}
