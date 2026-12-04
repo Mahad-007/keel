@@ -171,3 +171,22 @@ export function classifyDigestMovement(
   if (sameWarning(reading, record)) return "standing";
   return isWorseWarning(reading, record) ? "worsened" : "changed";
 }
+
+/**
+ * Whether this movement is something that developed during the week.
+ *
+ * News *and* still a finding, which is the set the digest's opening line
+ * enumerates: the first warning, the deterioration, the change of reason, the
+ * figures that stopped working. A standing warning is a finding and not news;
+ * a recovery is news and not a finding; these four are both.
+ *
+ * Composed from the two predicates rather than naming the two movements it
+ * leaves out, which is the whole reason it exists. The opening line spelled
+ * out `!== "standing" && !== "recovered"` for itself, and a seventh movement
+ * would have been classified correctly by both predicates and silently
+ * misclassified there — the one place in this directory that restated a rule
+ * the file beside it owns.
+ */
+export function isDigestDevelopment(movement: DigestMovement): boolean {
+  return isDigestNews(movement) && isDigestFinding(movement);
+}

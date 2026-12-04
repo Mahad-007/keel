@@ -7,6 +7,7 @@ import {
   classifyDigestMovement,
   DIGEST_MOVEMENTS,
   digestMovementRank,
+  isDigestDevelopment,
   isDigestFinding,
   isDigestNews,
   type DigestMovement,
@@ -183,5 +184,33 @@ describe("classifyDigestMovement without a finding", () => {
     // has not come good, and reporting it as recovered would take a standing
     // warning off the digest on the week its figures stopped working.
     expect(classifyDigestMovement(UNREADABLE, record())).not.toBe("recovered");
+  });
+});
+
+describe("isDigestDevelopment", () => {
+  it("counts the four movements that are news and still findings", () => {
+    expect(DIGEST_MOVEMENTS.filter(isDigestDevelopment)).toEqual([
+      "raised",
+      "worsened",
+      "changed",
+      "unreadable",
+    ]);
+  });
+
+  it("leaves out a warning that says what the record says", () => {
+    expect(isDigestDevelopment("standing")).toBe(false);
+  });
+
+  it("leaves out a recovery, which is news and not a finding", () => {
+    expect(isDigestDevelopment("recovered")).toBe(false);
+    expect(isDigestNews("recovered")).toBe(true);
+  });
+
+  it("is exactly news and finding together", () => {
+    for (const movement of DIGEST_MOVEMENTS) {
+      expect(isDigestDevelopment(movement)).toBe(
+        isDigestNews(movement) && isDigestFinding(movement),
+      );
+    }
   });
 });

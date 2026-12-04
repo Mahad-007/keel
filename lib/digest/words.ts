@@ -3,7 +3,11 @@ import { countActiveProjects, NO_ACTIVE_PROJECTS } from "@/lib/health/words";
 import { describeWeek } from "@/lib/time/week";
 
 import type { WeeklyDigest } from "./digest";
-import { DIGEST_MOVEMENTS, type DigestMovement } from "./movement";
+import {
+  DIGEST_MOVEMENTS,
+  isDigestDevelopment,
+  type DigestMovement,
+} from "./movement";
 
 /**
  * The words a digest is read in.
@@ -179,7 +183,9 @@ export const NOTHING_NEW = "nothing new";
  *     warning, the deterioration, the change, the figures that stopped
  *     working. Each left out at nought, which is what makes the line worth
  *     reading: a week with one new flag says so in four words.
- *   - **`standing` is never counted**, because it is the remainder — a reader
+ *   - **`standing` and `recovered` are not developments**, which
+ *     `isDigestDevelopment` decides rather than this sentence. `standing` is
+ *     never counted here because it is the remainder — a reader
  *     told "5 at risk, 1 newly flagged" can see that four were already known,
  *     and spelling it out would make them check the arithmetic instead. The
  *     same reason `describePortfolio` leaves `healthy` out.
@@ -199,9 +205,7 @@ export function describeDigest(digest: WeeklyDigest): string {
   const total = countActiveProjects(digest.projectsConsidered);
   const developments = DIGEST_MOVEMENTS.filter(
     (movement) =>
-      movement !== "standing" &&
-      movement !== "recovered" &&
-      digest.movements[movement] > 0,
+      isDigestDevelopment(movement) && digest.movements[movement] > 0,
   );
 
   const parts: string[] = [
