@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { UNREADABLE, type AlertReading } from "@/lib/alerts/reading";
+import type { AlertOutcome } from "@/lib/alerts/outcome";
+import {
+  UNREADABLE,
+  type AlertReading,
+  type TodaysReading,
+} from "@/lib/alerts/reading";
+import { decideAlert } from "@/lib/alerts/rules";
 import type { StandingAlert } from "@/lib/alerts/standing";
 
 import {
@@ -212,5 +218,105 @@ describe("isDigestDevelopment", () => {
         isDigestNews(movement) && isDigestFinding(movement),
       );
     }
+  });
+});
+
+/**
+ * The digest's movements and the alert machinery's outcomes are two
+ * classifications of the same pair, and neither is written in terms of the
+ * other.
+ *
+ * They are kept apart deliberately. `decideAlert` splits `remind` from
+ * `suppress`, which needs the day and a staleness setting the digest has no
+ * use for; the digest splits `worsened` from `changed`, which `AlertOutcome`
+ * does not distinguish. Mapping either onto the other would mean handing
+ * `decideAlert` a date to discard and a "reminders off" setting as a
+ * classification lever, which is a rule used as a switch.
+ *
+ * What the separation costs is that nothing stops the two ladders drifting —
+ * and the digest claims outright that what it calls worse is what the health
+ * page's alert column calls worse. So the agreement is pinned here instead of
+ * in the code: every combination of reading and record is classified both
+ * ways and checked against the one mapping between them.
+ */
+const MOVEMENT_FOR_OUTCOME: Record<AlertOutcome, readonly (DigestMovement | null)[]> =
+  {
+    none: [null],
+    hold: ["unreadable"],
+    withdraw: ["recovered"],
+    raise: ["raised"],
+    remind: ["standing"],
+    suppress: ["standing"],
+    restate: ["worsened", "changed"],
+  };
+
+describe("classifyDigestMovement agrees with decideAlert", () => {
+  const readings: TodaysReading[] = [
+    UNREADABLE,
+    null,
+    { band: "over", reason: "contract-overspent" },
+    { band: "watch", reason: "contract-nearly-spent" },
+    { band: "watch", reason: "burn-ahead-of-delivery" },
+    { band: "over", reason: null },
+  ];
+  const records: (StandingAlert | null)[] = [
+    null,
+    record({ band: "over", reason: "contract-overspent" }),
+    record({ band: "watch", reason: "contract-nearly-spent" }),
+    record({ band: "watch", reason: "burn-ahead-of-delivery" }),
+    record({ band: "over", reason: null }),
+    // Dated inside the fortnight, so a matching warning is suppressed rather
+    // than repeated. Both map to `standing`, which is the whole reason the
+    // digest needs neither the day nor the staleness setting.
+    record({
+      band: "over",
+      reason: "contract-overspent",
+      lastWarnedOn: "2026-12-05",
+    }),
+  ];
+
+  it("maps every combination onto the outcome the sweep reaches", () => {
+    for (const reading of readings) {
+      for (const standing of records) {
+        const { outcome } = decideAlert(reading, standing, "2026-12-07");
+        expect(MOVEMENT_FOR_OUTCOME[outcome]).toContain(
+          classifyDigestMovement(reading, standing),
+        );
+      }
+    }
+  });
+
+  it("covers both halves of the one outcome that splits in two", () => {
+    const worse = classifyDigestMovement(
+      { band: "over", reason: "contract-overspent" },
+      record({ band: "watch", reason: "contract-nearly-spent" }),
+    );
+    const sideways = classifyDigestMovement(
+      { band: "watch", reason: "burn-ahead-of-delivery" },
+      record({ band: "watch", reason: "contract-nearly-spent" }),
+    );
+
+    expect(worse).toBe("worsened");
+    expect(sideways).toBe("changed");
+    expect(MOVEMENT_FOR_OUTCOME.restate).toEqual(["worsened", "changed"]);
+  });
+
+  it("reaches all seven outcomes, so none of the mapping is untested", () => {
+    const reached = new Set<AlertOutcome>();
+    for (const reading of readings) {
+      for (const standing of records) {
+        reached.add(decideAlert(reading, standing, "2026-12-07").outcome);
+      }
+    }
+
+    expect([...reached].sort()).toEqual([
+      "hold",
+      "none",
+      "raise",
+      "remind",
+      "restate",
+      "suppress",
+      "withdraw",
+    ]);
   });
 });
