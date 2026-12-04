@@ -70,7 +70,7 @@ export type WeeklyDigest = {
   readonly findings: number;
   /** How many of them say something the studio has not been told. */
   readonly news: number;
-  /** How many of them were first reported inside the week being covered. */
+  /** How many still at risk were first reported inside the week covered. */
   readonly firstReportedInWeek: number;
 };
 

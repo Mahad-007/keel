@@ -97,4 +97,15 @@ describe("countFirstReportedInWeek", () => {
   it("does not count a first warning, which has never been reported", () => {
     expect(countFirstReportedInWeek([entry("raised")])).toBe(0);
   });
+
+  it("does not count a project that was flagged and fixed in the same week", () => {
+    // Otherwise a digest could say "nothing at risk, 1 first reported this
+    // week" and leave the reader unable to reconcile the two figures.
+    const entries = [entry("recovered", true), entry("standing", true)];
+
+    expect(countFirstReportedInWeek(entries)).toBe(1);
+    expect(countFirstReportedInWeek(entries)).toBeLessThanOrEqual(
+      countDigestFindings(entries),
+    );
+  });
 });

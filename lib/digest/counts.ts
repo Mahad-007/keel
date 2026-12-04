@@ -63,15 +63,28 @@ export function countDigestNews(entries: readonly DigestEntry[]): number {
 }
 
 /**
- * How many of the entries were first reported inside the week being digested.
+ * How many of the projects still at risk were first reported inside the week
+ * being digested.
  *
  * Not the same as the count of first warnings, and the difference is what a
  * weekly message is for. `raised` means nobody has ever been told; this means
  * somebody was told, during the week in question, for the first time. A studio
  * running the sweep every day has the second figure and rarely the first.
+ *
+ * The findings only, which is the correction worth stating: a project flagged
+ * on Tuesday and fixed on Friday has a record first written inside the week and
+ * is not a problem any more. Counting it would put "nothing at risk" and "1
+ * first reported this week" in one summary, and a reader cannot reconcile
+ * those two — the project is either on the list or it is not.
+ *
+ * `isDigestFinding` is the same predicate `countDigestFindings` asks, so the
+ * two figures are about the same set of entries and this one can only ever be
+ * the smaller.
  */
 export function countFirstReportedInWeek(
   entries: readonly DigestEntry[],
 ): number {
-  return entries.filter((entry) => entry.firstReportedInWeek).length;
+  return entries.filter(
+    (entry) => entry.firstReportedInWeek && isDigestFinding(entry.movement),
+  ).length;
 }
