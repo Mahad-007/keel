@@ -12,7 +12,9 @@ import {
   type DigestFigure,
 } from "./reading";
 import {
+  DIGEST_TEXT_INDENT,
   entryHeading,
+  entryText,
   figuresLine,
   figuresLines,
   FIGURES_PER_LINE,
@@ -134,5 +136,71 @@ describe("historyLine", () => {
     expect(historyLine(lineFor("Brand refresh"))).toBe(
       "Reported once, on Dec 2, 2026. First reported during the week above.",
     );
+  });
+});
+
+describe("entryText", () => {
+  const BLOCK = entryText(lineFor("Site rebuild"), 1);
+  const LINES = BLOCK.split("\n");
+
+  it("leads with the heading, unindented", () => {
+    expect(LINES[0]).toBe("1. Newly flagged — Site rebuild · Harbour Co");
+  });
+
+  it("indents everything under it, so the block reads as one entry", () => {
+    for (const line of LINES.slice(1)) {
+      expect(line.startsWith(DIGEST_TEXT_INDENT)).toBe(true);
+    }
+  });
+
+  it("reads verdict, movement, history, figures, link, in that order", () => {
+    expect(LINES.map((line) => line.trim())).toEqual([
+      "1. Newly flagged — Site rebuild · Harbour Co",
+      "Over scope. Burn has passed the contract value.",
+      "Flagged for the first time, so nobody has been told about it yet.",
+      "Not reported before.",
+      "Contracted $10,000.00 · Burned $12,000.00 · Logged 120h",
+      "Consumed 120% · Delivered 25% · Gap 95 points",
+      "/projects/prj_raised",
+    ]);
+  });
+
+  it("leaves no blank indented lines where a clause is absent", () => {
+    expect(BLOCK).not.toContain("\n\n");
+    expect(BLOCK.trimEnd()).toBe(BLOCK);
+  });
+
+  it("carries the record and the caveat where there are any", () => {
+    const unreadable = entryText(lineFor("Security audit"), 5);
+
+    expect(unreadable).toContain("No contract value is set");
+    expect(unreadable).not.toContain("The warning on record was");
+  });
+
+  it("says what a recovered project came back from", () => {
+    const recovered = entryText(lineFor("Newsletter build"), 6);
+
+    expect(recovered).toContain("On track.");
+    expect(recovered).toContain("The warning on record was worth watching");
+  });
+
+  it("ends every entry with its own link", () => {
+    for (const [index, line] of READING.entries.entries()) {
+      const block = entryText(line, index + 1);
+      expect(block.endsWith(line.url)).toBe(true);
+    }
+  });
+
+  it("puts the caveat below everything the verdict did say", () => {
+    // It is a statement about the verdict rather than about the project, and
+    // above the history it reads as the reason the project is flagged.
+    const lines = entryText(lineFor("Security audit"), 5).split("\n");
+    const caveat = lines.findIndex((line) =>
+      line.includes("No contract value is set"),
+    );
+    const history = lines.findIndex((line) => line.includes("Reported 3 times"));
+
+    expect(history).toBeGreaterThan(0);
+    expect(caveat).toBeGreaterThan(history);
   });
 });
