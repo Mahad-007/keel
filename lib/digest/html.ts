@@ -1,6 +1,7 @@
 import { escapeHtml } from "@/lib/html";
 
-import type { DigestFigure } from "./reading";
+import { isDigestDevelopment } from "./movement";
+import type { DigestEntryReading, DigestFigure } from "./reading";
 
 /**
  * The digest as HTML.
@@ -88,7 +89,17 @@ export function figureHtml(figure: DigestFigure): string {
   return `${escapeHtml(figure.label)} ${escapeHtml(figure.value)}`;
 }
 
-/** What separates two figures: the middot the text version uses. */
+/**
+ * What separates two figures: the middot the text version uses, as an entity.
+ *
+ * An entity rather than the character, and the rule it follows is worth
+ * stating once for the file: punctuation *this module writes* goes out as an
+ * entity, and values that pass through it go out as themselves, escaped. The
+ * document declares UTF-8 and the response header repeats it, so both are
+ * read correctly — but a mail client that ignores both renders the entity and
+ * mangles the character, and the punctuation is the half of that this module
+ * can do anything about.
+ */
 export const FIGURE_SEPARATOR_HTML = " &middot; ";
 
 /**
@@ -103,5 +114,58 @@ export function figuresHtml(figures: readonly DigestFigure[]): string {
   return paragraphHtml(
     DIGEST_HTML_STYLES.figures,
     figures.map(figureHtml).join(FIGURE_SEPARATOR_HTML),
+  );
+}
+
+/** What separates the movement from the project it is about. */
+export const HEADING_SEPARATOR_HTML = " &mdash; ";
+
+/**
+ * A link: the address in the attribute, the words between the tags.
+ *
+ * Both escaped, and the address is the one that matters — `escapeHtml` takes
+ * the quote characters out, so a value interpolated into `href` cannot end
+ * the attribute and start an `onclick` beside it. The addresses this app
+ * builds are paths and ids, and the ids are escaped again by `projectPath`;
+ * this is the layer that holds whatever the base URL turns out to be.
+ */
+export function linkHtml(href: string, text: string): string {
+  const address = escapeHtml(href);
+  const style = DIGEST_HTML_STYLES.link;
+  return `<a href="${address}" style="${style}">${escapeHtml(text)}</a>`;
+}
+
+/**
+ * The heading of one entry: what has happened to it, which project, whose.
+ *
+ * The movement in bold where it is a development — a first warning, a
+ * deterioration, a change of reason, figures that stopped working — and in the
+ * ordinary weight where it is not. That is the one thing this renderer decides
+ * for itself, and it decides it with `isDigestDevelopment` rather than by
+ * naming movements, so a seventh one is weighted by the same rule the summary
+ * line counts by.
+ *
+ * Weight rather than colour, because a reader in dark mode, in a client that
+ * strips styles, or with no sight of the screen at all gets the same message.
+ * The bold is an accent on a page that has no other; it is not what carries
+ * the meaning, which is the word itself.
+ *
+ * The project name is the link. A reader who has decided to act clicks the
+ * thing they decided about, and a bare URL at the end of the line is what the
+ * plain-text version has to do rather than what this one should.
+ */
+export function entryHeadingHtml(line: DigestEntryReading): string {
+  const movement = escapeHtml(line.heading);
+  return paragraphHtml(
+    DIGEST_HTML_STYLES.heading,
+    [
+      isDigestDevelopment(line.movement)
+        ? `<strong>${movement}</strong>`
+        : movement,
+      HEADING_SEPARATOR_HTML,
+      linkHtml(line.url, line.project),
+      FIGURE_SEPARATOR_HTML,
+      escapeHtml(line.client),
+    ].join(""),
   );
 }
