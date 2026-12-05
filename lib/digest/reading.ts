@@ -1,4 +1,5 @@
-import { NO_FIGURE } from "@/lib/health/words";
+import { gapCell, NO_FIGURE, shareCell } from "@/lib/health/words";
+import { formatMinutes } from "@/lib/minutes";
 import { formatCents } from "@/lib/money";
 import {
   hasContractValue,
@@ -6,6 +7,7 @@ import {
 } from "@/lib/projects/detail";
 
 import type { DigestEntry } from "./entry";
+import { DIGEST_FIGURE_LABELS } from "./words";
 
 /**
  * One digest line, read: every string a renderer prints, decided once.
@@ -65,4 +67,53 @@ export function digestContracted(entry: DigestEntry): string {
   return hasContractValue(contractValueCents)
     ? formatCents(contractValueCents)
     : NO_CONTRACT_VALUE_LABEL;
+}
+
+/** One figure on a digest line: what it is called and what it says. */
+export type DigestFigure = {
+  /** What the figure is called, in the words the pages use. */
+  readonly label: string;
+  /** The figure itself, or what stands in for it when there is none. */
+  readonly value: string;
+};
+
+/**
+ * The six figures of one digest line, in the order a reader asks for them.
+ *
+ * A list rather than six named fields, because what the two renderers do with
+ * them is lay them out: the HTML puts them in a row of cells and the text puts
+ * them on one line separated by middots, and both want to iterate. Named
+ * fields would have each renderer spelling out the same six labels in the same
+ * order, which is two places for a seventh figure to be forgotten.
+ *
+ * No figure is left out when it cannot be read, which is the opposite of the
+ * decision the opening summary makes about its counts. A summary is a sentence
+ * and an absent clause there reads as nothing to report; a line of figures is
+ * a shape, and a line with five figures on it where every other line has six
+ * makes a reader count rather than read. The dash is the honest value, and the
+ * clause under the line says why it is a dash.
+ *
+ * `shareCell` and `gapCell` are the portfolio's own formatters, borrowed
+ * rather than restated, so a reader who scans the digest and opens the health
+ * page does not find 80% become 79%. `formatMinutes` for the hours, which is
+ * the one figure here that is not money or a share.
+ */
+export function digestFigures(entry: DigestEntry): readonly DigestFigure[] {
+  return [
+    { label: DIGEST_FIGURE_LABELS.contracted, value: digestContracted(entry) },
+    { label: DIGEST_FIGURE_LABELS.burned, value: digestBurned(entry) },
+    {
+      label: DIGEST_FIGURE_LABELS.logged,
+      value: formatMinutes(entry.loggedMinutes),
+    },
+    {
+      label: DIGEST_FIGURE_LABELS.consumed,
+      value: shareCell(entry.consumedShare),
+    },
+    {
+      label: DIGEST_FIGURE_LABELS.delivered,
+      value: shareCell(entry.deliveredShare),
+    },
+    { label: DIGEST_FIGURE_LABELS.gap, value: gapCell(entry.gap) },
+  ];
 }
