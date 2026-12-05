@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { NO_FIGURE } from "@/lib/health/words";
+import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 
 import { fixtureEntry } from "./fixtures";
-import { digestBurned } from "./reading";
+import { digestBurned, digestContracted } from "./reading";
 
 describe("digestBurned", () => {
   it("prints the money the hours came to", () => {
@@ -22,5 +23,27 @@ describe("digestBurned", () => {
   it("prints a valued nought as nought, which is a measurement", () => {
     const entry = fixtureEntry({ burnedCents: 0, loggedMinutes: 0 });
     expect(digestBurned(entry)).toBe("$0.00");
+  });
+});
+
+describe("digestContracted", () => {
+  it("prints the price the engagement was agreed for", () => {
+    expect(
+      digestContracted(fixtureEntry({ contractValueCents: 800_000 })),
+    ).toBe("$8,000.00");
+  });
+
+  it("says the price is not set rather than printing a dash", () => {
+    // A dash means a figure could not be read. This is a field somebody has
+    // not filled in, which is the whole explanation of an unreadable line.
+    expect(digestContracted(fixtureEntry({ contractValueCents: 0 }))).toBe(
+      NO_CONTRACT_VALUE_LABEL,
+    );
+  });
+
+  it("prints a negative price, which is a row somebody should see", () => {
+    expect(
+      digestContracted(fixtureEntry({ contractValueCents: -100 })),
+    ).toBe("-$1.00");
   });
 });
