@@ -3,6 +3,7 @@ import {
   gapCell,
   NO_FIGURE,
   REASON_CLAUSE,
+  riskBandLabel,
   shareCell,
 } from "@/lib/health/words";
 import { formatMinutes } from "@/lib/minutes";
@@ -12,9 +13,17 @@ import {
   NO_CONTRACT_VALUE_LABEL,
 } from "@/lib/projects/detail";
 
-import type { DigestEntry } from "./entry";
+import { digestEntryBand, type DigestEntry } from "./entry";
+import { digestProjectUrl } from "./links";
 import type { DigestMovement } from "./movement";
-import { describeRecordedWarning, DIGEST_FIGURE_LABELS } from "./words";
+import {
+  describeDigestHistory,
+  describeRecordedWarning,
+  DIGEST_FIGURE_LABELS,
+  digestMovementClause,
+  digestMovementLabel,
+  FIRST_REPORTED_IN_WEEK,
+} from "./words";
 
 /**
  * One digest line, read: every string a renderer prints, decided once.
@@ -266,3 +275,50 @@ export type DigestEntryReading = {
   /** The six figures, each already written out. */
   readonly figures: readonly DigestFigure[];
 };
+
+/**
+ * One line, read.
+ *
+ * The call both renderers make, so every string on a line came from one
+ * reading of one entry. The pieces stay exported because each is worth testing
+ * on its own, but nothing rendering a line should be asking for them one at a
+ * time — the verdict, the clauses under it and the six figures beside it are
+ * all claims about the same project at the same moment, and a renderer that
+ * assembled its own selection of them could print a verdict from one entry and
+ * a reason from another.
+ *
+ * `digestEntryBand` for the verdict rather than `entry.band`, which is the one
+ * substitution in this function worth stopping at. An unreadable line's live
+ * band is `unassessed` — the figures went missing this week — and labelling it
+ * that would file an engagement last reported as over scope under "Not
+ * assessed", on the strength of a field somebody deleted. The band on the
+ * record is the last thing anybody knew about it, and it is what the warning
+ * standing against it says.
+ *
+ * The base URL defaults to empty, which produces relative links. That is the
+ * preview's case and the safe default: a message that needs absolute links is
+ * one somebody is about to send, and whoever sends it knows the origin.
+ */
+export function digestEntryReading(
+  entry: DigestEntry,
+  baseUrl = "",
+): DigestEntryReading {
+  return {
+    movement: entry.movement,
+    heading: digestMovementLabel(entry.movement),
+    project: entry.projectName,
+    client: entry.clientName,
+    url: digestProjectUrl(baseUrl, entry.projectId),
+
+    verdict: riskBandLabel(digestEntryBand(entry)),
+    reason: digestReasonClause(entry),
+    clause: digestMovementClause(entry.movement),
+    record: digestRecordClause(entry),
+    caveat: digestCaveat(entry),
+
+    history: describeDigestHistory(entry),
+    newThisWeek: entry.firstReportedInWeek ? FIRST_REPORTED_IN_WEEK : null,
+
+    figures: digestFigures(entry),
+  };
+}
