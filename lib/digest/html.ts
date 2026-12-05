@@ -246,3 +246,43 @@ export function entriesHtml(reading: DigestReading): string {
     reading.entries.map(entryHtml).join(""),
   );
 }
+
+/**
+ * The whole message, inside the frame it is read in.
+ *
+ * Two nested elements: one that sets the type and the background over
+ * everything, and one that holds the column to a readable width. A mail
+ * client's window is whatever width somebody dragged it to, and a 1,400-pixel
+ * line of text is a line nobody's eye can track back from.
+ *
+ * The order is the plain-text version's: what this is, which week, what it
+ * adds up to, the list, what the list left out, and the two sentences under
+ * it. Same message, same sequence, one laid out in markup and the other in
+ * indentation.
+ *
+ * The caveat about the figures goes above the link rather than below it,
+ * because it is about what has just been read. Under the link it reads as
+ * small print attached to the health page, which is the one page it is not
+ * about.
+ */
+export function digestBodyHtml(reading: DigestReading): string {
+  const body = [
+    element("h1", DIGEST_HTML_STYLES.title, escapeHtml(reading.title)),
+    paragraphHtml(DIGEST_HTML_STYLES.week, escapeHtml(reading.week)),
+    paragraphHtml(DIGEST_HTML_STYLES.summary, escapeHtml(reading.summary)),
+    clauseHtml(DIGEST_HTML_STYLES.note, reading.nothingToList),
+    entriesHtml(reading),
+    clauseHtml(DIGEST_HTML_STYLES.note, reading.omitted),
+    paragraphHtml(DIGEST_HTML_STYLES.footer, escapeHtml(reading.basis)),
+    paragraphHtml(
+      DIGEST_HTML_STYLES.clause,
+      linkHtml(reading.healthUrl, reading.footer),
+    ),
+  ].join("");
+
+  return element(
+    "div",
+    DIGEST_HTML_STYLES.body,
+    element("div", DIGEST_HTML_STYLES.frame, body),
+  );
+}
