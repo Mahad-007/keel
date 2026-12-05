@@ -8,6 +8,7 @@ import {
   FIXTURE_RECORDS,
   FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureEntry,
 } from "./fixtures";
 import { DIGEST_MOVEMENTS } from "./movement";
 import {
@@ -15,7 +16,9 @@ import {
   DIGEST_MOVEMENT_LABELS,
   DIGEST_MOVEMENT_PHRASES,
   describeDigest,
+  describeDigestHistory,
   describeOmitted,
+  NOT_REPORTED_BEFORE,
   NOTHING_AT_RISK,
   NOTHING_NEW,
   digestBasis,
@@ -251,5 +254,57 @@ describe("describeDigest wording", () => {
       if (movement === "standing") continue;
       expect(line).toContain(`1 ${DIGEST_MOVEMENT_PHRASES[movement]}`);
     }
+  });
+});
+
+describe("describeDigestHistory", () => {
+  it("says nothing is on record where nothing is", () => {
+    expect(describeDigestHistory(fixtureEntry({ reportedCount: 0 }))).toBe(
+      NOT_REPORTED_BEFORE,
+    );
+  });
+
+  it("gives the day of a single warning rather than a span of one", () => {
+    const entry = fixtureEntry({
+      reportedCount: 1,
+      firstReportedOn: "2026-12-02",
+      lastReportedOn: "2026-12-02",
+    });
+
+    expect(describeDigestHistory(entry)).toBe("Reported once, on Dec 2, 2026.");
+  });
+
+  it("counts the warnings and spans the days they were given over", () => {
+    const entry = fixtureEntry({
+      reportedCount: 6,
+      firstReportedOn: "2026-09-14",
+      lastReportedOn: "2026-11-30",
+    });
+
+    expect(describeDigestHistory(entry)).toBe(
+      "Reported 6 times, Sep 14 – Nov 30, 2026.",
+    );
+  });
+
+  it("says a repeatedly warned project's one day once", () => {
+    const entry = fixtureEntry({
+      reportedCount: 3,
+      firstReportedOn: "2026-10-12",
+      lastReportedOn: "2026-10-12",
+    });
+
+    expect(describeDigestHistory(entry)).toBe(
+      "Reported 3 times, Oct 12, 2026.",
+    );
+  });
+
+  it("falls back rather than printing a span with nothing in it", () => {
+    const entry = fixtureEntry({
+      reportedCount: 3,
+      firstReportedOn: null,
+      lastReportedOn: null,
+    });
+
+    expect(describeDigestHistory(entry)).toBe(NOT_REPORTED_BEFORE);
   });
 });
