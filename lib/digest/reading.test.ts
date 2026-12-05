@@ -21,8 +21,13 @@ import {
   DIGEST_FIGURE_LABELS,
   DIGEST_MOVEMENT_CLAUSE,
   DIGEST_MOVEMENT_LABELS,
+  DIGEST_FOOTER,
+  DIGEST_TITLE,
+  digestBasis,
+  digestSubject,
   FIRST_REPORTED_IN_WEEK,
   NOT_REPORTED_BEFORE,
+  NOTHING_TO_LIST,
 } from "./words";
 import {
   digestBurned,
@@ -30,6 +35,7 @@ import {
   digestContracted,
   digestFigures,
   digestEntryReading,
+  digestReading,
   digestReasonClause,
   digestRecordClause,
 } from "./reading";
@@ -350,5 +356,64 @@ describe("digestEntryReading", () => {
     for (const entry of DIGEST.entries) {
       expect(digestEntryReading(entry).figures).toHaveLength(6);
     }
+  });
+});
+
+describe("digestReading", () => {
+  const READING = digestReading(DIGEST);
+
+  it("carries the subject, the title and the week", () => {
+    expect(READING.subject).toBe(digestSubject(DIGEST));
+    expect(READING.title).toBe(DIGEST_TITLE);
+    expect(READING.week).toBe("Nov 30 – Dec 6, 2026");
+  });
+
+  it("reads one line per entry, in the digest's own order", () => {
+    expect(READING.entries.map((line) => line.project)).toEqual(
+      DIGEST.entries.map((entry) => entry.projectName),
+    );
+  });
+
+  it("says nothing was left out when nothing was", () => {
+    expect(READING.omitted).toBeNull();
+    expect(READING.nothingToList).toBeNull();
+  });
+
+  it("carries the basis and the footer every week", () => {
+    expect(READING.basis).toBe(digestBasis(DIGEST));
+    expect(READING.footer).toBe(DIGEST_FOOTER);
+    expect(READING.healthUrl).toBe("/health");
+  });
+
+  it("makes every link absolute when it is given a base", () => {
+    const absolute = digestReading(DIGEST, "https://keel.example");
+
+    expect(absolute.healthUrl).toBe("https://keel.example/health");
+    for (const line of absolute.entries) {
+      expect(line.url.startsWith("https://keel.example/projects/")).toBe(true);
+    }
+  });
+
+  it("stands a sentence where a quiet week has no list", () => {
+    // Otherwise a summary reading "nothing at risk" is followed by nothing at
+    // all, which a reader cannot tell from a list that failed to render.
+    const silent = digestReading(
+      buildWeeklyDigest([], new Map(), FIXTURE_TODAY),
+    );
+
+    expect(silent.entries).toEqual([]);
+    expect(silent.nothingToList).toBe(NOTHING_TO_LIST);
+  });
+
+  it("does not claim a quiet week when the cap emptied the list", () => {
+    // Five projects are at risk. "No project is flagged" over them would be
+    // the one outright lie this message could tell.
+    const capped = digestReading(
+      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 0),
+    );
+
+    expect(capped.entries).toEqual([]);
+    expect(capped.nothingToList).toBeNull();
+    expect(capped.omitted).toContain("6 more projects");
   });
 });
