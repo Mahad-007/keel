@@ -1,4 +1,5 @@
 import {
+  BLIND_SPOT_CLAUSE,
   gapCell,
   NO_FIGURE,
   REASON_CLAUSE,
@@ -185,4 +186,29 @@ export function digestRecordClause(entry: DigestEntry): string | null {
   if (recordedBand === null || recordedReason === null) return null;
 
   return describeRecordedWarning(recordedBand, recordedReason);
+}
+
+/**
+ * What the verdict on this line could not see, or nothing.
+ *
+ * One clause, because the entry carries one blind spot: `digestEntry` keeps
+ * the first and drops the rest, the classifier having put the money gap before
+ * the scope one. A message has no room for the second, and the project page
+ * has both.
+ *
+ * `BLIND_SPOT_CLAUSE` rather than `BLIND_SPOT_SENTENCE`, which is the choice
+ * worth naming. The banner's version is two sentences — the consequence, then
+ * the form that fixes it — and that is right on a page where the form is a tab
+ * away. A digest line has the project's link on it, which is the whole of what
+ * the second sentence was doing, and twelve two-sentence caveats is a message
+ * nobody reads to the bottom of.
+ *
+ * It is the one clause an unreadable line most needs, and the reason it is not
+ * redundant with the figures above it: a reader seeing three dashes and "Not
+ * set" knows something is missing and not which thing, and the warning
+ * standing against the project cannot be checked until somebody fills it in.
+ */
+export function digestCaveat(entry: DigestEntry): string | null {
+  const { blindSpot } = entry;
+  return blindSpot === null ? null : BLIND_SPOT_CLAUSE[blindSpot];
 }
