@@ -1,4 +1,4 @@
-import { joinBlocks, joinLines } from "@/lib/text";
+import { joinBlocks, joinLines, wrapText } from "@/lib/text";
 
 import type {
   DigestEntryReading,
@@ -25,6 +25,42 @@ import type {
 
 /** Two spaces, which is the indent the clauses under a line sit at. */
 export const DIGEST_TEXT_INDENT = "  ";
+
+/**
+ * Where a continued clause picks up: two spaces further in.
+ *
+ * A hanging indent, so a clause that ran past the width is visibly the same
+ * clause rather than the next one. Without it a wrapped sentence and a new
+ * sentence start in the same column, and a block of six clauses reads as a
+ * block of nine.
+ */
+const DIGEST_TEXT_CONTINUATION = `${DIGEST_TEXT_INDENT}  `;
+
+/**
+ * How wide the message is written: seventy-eight characters.
+ *
+ * The convention for plain-text mail, and it is a convention rather than a
+ * rule because of what quoting does. A reply indents every line by two
+ * characters, so eighty wraps on the first reply and seventy-eight survives
+ * one — and the figure lines are built to fit inside it for the same reason.
+ *
+ * It is not a limit the links obey. A project URL is one word and `wrapText`
+ * will not break one, which is deliberate: a line that overruns is a line
+ * somebody's client wraps for them, and a URL split across two is a link that
+ * does not work.
+ */
+export const DIGEST_TEXT_WIDTH = 78;
+
+/**
+ * A paragraph, wrapped to the width of the message.
+ *
+ * The summary and the basis are the two sentences in this message long enough
+ * to need it — both are a hundred-odd characters, and both sit flush against
+ * the left margin where there is no indent to subtract.
+ */
+export function paragraph(text: string): string {
+  return joinLines(wrapText(text, DIGEST_TEXT_WIDTH));
+}
 
 /** What separates two figures on a line: a middot with air around it. */
 export const FIGURE_SEPARATOR = " · ";
@@ -148,8 +184,13 @@ export function historyLine(line: DigestEntryReading): string {
  */
 function indented(lines: readonly (string | null)[]): string {
   return joinLines(
-    lines.map((line) =>
-      line === null ? null : `${DIGEST_TEXT_INDENT}${line}`,
+    lines.flatMap((line) =>
+      line === null
+        ? [null]
+        : wrapText(line, DIGEST_TEXT_WIDTH - DIGEST_TEXT_INDENT.length).map(
+            (part, index) =>
+              `${index === 0 ? DIGEST_TEXT_INDENT : DIGEST_TEXT_CONTINUATION}${part}`,
+          ),
     ),
   );
 }
@@ -202,7 +243,7 @@ export function entryText(line: DigestEntryReading, position: number): string {
 export function headerText(reading: DigestReading): string {
   return joinBlocks([
     joinLines([reading.title, reading.week]),
-    reading.summary,
+    paragraph(reading.summary),
   ]);
 }
 
@@ -221,8 +262,8 @@ export function headerText(reading: DigestReading): string {
  */
 export function footerText(reading: DigestReading): string {
   return joinBlocks([
-    reading.basis,
-    joinLines([reading.footer, reading.healthUrl]),
+    paragraph(reading.basis),
+    joinLines([paragraph(reading.footer), reading.healthUrl]),
   ]);
 }
 
@@ -267,9 +308,9 @@ export function entriesText(reading: DigestReading): string {
 export function digestText(reading: DigestReading): string {
   return `${joinBlocks([
     headerText(reading),
-    reading.nothingToList,
+    reading.nothingToList === null ? null : paragraph(reading.nothingToList),
     entriesText(reading),
-    reading.omitted,
+    reading.omitted === null ? null : paragraph(reading.omitted),
     footerText(reading),
   ])}\n`;
 }

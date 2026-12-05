@@ -13,6 +13,7 @@ import {
 } from "./reading";
 import {
   DIGEST_TEXT_INDENT,
+  DIGEST_TEXT_WIDTH,
   digestText,
   entriesText,
   entryHeading,
@@ -23,6 +24,7 @@ import {
   footerText,
   headerText,
   historyLine,
+  paragraph,
   verdictLine,
 } from "./text";
 
@@ -217,13 +219,19 @@ describe("headerText", () => {
       "Keel weekly digest",
       "Nov 30 – Dec 6, 2026",
       "",
-      READING.summary,
+      ...paragraph(READING.summary).split("\n"),
     ]);
   });
 
   it("underlines nothing, because the window's width is unknown", () => {
     expect(HEADER).not.toContain("==");
     expect(HEADER).not.toContain("--");
+  });
+
+  it("wraps the summary, which is longer than a mail line", () => {
+    for (const line of HEADER.split("\n")) {
+      expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
   });
 });
 
@@ -233,7 +241,7 @@ describe("footerText", () => {
   it("caveats the figures before it offers anywhere to go", () => {
     const lines = FOOTER.split("\n");
 
-    expect(lines[0]).toBe(READING.basis);
+    expect(FOOTER.startsWith(paragraph(READING.basis))).toBe(true);
     expect(lines).toContain(READING.footer);
   });
 
@@ -309,11 +317,13 @@ describe("digestText", () => {
       buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 2),
     );
     const text = digestText(capped);
-    const omitted = capped.omitted ?? "";
+    const omitted = paragraph(capped.omitted ?? "");
 
     expect(omitted).toContain("4 more projects");
     expect(text.indexOf(omitted)).toBeGreaterThan(text.indexOf("2. "));
-    expect(text.indexOf(omitted)).toBeLessThan(text.indexOf(capped.basis));
+    expect(text.indexOf(omitted)).toBeLessThan(
+      text.indexOf(paragraph(capped.basis)),
+    );
   });
 
   it("leaves no run of three newlines, whatever is absent", () => {
