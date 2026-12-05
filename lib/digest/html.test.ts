@@ -10,6 +10,9 @@ import {
   clauseHtml,
   DIGEST_HTML_STYLES,
   entryHeadingHtml,
+  digestBodyHtml,
+  digestHtml,
+  entriesHtml,
   entryHtml,
   figureHtml,
   figuresHtml,
@@ -187,5 +190,94 @@ describe("entryHtml", () => {
     expect(entryHtml(line).indexOf("On track.")).toBeLessThan(
       entryHtml(line).indexOf("No longer flagged"),
     );
+  });
+});
+
+describe("entriesHtml", () => {
+  it("numbers the entries as structure rather than as text", () => {
+    const markup = entriesHtml(READING);
+
+    expect(markup.startsWith("<ol ")).toBe(true);
+    expect(markup.match(/<li /g)).toHaveLength(READING.entries.length);
+    expect(markup).not.toContain("1. ");
+  });
+
+  it("renders nothing at all for an empty list", () => {
+    const silent = digestReading(
+      buildWeeklyDigest([], new Map(), FIXTURE_TODAY),
+    );
+
+    expect(entriesHtml(silent)).toBe("");
+  });
+});
+
+describe("digestBodyHtml", () => {
+  const BODY = digestBodyHtml(READING);
+
+  it("reads title, week, summary, list, basis, link, in that order", () => {
+    const order = [
+      "Keel weekly digest",
+      "Nov 30 – Dec 6, 2026",
+      READING.summary,
+      "<ol ",
+      READING.basis,
+      READING.footer,
+    ].map((part) => BODY.indexOf(part));
+
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("holds the column to a readable width", () => {
+    expect(BODY).toContain("max-width:40rem");
+  });
+
+  it("links the footer sentence at the health page", () => {
+    expect(BODY).toContain(`href="${READING.healthUrl}"`);
+  });
+
+  it("says nothing is to be shown rather than showing nothing", () => {
+    const silent = digestBodyHtml(
+      digestReading(buildWeeklyDigest([], new Map(), FIXTURE_TODAY)),
+    );
+
+    expect(silent).toContain("No project is flagged and none came off");
+    expect(silent).not.toContain("<ol ");
+  });
+
+  it("says what the cap left out, under the list", () => {
+    const capped = digestReading(
+      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 2),
+    );
+    const body = digestBodyHtml(capped);
+    const omitted = capped.omitted ?? "";
+
+    expect(body).toContain(omitted);
+    expect(body.indexOf(omitted)).toBeGreaterThan(body.indexOf("</ol>"));
+  });
+});
+
+describe("digestHtml", () => {
+  const MARKUP = digestHtml(READING);
+
+  it("is a whole document, with a doctype and a charset", () => {
+    expect(MARKUP.startsWith("<!doctype html>")).toBe(true);
+    expect(MARKUP).toContain('<meta charset="utf-8">');
+  });
+
+  it("titles the document with the subject line", () => {
+    expect(MARKUP).toContain(
+      "<title>Keel weekly digest · Nov 30 – Dec 6, 2026</title>",
+    );
+  });
+
+  it("brings its styles inline, where a client cannot strip them", () => {
+    expect(MARKUP).not.toContain("<style");
+    expect(MARKUP).toContain('style="margin:0;padding:24px');
+  });
+
+  it("carries no script of any kind", () => {
+    expect(MARKUP.toLowerCase()).not.toContain("<script");
+    expect(MARKUP.toLowerCase()).not.toContain("onclick");
   });
 });
