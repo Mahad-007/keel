@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_FIGURE } from "@/lib/health/words";
+import { NO_FIGURE, REASON_CLAUSE } from "@/lib/health/words";
 import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 
 import { fixtureEntry } from "./fixtures";
@@ -9,6 +9,7 @@ import {
   digestBurned,
   digestContracted,
   digestFigures,
+  digestReasonClause,
 } from "./reading";
 
 describe("digestBurned", () => {
@@ -110,5 +111,68 @@ describe("digestFigures", () => {
       NO_FIGURE,
       NO_FIGURE,
     ]);
+  });
+});
+
+describe("digestReasonClause", () => {
+  it("names this week's comparison where there is one", () => {
+    const entry = fixtureEntry({
+      movement: "raised",
+      reason: "burn-far-ahead-of-delivery",
+      recordedReason: null,
+    });
+
+    expect(digestReasonClause(entry)).toBe(
+      REASON_CLAUSE["burn-far-ahead-of-delivery"],
+    );
+  });
+
+  it("prefers this week's comparison over the record's", () => {
+    const entry = fixtureEntry({
+      movement: "worsened",
+      reason: "contract-overspent",
+      recordedReason: "contract-nearly-spent",
+    });
+
+    expect(digestReasonClause(entry)).toBe(
+      REASON_CLAUSE["contract-overspent"],
+    );
+  });
+
+  it("falls back to the record when the figures could not be read", () => {
+    // The verdict on such a line is the record's too, so the clause under it
+    // has to be, or the reader is shown a warning they cannot account for.
+    const entry = fixtureEntry({
+      movement: "unreadable",
+      reason: null,
+      recordedReason: "contract-overspent",
+    });
+
+    expect(digestReasonClause(entry)).toBe(
+      REASON_CLAUSE["contract-overspent"],
+    );
+  });
+
+  it("names nothing on a recovery, whose verdict is not a finding", () => {
+    // "Burn has passed the contract value" under an on-track verdict would be
+    // the one good-news line in the message reading as an alarm.
+    const entry = fixtureEntry({
+      movement: "recovered",
+      band: "healthy",
+      reason: null,
+      recordedReason: "contract-nearly-spent",
+    });
+
+    expect(digestReasonClause(entry)).toBeNull();
+  });
+
+  it("names nothing where neither this week nor the record has a reason", () => {
+    const entry = fixtureEntry({
+      movement: "standing",
+      reason: null,
+      recordedReason: null,
+    });
+
+    expect(digestReasonClause(entry)).toBeNull();
   });
 });
