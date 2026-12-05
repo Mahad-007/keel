@@ -13,6 +13,8 @@ import {
 } from "./reading";
 import {
   DIGEST_TEXT_INDENT,
+  digestText,
+  entriesText,
   entryHeading,
   entryText,
   figuresLine,
@@ -244,5 +246,77 @@ describe("footerText", () => {
 
   it("says the figures are as of the day it was generated", () => {
     expect(FOOTER).toContain("as of Dec 7, 2026");
+  });
+});
+
+describe("entriesText", () => {
+  it("numbers the entries from one, worst first", () => {
+    const numbered = entriesText(READING)
+      .split("\n")
+      .filter((line) => /^\d+\. /.test(line));
+
+    expect(numbered).toHaveLength(READING.entries.length);
+    expect(numbered[0]).toContain("1. Newly flagged");
+    expect(numbered[numbered.length - 1]).toContain("6. Recovered");
+  });
+
+  it("leaves a blank line between one entry and the next", () => {
+    expect(entriesText(READING)).toContain(
+      "/projects/prj_raised\n\n2. Worse than reported",
+    );
+  });
+
+  it("renders nothing at all for an empty list", () => {
+    const silent = digestReading(
+      buildWeeklyDigest([], new Map(), FIXTURE_TODAY),
+    );
+
+    expect(entriesText(silent)).toBe("");
+  });
+});
+
+describe("digestText", () => {
+  const TEXT = digestText(READING);
+
+  it("opens with the title and closes with the health page link", () => {
+    expect(TEXT.startsWith("Keel weekly digest\n")).toBe(true);
+    expect(TEXT.endsWith(`${READING.healthUrl}\n`)).toBe(true);
+  });
+
+  it("ends in exactly one newline, like a file", () => {
+    expect(TEXT.endsWith("\n")).toBe(true);
+    expect(TEXT.endsWith("\n\n")).toBe(false);
+  });
+
+  it("has every entry in it, in the digest's own order", () => {
+    const positions = READING.entries.map((line) => TEXT.indexOf(line.project));
+
+    expect(positions.every((at) => at > 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("says the studio has nothing to show rather than showing nothing", () => {
+    const silent = digestText(
+      digestReading(buildWeeklyDigest([], new Map(), FIXTURE_TODAY)),
+    );
+
+    expect(silent).toContain("No project is flagged and none came off");
+    expect(silent).not.toContain("1. ");
+  });
+
+  it("puts the cap's sentence under the list rather than over it", () => {
+    const capped = digestReading(
+      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 2),
+    );
+    const text = digestText(capped);
+    const omitted = capped.omitted ?? "";
+
+    expect(omitted).toContain("4 more projects");
+    expect(text.indexOf(omitted)).toBeGreaterThan(text.indexOf("2. "));
+    expect(text.indexOf(omitted)).toBeLessThan(text.indexOf(capped.basis));
+  });
+
+  it("leaves no run of three newlines, whatever is absent", () => {
+    expect(TEXT).not.toContain("\n\n\n");
   });
 });
