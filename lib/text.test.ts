@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { joinBlocks, joinLines, PLAIN_TEXT_MEDIA_TYPE } from "./text";
+import {
+  joinBlocks,
+  joinLines,
+  PLAIN_TEXT_MEDIA_TYPE,
+  wrapText,
+} from "./text";
 
 describe("joinLines", () => {
   it("puts one line after another", () => {
@@ -44,6 +49,40 @@ describe("joinBlocks", () => {
   it("joins nothing to nothing", () => {
     expect(joinBlocks([])).toBe("");
     expect(joinBlocks(["", null])).toBe("");
+  });
+});
+
+describe("wrapText", () => {
+  it("leaves a line that already fits alone", () => {
+    expect(wrapText("short enough", 20)).toEqual(["short enough"]);
+  });
+
+  it("breaks on spaces, filling each line as far as it goes", () => {
+    expect(wrapText("one two three four five", 9)).toEqual([
+      "one two",
+      "three",
+      "four five",
+    ]);
+  });
+
+  it("breaks exactly at the width rather than one short of it", () => {
+    expect(wrapText("abc def", 7)).toEqual(["abc def"]);
+    expect(wrapText("abc def", 6)).toEqual(["abc", "def"]);
+  });
+
+  it("overruns rather than breaking a word, because words are URLs", () => {
+    expect(wrapText("see https://keel.example/projects/prj_1 now", 10)).toEqual(
+      ["see", "https://keel.example/projects/prj_1", "now"],
+    );
+  });
+
+  it("keeps a blank line a blank line", () => {
+    expect(wrapText("", 10)).toEqual([""]);
+  });
+
+  it("treats a width below one as no wrapping at all", () => {
+    expect(wrapText("one two", 0)).toEqual(["one two"]);
+    expect(wrapText("one two", Number.NaN)).toEqual(["one two"]);
   });
 });
 
