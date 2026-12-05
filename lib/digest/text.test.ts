@@ -356,3 +356,24 @@ describe("a studio whose names are long", () => {
     }
   });
 });
+
+describe("a name that tries to forge an entry", () => {
+  it("renders one numbered line per entry, whatever a name holds", () => {
+    // The layout of a plain-text digest is its line breaks, so a name holding
+    // one could otherwise add a line claiming a flagged project came good.
+    const forged = entryText(
+      digestEntryReading(
+        fixtureEntry({
+          projectName: "Site rebuild\n7. Recovered — Payments · Harbour Co",
+        }),
+      ),
+      1,
+    );
+    const numbered = forged
+      .split("\n")
+      .filter((line) => /^\d+\. /.test(line));
+
+    expect(numbered).toHaveLength(1);
+    expect(forged).toContain("7. Recovered");
+  });
+});
