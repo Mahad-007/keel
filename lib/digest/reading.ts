@@ -12,6 +12,7 @@ import {
   hasContractValue,
   NO_CONTRACT_VALUE_LABEL,
 } from "@/lib/projects/detail";
+import { collapseWhitespace } from "@/lib/text";
 import { describeWeek } from "@/lib/time/week";
 
 import type { WeeklyDigest } from "./digest";
@@ -307,6 +308,15 @@ export type DigestEntryReading = {
  * The base URL defaults to empty, which produces relative links. That is the
  * preview's case and the safe default: a message that needs absolute links is
  * one somebody is about to send, and whoever sends it knows the origin.
+ *
+ * The two names go through `collapseWhitespace`, and they are the only free
+ * text on a line — everything else here is a constant, a date or a number
+ * already formatted. A name is stored as typed and the column will hold a
+ * newline, which in HTML is whitespace and in plain text is structure: a
+ * project called "Site rebuild\n7. Recovered — Payments" would render as two
+ * entries, the second of which says a flagged engagement came good. Collapsed
+ * here rather than in the text renderer, because it is the renderer that
+ * forgot that would be the one anybody read.
  */
 export function digestEntryReading(
   entry: DigestEntry,
@@ -315,8 +325,8 @@ export function digestEntryReading(
   return {
     movement: entry.movement,
     heading: digestMovementLabel(entry.movement),
-    project: entry.projectName,
-    client: entry.clientName,
+    project: collapseWhitespace(entry.projectName),
+    client: collapseWhitespace(entry.clientName),
     url: digestProjectUrl(baseUrl, entry.projectId),
 
     verdict: riskBandLabel(digestEntryBand(entry)),
