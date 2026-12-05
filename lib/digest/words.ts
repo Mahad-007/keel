@@ -1,5 +1,12 @@
 import { formatDate, formatDaySpan } from "@/lib/dates";
-import { countActiveProjects, NO_ACTIVE_PROJECTS } from "@/lib/health/words";
+import type { RiskBand } from "@/lib/health/band";
+import {
+  countActiveProjects,
+  NO_ACTIVE_PROJECTS,
+  REASON_CLAUSE,
+  RISK_BAND_PHRASES,
+} from "@/lib/health/words";
+import type { CreepReason } from "@/lib/scope-creep";
 import { describeWeek } from "@/lib/time/week";
 
 import type { WeeklyDigest } from "./digest";
@@ -396,3 +403,31 @@ export function describeDigestHistory(entry: DigestEntry): string {
  * constantly and the first almost never.
  */
 export const FIRST_REPORTED_IN_WEEK = "First reported during the week above.";
+
+/**
+ * What the warning on record said, in one sentence.
+ *
+ * The line a digest can carry and a page cannot. The health page shows what is
+ * true now; a weekly message is read by somebody deciding whether to pick up
+ * the phone, and "it was worth watching in October and it is over scope now"
+ * is a different conversation from "it is over scope".
+ *
+ * Both halves of the record, because either alone leaves the obvious question.
+ * The band without the reason says it got worse without saying at what; the
+ * reason without the band says which comparison moved without saying whether
+ * anybody was alarmed.
+ *
+ * Past tense, and it names the record rather than the project — "the warning
+ * on record was" rather than "it was" — because the two sentences sit next to
+ * each other on the line and the reader has to be able to tell which one is
+ * about now. `RISK_BAND_PHRASES` for the band, so the words are the ones the
+ * health page's summary uses inside a sentence rather than the heading form,
+ * and `REASON_CLAUSE` for the comparison, so the digest cannot come to name a
+ * finding differently from the table.
+ */
+export function describeRecordedWarning(
+  band: RiskBand,
+  reason: CreepReason,
+): string {
+  return `The warning on record was ${RISK_BAND_PHRASES[band]}: ${REASON_CLAUSE[reason]}`;
+}
