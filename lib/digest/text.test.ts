@@ -345,7 +345,7 @@ describe("the width of the whole message", () => {
   it("indents a wrapped clause further than the clause it continues", () => {
     const lines = entryText(lineFor("Security audit"), 4).split("\n");
     const wrapped = lines.findIndex((line) =>
-      line.includes("so nothing checked it"),
+      line.trim().startsWith("nothing checked it."),
     );
 
     expect(wrapped).toBeGreaterThan(0);
