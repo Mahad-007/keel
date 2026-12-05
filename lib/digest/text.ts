@@ -1,6 +1,7 @@
 import { joinBlocks, joinLines, wrapText } from "@/lib/text";
 
 import {
+  historySentence,
   verdictSentence,
   type DigestEntryReading,
   type DigestFigure,
@@ -137,23 +138,6 @@ export function entryHeading(
 }
 
 /**
- * What has already been said about one project, and whether it started inside
- * the week.
- *
- * One line rather than two, because they are one fact read at two
- * resolutions: the count and the dates say how long this has been going on,
- * and the mark says the record began during the period this message is about.
- * A reader who has the first rarely needs the second, and a line of its own
- * for a clause that is absent on eleven entries out of twelve would space the
- * message out around what is not there.
- */
-export function historyLine(line: DigestEntryReading): string {
-  return [line.history, line.newThisWeek]
-    .filter((part) => part !== null)
-    .join(" ");
-}
-
-/**
  * Every line under a heading, indented, with the absent ones left out.
  *
  * Indented so the block reads as one entry rather than as six sentences in a
@@ -203,7 +187,7 @@ export function entryText(line: DigestEntryReading, position: number): string {
       verdictSentence(line),
       line.clause,
       line.record,
-      historyLine(line),
+      historySentence(line),
       line.caveat,
       ...figuresLines(line.figures),
       line.url,

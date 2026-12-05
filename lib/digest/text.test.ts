@@ -23,7 +23,6 @@ import {
   FIGURES_PER_LINE,
   footerText,
   headerText,
-  historyLine,
   paragraph,
 } from "./text";
 
@@ -103,24 +102,6 @@ describe("entryHeading", () => {
   it("numbers from whatever position it is given", () => {
     expect(entryHeading(lineFor("Data migration"), 12).startsWith("12. ")).toBe(
       true,
-    );
-  });
-});
-
-describe("historyLine", () => {
-  it("says what has been reported and when", () => {
-    expect(historyLine(lineFor("Data migration"))).toBe(
-      "Reported 6 times, Sep 14 – Nov 30, 2026.",
-    );
-  });
-
-  it("says nothing is on record for a first warning", () => {
-    expect(historyLine(lineFor("Site rebuild"))).toBe("Not reported before.");
-  });
-
-  it("adds the week mark to the one record that began inside it", () => {
-    expect(historyLine(lineFor("Brand refresh"))).toBe(
-      "Reported once, on Dec 2, 2026. First reported during the week above.",
     );
   });
 });

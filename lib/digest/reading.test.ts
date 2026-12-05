@@ -36,6 +36,7 @@ import {
   digestFigures,
   digestEntryReading,
   digestReading,
+  historySentence,
   verdictSentence,
   digestReasonClause,
   digestRecordClause,
@@ -443,6 +444,24 @@ describe("verdictSentence", () => {
   it("gives an unreadable line the verdict its record carried", () => {
     expect(verdictSentence(lineFor("Security audit"))).toBe(
       "Over scope. Burn has passed the contract value.",
+    );
+  });
+});
+
+describe("historySentence", () => {
+  it("says what has been reported and when", () => {
+    expect(historySentence(lineFor("Data migration"))).toBe(
+      "Reported 6 times, Sep 14 – Nov 30, 2026.",
+    );
+  });
+
+  it("says nothing is on record for a first warning", () => {
+    expect(historySentence(lineFor("Site rebuild"))).toBe("Not reported before.");
+  });
+
+  it("adds the week mark to the one record that began inside it", () => {
+    expect(historySentence(lineFor("Brand refresh"))).toBe(
+      "Reported once, on Dec 2, 2026. First reported during the week above.",
     );
   });
 });
