@@ -375,3 +375,24 @@ export function describeDigestHistory(entry: DigestEntry): string {
     lastReportedOn,
   )}.`;
 }
+
+/**
+ * What marks the line whose warning started inside the week being digested.
+ *
+ * The clause that makes the summary's figures reconcilable. A reader told "5
+ * at risk, 1 first reported this week" has to be able to find which of the
+ * five it was, and nothing else on a line says so: the history sentence gives
+ * the dates, but a reader scanning twelve entries is not holding the week's
+ * two dates in their head to compare each one against.
+ *
+ * "During the week above" rather than "this week", which is the one wording
+ * that had to be got right. A digest is read on a Monday about the week
+ * before, and "new this week" in that position reads as the week the reader is
+ * in — which is the week the digest says nothing about.
+ *
+ * It is not the same mark as a first warning. `raised` means nobody has ever
+ * been told; this means somebody was told, during the week in question, for
+ * the first time. A studio running the sweep every day sees the second
+ * constantly and the first almost never.
+ */
+export const FIRST_REPORTED_IN_WEEK = "First reported during the week above.";
