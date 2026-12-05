@@ -1,8 +1,9 @@
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDaySpan } from "@/lib/dates";
 import { countActiveProjects, NO_ACTIVE_PROJECTS } from "@/lib/health/words";
 import { describeWeek } from "@/lib/time/week";
 
 import type { WeeklyDigest } from "./digest";
+import type { DigestEntry } from "./entry";
 import {
   DIGEST_MOVEMENTS,
   isDigestDevelopment,
@@ -320,3 +321,57 @@ export const DIGEST_FIGURE_LABELS = {
   /** Consumed less delivered, in points. */
   gap: "Gap",
 } as const;
+
+/**
+ * What a project with no record is told about its history.
+ *
+ * A sentence rather than a blank, for the reason `NOTHING_AT_RISK` is one: a
+ * line whose history is empty reads as a line whose history failed to load.
+ * And the fact is the most important one on a first warning — "nobody has been
+ * told about this" is the whole difference between an entry that needs a
+ * conversation this week and one that has already had it.
+ *
+ * It does not say "this is the first warning", which is the movement's job and
+ * which the heading on the line has already said. This says what is on record,
+ * which is nothing.
+ */
+export const NOT_REPORTED_BEFORE = "Not reported before.";
+
+/**
+ * What has already been said about one project, and when.
+ *
+ * The one thing a digest knows that a live page does not, and the reason Day
+ * 040 stored anything: a reader looking at an engagement 125% through its
+ * contract needs to know whether that is news. "Reported 6 times, Sep 14 –
+ * Nov 30, 2026" is a sentence somebody can act on — it says the warning has
+ * been given and ignored, which is a conversation about the project rather
+ * than about the burn.
+ *
+ * `formatDaySpan` for the two dates, so a record whose first and last warning
+ * fall on the same day reads as one date rather than as the same date twice
+ * with a dash between it — and so the month and the year are repeated here
+ * exactly as often as they are in a week heading.
+ *
+ * A count of one says "once" and gives the day, because "Reported 1 times" is
+ * a typo and "Reported once, Oct 12 – Oct 12" is arithmetic nobody asked for.
+ *
+ * A count with no dates behind it falls back to the no-record sentence. Not
+ * reachable from `digestEntry`, which takes all three off the same record, but
+ * the entry's type allows it and the alternative at this spot is a sentence
+ * reading "Reported 3 times, null to null" in somebody's inbox.
+ */
+export function describeDigestHistory(entry: DigestEntry): string {
+  const { firstReportedOn, lastReportedOn, reportedCount } = entry;
+  if (reportedCount < 1) return NOT_REPORTED_BEFORE;
+  if (firstReportedOn === null || lastReportedOn === null) {
+    return NOT_REPORTED_BEFORE;
+  }
+
+  if (reportedCount === 1) {
+    return `Reported once, on ${formatDate(firstReportedOn)}.`;
+  }
+  return `Reported ${reportedCount} times, ${formatDaySpan(
+    firstReportedOn,
+    lastReportedOn,
+  )}.`;
+}
