@@ -38,3 +38,25 @@ export function joinLines(
 ): string {
   return lines.filter((line) => line !== null && line !== undefined).join("\n");
 }
+
+/**
+ * Blocks, with a blank line between them and the absent ones left out.
+ *
+ * The other join, and it is a different function rather than a separator
+ * argument because the two treat an empty string differently — and have to.
+ * Inside a block an empty string is a deliberate blank line; between blocks it
+ * is a block with nothing in it, which is what a conditional group that turned
+ * out to have no rows produces. Joining those would leave three newlines in a
+ * row and a reader looking for the paragraph that was meant to be there.
+ *
+ * So this drops the empty ones as well as the missing ones: a block that
+ * rendered to nothing is a block that is not in the message, and the gap above
+ * and below it closes.
+ */
+export function joinBlocks(
+  blocks: readonly (string | null | undefined)[],
+): string {
+  return blocks
+    .filter((block) => block !== null && block !== undefined && block !== "")
+    .join("\n\n");
+}
