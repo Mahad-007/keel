@@ -8,8 +8,10 @@ import {
 } from "./fixtures";
 import {
   DIGEST_HTML_STYLES,
+  entryHeadingHtml,
   figureHtml,
   figuresHtml,
+  linkHtml,
   paragraphHtml,
 } from "./html";
 import { digestReading, type DigestEntryReading } from "./reading";
@@ -69,5 +71,59 @@ describe("figuresHtml", () => {
     expect(figuresHtml(lineFor("Security audit").figures)).toContain(
       "Consumed –",
     );
+  });
+});
+
+describe("linkHtml", () => {
+  it("puts the address in the attribute and the words between the tags", () => {
+    expect(linkHtml("/projects/prj_1", "Site rebuild")).toContain(
+      'href="/projects/prj_1"',
+    );
+    expect(linkHtml("/projects/prj_1", "Site rebuild")).toContain(
+      ">Site rebuild</a>",
+    );
+  });
+
+  it("escapes the address, so nothing can end the attribute", () => {
+    const markup = linkHtml('/x" onclick="alert(1)', "x");
+
+    expect(markup).toContain("&quot; onclick=&quot;");
+    expect(markup).not.toContain('onclick="alert');
+  });
+
+  it("escapes the words, which are a project's name", () => {
+    expect(linkHtml("/x", "<script>")).toContain("&lt;script&gt;");
+  });
+});
+
+describe("entryHeadingHtml", () => {
+  it("bolds the movement on a line that is news", () => {
+    const markup = entryHeadingHtml(lineFor("Site rebuild"));
+
+    expect(markup).toContain("<strong>Newly flagged</strong>");
+    expect(markup).toContain('href="/projects/prj_raised"');
+    expect(markup).toContain("Harbour Co");
+  });
+
+  it("leaves a standing warning in the ordinary weight", () => {
+    // It is a finding and it is not news, and a message where everything is
+    // bold is a message where nothing is.
+    const markup = entryHeadingHtml(lineFor("Data migration"));
+
+    expect(markup).not.toContain("<strong>");
+    expect(markup).toContain("Already reported");
+  });
+
+  it("leaves a recovery in the ordinary weight too", () => {
+    expect(entryHeadingHtml(lineFor("Newsletter build"))).not.toContain(
+      "<strong>",
+    );
+  });
+
+  it("uses weight rather than colour, which not every reader sees", () => {
+    const markup = entryHeadingHtml(lineFor("Site rebuild"));
+
+    expect(markup).not.toContain("color:#dc");
+    expect(markup).not.toContain("background");
   });
 });
