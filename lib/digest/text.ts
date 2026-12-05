@@ -225,3 +225,51 @@ export function footerText(reading: DigestReading): string {
     joinLines([reading.footer, reading.healthUrl]),
   ]);
 }
+
+/**
+ * The list, numbered from one, with a blank line between entries.
+ *
+ * Numbered here rather than inside `entryText`, which takes the position as an
+ * argument for exactly this reason: the numbers are a property of the list and
+ * not of an entry. A line pulled out of a digest and forwarded on its own has
+ * no position, and an entry that numbered itself would carry a one into every
+ * message it was quoted in.
+ *
+ * Nothing at all for an empty list, rather than a blank block, so `joinBlocks`
+ * can close the gap and the sentence standing in for the list sits where the
+ * list would have been.
+ */
+export function entriesText(reading: DigestReading): string {
+  return joinBlocks(
+    reading.entries.map((line, index) => entryText(line, index + 1)),
+  );
+}
+
+/**
+ * The whole digest as plain text.
+ *
+ * Five blocks, and two of them are usually absent: the sentence that stands in
+ * for an empty list, and the one that says the list is shorter than the
+ * studio. `joinBlocks` drops them, so a message that has neither has no gap
+ * where they would have been — which is what keeps a quiet week from looking
+ * like a message with something missing from it.
+ *
+ * The cap's sentence goes under the list rather than over it, because it is
+ * about where the list stops. Over the list it reads as a warning about what
+ * follows, and a reader who has just been told seven projects are missing
+ * reads the twelve that are there differently.
+ *
+ * One trailing newline, because this is a whole file rather than a block to be
+ * joined with others. Every tool that reads text expects a final newline, and
+ * a terminal printing a file without one leaves the prompt on the last line of
+ * the message.
+ */
+export function digestText(reading: DigestReading): string {
+  return `${joinBlocks([
+    headerText(reading),
+    reading.nothingToList,
+    entriesText(reading),
+    reading.omitted,
+    footerText(reading),
+  ])}\n`;
+}
