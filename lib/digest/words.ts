@@ -282,3 +282,41 @@ export function digestBasis(digest: WeeklyDigest): string {
     "The week is the period the changes are measured over.",
   ].join(" ");
 }
+
+/**
+ * What the six figures on a digest line are called.
+ *
+ * Borrowed from the panels and the table that already print them, rather than
+ * named again: "Contracted" is the burn panel's word, "Logged" is the time
+ * rollup's, and the last four are the portfolio's own column headings. A
+ * reader who opens the health page after reading the message must find the
+ * same four numbers under the same four words — a digest that said "Spent"
+ * where the table says "Burned" would be two names for one figure, mailed to
+ * somebody with no way to check which.
+ *
+ * Six rather than the portfolio's four, and the two extra are the ones a table
+ * does not need. A column of contract values is read down; one line in a
+ * message is read alone, and "120% consumed" means nothing without the price
+ * it is a share of. "Logged" is the figure behind the money and the only
+ * exposure an unvalued project has at all — the one line where it is the whole
+ * story.
+ *
+ * In the order a reader would ask for them: what was agreed, what it has cost,
+ * where the cost came from, then the three readings over the top. One object
+ * rather than six strings in two renderers, so the HTML and the text cannot
+ * come to label the same figure differently.
+ */
+export const DIGEST_FIGURE_LABELS = {
+  /** What the engagement was agreed for. The burn panel's word. */
+  contracted: "Contracted",
+  /** What the hours come to at the resolved rate. The portfolio's word. */
+  burned: "Burned",
+  /** Every minute logged against it. The time rollup's word. */
+  logged: "Logged",
+  /** The share of the contract the burn has eaten. */
+  consumed: "Consumed",
+  /** The share of the estimated work that is done. */
+  delivered: "Delivered",
+  /** Consumed less delivered, in points. */
+  gap: "Gap",
+} as const;
