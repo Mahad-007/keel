@@ -19,6 +19,7 @@ import { PROJECTS_PATH } from "@/lib/projects/query";
 
 import { writeRecordedAlerts } from "./alert-writes";
 import { AlertsPanel } from "./alerts-panel";
+import { DigestPanel } from "./digest-panel";
 import { NoProjectsToRank, NothingActiveToRank } from "./nothing-to-rank";
 import { PortfolioTable } from "./portfolio-table";
 
@@ -150,6 +151,18 @@ export default async function HealthPage() {
       {rows.length === 0 ? null : (
         <AlertsPanel swept={swept} record={record} />
       )}
+
+      {/*
+        The weekly message built out of the same assessment, offered after the
+        record it reports on rather than beside the table. The panel above says
+        what the studio has been told; this is the thing that tells them.
+
+        Only where there is a table, like the panel above it. A digest of a
+        studio with nothing active is a message saying there is nothing to
+        report, which is true and not worth offering from a page that has
+        already said so in a sentence.
+      */}
+      {rows.length === 0 ? null : <DigestPanel />}
 
       {/*
         What the page is measuring, under the table rather than over it. A
