@@ -18,6 +18,8 @@ import {
   figuresLine,
   figuresLines,
   FIGURES_PER_LINE,
+  footerText,
+  headerText,
   historyLine,
   verdictLine,
 } from "./text";
@@ -202,5 +204,45 @@ describe("entryText", () => {
 
     expect(history).toBeGreaterThan(0);
     expect(caveat).toBeGreaterThan(history);
+  });
+});
+
+describe("headerText", () => {
+  const HEADER = headerText(READING);
+
+  it("names the message and the week it is about, then the summary", () => {
+    expect(HEADER.split("\n")).toEqual([
+      "Keel weekly digest",
+      "Nov 30 – Dec 6, 2026",
+      "",
+      READING.summary,
+    ]);
+  });
+
+  it("underlines nothing, because the window's width is unknown", () => {
+    expect(HEADER).not.toContain("==");
+    expect(HEADER).not.toContain("--");
+  });
+});
+
+describe("footerText", () => {
+  const FOOTER = footerText(READING);
+
+  it("caveats the figures before it offers anywhere to go", () => {
+    const lines = FOOTER.split("\n");
+
+    expect(lines[0]).toBe(READING.basis);
+    expect(lines).toContain(READING.footer);
+  });
+
+  it("puts the link on its own line, under the sentence naming it", () => {
+    const lines = FOOTER.split("\n");
+
+    expect(lines[lines.length - 1]).toBe(READING.healthUrl);
+    expect(READING.footer).not.toContain(READING.healthUrl);
+  });
+
+  it("says the figures are as of the day it was generated", () => {
+    expect(FOOTER).toContain("as of Dec 7, 2026");
   });
 });
