@@ -54,3 +54,21 @@ export function digestPreviewHref(
   if (format === DEFAULT_DIGEST_FORMAT) return DIGEST_PREVIEW_PATH;
   return `${DIGEST_PREVIEW_PATH}?${FORMAT_PARAM}=${encodeURIComponent(format)}`;
 }
+
+/**
+ * What the preview is, in a sentence, where it is linked from.
+ *
+ * A heading reading "Weekly digest" under a table of risk raises the obvious
+ * question — is this a report, a schedule, something that has already been
+ * sent — and a link with nothing beside it answers none of them. The sentence
+ * says what the message is, which week it is about, and the one fact a reader
+ * of this page needs before they click: it is generated from the same
+ * assessment as the table, so it cannot disagree with what they have just
+ * read.
+ *
+ * It says nothing about sending, because nothing sends it yet. A sentence
+ * promising a Monday mail would be the kind of thing a reader relies on and
+ * nobody has built.
+ */
+export const DIGEST_PREVIEW_BLURB =
+  "The message for the last complete week: what is at risk, what changed since it was reported, and what came off the list. Generated from the same assessment as the table above.";
