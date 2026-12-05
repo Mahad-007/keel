@@ -1,3 +1,5 @@
+import { joinLines } from "@/lib/text";
+
 import type { DigestEntryReading, DigestFigure } from "./reading";
 
 /**
@@ -126,4 +128,57 @@ export function historyLine(line: DigestEntryReading): string {
   return [line.history, line.newThisWeek]
     .filter((part) => part !== null)
     .join(" ");
+}
+
+/**
+ * Every line under a heading, indented, with the absent ones left out.
+ *
+ * Indented so the block reads as one entry rather than as six sentences in a
+ * column. A plain-text message has no rules, no borders and no weight to group
+ * with — indentation is the only device it has, and without it twelve entries
+ * of six lines each is seventy-two lines of undifferentiated text.
+ *
+ * `joinLines` for the absences, so a project with no caveat and no record
+ * closes up rather than leaving two indented blanks where they would have
+ * been.
+ */
+function indented(lines: readonly (string | null)[]): string {
+  return joinLines(
+    lines.map((line) =>
+      line === null ? null : `${DIGEST_TEXT_INDENT}${line}`,
+    ),
+  );
+}
+
+/**
+ * One entry as a block of plain text.
+ *
+ * The order is what a reader asks in: where it is, what has happened to it,
+ * what was said before, when, what the verdict could not see, the figures, and
+ * the link. Each of the first five is a sentence somebody can stop at — a
+ * reader who only wanted to know whether this is news reads two lines and
+ * moves on, and the figures are there for the one who did not.
+ *
+ * The caveat comes after the history rather than before it, which is the one
+ * ordering worth defending. It is a statement about the *verdict* rather than
+ * about the project — what the assessment could not see — so it belongs below
+ * everything the assessment did say. Put above the history it reads as the
+ * reason the project is flagged, which it is not.
+ *
+ * The link is last and on its own line, because that is where a mail client
+ * can find it and a reader can copy it without taking a full stop with them.
+ */
+export function entryText(line: DigestEntryReading, position: number): string {
+  return joinLines([
+    entryHeading(line, position),
+    indented([
+      verdictLine(line),
+      line.clause,
+      line.record,
+      historyLine(line),
+      line.caveat,
+      ...figuresLines(line.figures),
+      line.url,
+    ]),
+  ]);
 }
