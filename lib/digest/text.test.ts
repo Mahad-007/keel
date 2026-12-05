@@ -330,3 +330,25 @@ describe("digestText", () => {
     expect(TEXT).not.toContain("\n\n\n");
   });
 });
+
+describe("the width of the whole message", () => {
+  it("keeps every line inside the width, except the links", () => {
+    // A URL is one word, and a link broken across two lines is a link that
+    // does not work and that nobody can see is broken.
+    const overlong = digestText(READING)
+      .split("\n")
+      .filter((line) => line.length > DIGEST_TEXT_WIDTH);
+
+    expect(overlong).toEqual([]);
+  });
+
+  it("indents a wrapped clause further than the clause it continues", () => {
+    const lines = entryText(lineFor("Security audit"), 4).split("\n");
+    const wrapped = lines.findIndex((line) =>
+      line.includes("so nothing checked it"),
+    );
+
+    expect(wrapped).toBeGreaterThan(0);
+    expect(lines[wrapped].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
+  });
+});
