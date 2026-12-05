@@ -135,6 +135,22 @@ export const DIGEST_MOVEMENT_PHRASES: Record<DigestMovement, string> = {
 };
 
 /**
+ * What the message is called, before the week is attached to it.
+ *
+ * Extracted from the subject because three places need it now: the subject
+ * line, the `<title>` of the HTML document, and the heading at the top of
+ * both renderings. Four spellings of the name of the thing a reader is looking
+ * at is how one of them comes to say "Weekly digest" and leave a reader
+ * wondering which app sent it.
+ *
+ * It names the app first. A digest arrives in an inbox among everything else,
+ * and "Keel" is the word that says where it came from — which matters more in
+ * a subject line than anywhere else in this app, because it is the only place
+ * the reader has not already chosen to be.
+ */
+export const DIGEST_TITLE = "Keel weekly digest";
+
+/**
  * What the digest is called where it arrives: a subject line.
  *
  * The week and nothing else. A subject that carried the headline figure —
@@ -149,7 +165,7 @@ export const DIGEST_MOVEMENT_PHRASES: Record<DigestMovement, string> = {
  * a month, the year once inside a year.
  */
 export function digestSubject(digest: WeeklyDigest): string {
-  return `Keel weekly digest · ${describeWeek(digest.week)}`;
+  return `${DIGEST_TITLE} · ${describeWeek(digest.week)}`;
 }
 
 /**
