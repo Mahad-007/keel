@@ -1,5 +1,9 @@
 import { NO_FIGURE } from "@/lib/health/words";
 import { formatCents } from "@/lib/money";
+import {
+  hasContractValue,
+  NO_CONTRACT_VALUE_LABEL,
+} from "@/lib/projects/detail";
 
 import type { DigestEntry } from "./entry";
 
@@ -38,4 +42,27 @@ import type { DigestEntry } from "./entry";
 export function digestBurned(entry: DigestEntry): string {
   const { burnedCents } = entry;
   return burnedCents === null ? NO_FIGURE : formatCents(burnedCents);
+}
+
+/**
+ * What the engagement was agreed for, as a digest line reads it.
+ *
+ * `NO_CONTRACT_VALUE_LABEL` rather than the dash, which is the one place this
+ * file departs from the figure convention and it is the project page's
+ * departure, borrowed. "Not set" is a fact about a form somebody has not
+ * filled in; a dash says a figure could not be read. The distinction is the
+ * whole of an unreadable entry — the warning standing against it cannot be
+ * checked because this field is empty, and a reader has to know it is a field
+ * rather than a measurement.
+ *
+ * `hasContractValue` asked rather than a test on the number, so the digest and
+ * the burn panel agree about what nought in that column means: a contract
+ * value of zero is a project nobody priced, not an engagement agreed for
+ * nothing.
+ */
+export function digestContracted(entry: DigestEntry): string {
+  const { contractValueCents } = entry;
+  return hasContractValue(contractValueCents)
+    ? formatCents(contractValueCents)
+    : NO_CONTRACT_VALUE_LABEL;
 }
