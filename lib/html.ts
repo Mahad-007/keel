@@ -58,3 +58,40 @@ export function escapeHtml(value: string): string {
     (match) => HTML_ENTITIES[match] ?? match,
   );
 }
+
+/**
+ * The document a standalone piece of markup needs around it.
+ *
+ * A doctype, because without one a browser renders in quirks mode — which for
+ * a message is the difference between the spacing that was designed and
+ * whatever Netscape did in 1997. A charset, because the app writes en dashes
+ * and pound signs and a client guessing at the encoding gets them wrong. A
+ * language, because a screen reader needs to know which one to pronounce.
+ *
+ * Nothing else: no stylesheet, no script, no styling of its own. Which styles
+ * a message carries is a decision about that message, and a document wrapper
+ * that set a font would be setting it for everything that ever used this
+ * function. The digest brings its own, inline, where a mail client will not
+ * strip it.
+ *
+ * The title is escaped and the body is not, which is the asymmetry to be
+ * careful about: a title is a value, and a body is markup that has already
+ * been built — escaping it here would show a reader their own tags. Every
+ * value that goes into a body goes through `escapeHtml` where it is
+ * interpolated.
+ */
+export function htmlDocument(title: string, body: string): string {
+  return [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)}</title>`,
+    "</head>",
+    "<body>",
+    body,
+    "</body>",
+    "</html>",
+  ].join("\n");
+}
