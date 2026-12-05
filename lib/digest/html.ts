@@ -1,7 +1,12 @@
 import { escapeHtml } from "@/lib/html";
 
 import { isDigestDevelopment } from "./movement";
-import type { DigestEntryReading, DigestFigure } from "./reading";
+import {
+  historySentence,
+  verdictSentence,
+  type DigestEntryReading,
+  type DigestFigure,
+} from "./reading";
 
 /**
  * The digest as HTML.
@@ -166,6 +171,55 @@ export function entryHeadingHtml(line: DigestEntryReading): string {
       linkHtml(line.url, line.project),
       FIGURE_SEPARATOR_HTML,
       escapeHtml(line.client),
+    ].join(""),
+  );
+}
+
+/**
+ * One clause, as a paragraph, or nothing where there is no clause.
+ *
+ * Null in, empty string out, so the caller can join a list of them without
+ * filtering — and so an absent caveat leaves no empty paragraph behind it,
+ * which in a mail client is a margin rather than nothing.
+ */
+export function clauseHtml(style: string, clause: string | null): string {
+  return clause === null ? "" : paragraphHtml(style, escapeHtml(clause));
+}
+
+/**
+ * One entry as an item of the list.
+ *
+ * The same order as the plain-text version, for the same reasons: where it
+ * is, what has happened to it, what was said before, when, what the verdict
+ * could not see, and the figures. A reader who gets both parts of a message
+ * — and a client that shows the text part when images are off — must not find
+ * the two laid out differently.
+ *
+ * The clauses are muted below the first two because they are the ones a
+ * reader skips: the verdict and the movement are what the line says, and the
+ * record, the history and the caveat are what somebody reads once they have
+ * decided to care. Colour as emphasis rather than as meaning — the order says
+ * the same thing to a reader who cannot see either.
+ *
+ * No link at the end. The project's name at the top is the link, which is
+ * where a reader would click; the plain-text version writes the address out
+ * because it has no other way.
+ */
+export function entryHtml(line: DigestEntryReading): string {
+  return element(
+    "li",
+    DIGEST_HTML_STYLES.item,
+    [
+      entryHeadingHtml(line),
+      paragraphHtml(
+        DIGEST_HTML_STYLES.clause,
+        escapeHtml(verdictSentence(line)),
+      ),
+      clauseHtml(DIGEST_HTML_STYLES.clause, line.clause),
+      clauseHtml(DIGEST_HTML_STYLES.muted, line.record),
+      clauseHtml(DIGEST_HTML_STYLES.muted, historySentence(line)),
+      clauseHtml(DIGEST_HTML_STYLES.muted, line.caveat),
+      figuresHtml(line.figures),
     ].join(""),
   );
 }
