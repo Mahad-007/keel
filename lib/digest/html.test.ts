@@ -5,6 +5,7 @@ import {
   FIXTURE_RECORDS,
   FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureEntry,
 } from "./fixtures";
 import {
   clauseHtml,
@@ -19,7 +20,11 @@ import {
   linkHtml,
   paragraphHtml,
 } from "./html";
-import { digestReading, type DigestEntryReading } from "./reading";
+import {
+  digestEntryReading,
+  digestReading,
+  type DigestEntryReading,
+} from "./reading";
 
 /** The fixture studio's digest, read, which the markup below is built from. */
 const READING = digestReading(
@@ -279,5 +284,34 @@ describe("digestHtml", () => {
   it("carries no script of any kind", () => {
     expect(MARKUP.toLowerCase()).not.toContain("<script");
     expect(MARKUP.toLowerCase()).not.toContain("onclick");
+  });
+});
+
+describe("a studio whose names are markup", () => {
+  /** A client and a project named by somebody who meant it. */
+  const HOSTILE = digestEntryReading(
+    fixtureEntry({
+      projectId: "prj_<x>",
+      projectName: "<script>alert(1)</script>",
+      clientName: 'Castle" onmouseover="alert(2)',
+    }),
+  );
+
+  it("renders the project name as text rather than as a tag", () => {
+    const markup = entryHtml(HOSTILE);
+
+    expect(markup).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(markup.toLowerCase()).not.toContain("<script");
+  });
+
+  it("renders the client name without ending an attribute", () => {
+    const markup = entryHtml(HOSTILE);
+
+    expect(markup).toContain("&quot; onmouseover=&quot;");
+    expect(markup.toLowerCase()).not.toContain(' onmouseover="');
+  });
+
+  it("escapes an id on its way into the href", () => {
+    expect(entryHtml(HOSTILE)).toContain('href="/projects/prj_%3Cx%3E"');
   });
 });
