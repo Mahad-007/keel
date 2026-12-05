@@ -1,7 +1,35 @@
 import { describe, expect, it } from "vitest";
 
-import type { DigestFigure } from "./reading";
-import { figuresLine, figuresLines, FIGURES_PER_LINE } from "./text";
+import { buildWeeklyDigest } from "./digest";
+import {
+  FIXTURE_RECORDS,
+  FIXTURE_ROWS,
+  FIXTURE_TODAY,
+} from "./fixtures";
+import {
+  digestReading,
+  type DigestEntryReading,
+  type DigestFigure,
+} from "./reading";
+import {
+  entryHeading,
+  figuresLine,
+  figuresLines,
+  FIGURES_PER_LINE,
+  verdictLine,
+} from "./text";
+
+/** The fixture studio's digest, read, which the lines below are taken off. */
+const READING = digestReading(
+  buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY),
+);
+
+/** One read line of it, by the project it is about. */
+function lineFor(projectName: string): DigestEntryReading {
+  const line = READING.entries.find((entry) => entry.project === projectName);
+  if (line === undefined) throw new Error(`no digest line for ${projectName}`);
+  return line;
+}
 
 /** Six figures, as one entry's reading produces them. */
 const FIGURES: readonly DigestFigure[] = [
@@ -54,5 +82,38 @@ describe("figuresLines", () => {
 
   it("writes no lines for no figures", () => {
     expect(figuresLines([])).toEqual([]);
+  });
+});
+
+describe("entryHeading", () => {
+  it("numbers the line and leads with what has happened to it", () => {
+    expect(entryHeading(lineFor("Site rebuild"), 1)).toBe(
+      "1. Newly flagged — Site rebuild · Harbour Co",
+    );
+  });
+
+  it("numbers from whatever position it is given", () => {
+    expect(entryHeading(lineFor("Data migration"), 12).startsWith("12. ")).toBe(
+      true,
+    );
+  });
+});
+
+describe("verdictLine", () => {
+  it("says where the project is and which comparison put it there", () => {
+    expect(verdictLine(lineFor("Site rebuild"))).toBe(
+      "Over scope. Burn has passed the contract value.",
+    );
+  });
+
+  it("ends the verdict in a full stop where there is no reason", () => {
+    // A recovery, which reads as on track and has nothing left to explain.
+    expect(verdictLine(lineFor("Newsletter build"))).toBe("On track.");
+  });
+
+  it("gives an unreadable line the verdict its record carried", () => {
+    expect(verdictLine(lineFor("Security audit"))).toBe(
+      "Over scope. Burn has passed the contract value.",
+    );
   });
 });
