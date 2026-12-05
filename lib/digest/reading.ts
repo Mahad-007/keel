@@ -13,6 +13,7 @@ import {
 } from "@/lib/projects/detail";
 
 import type { DigestEntry } from "./entry";
+import type { DigestMovement } from "./movement";
 import { describeRecordedWarning, DIGEST_FIGURE_LABELS } from "./words";
 
 /**
@@ -212,3 +213,56 @@ export function digestCaveat(entry: DigestEntry): string | null {
   const { blindSpot } = entry;
   return blindSpot === null ? null : BLIND_SPOT_CLAUSE[blindSpot];
 }
+
+/**
+ * One digest line, as a renderer reads it.
+ *
+ * Twelve fields, eleven of them strings already decided and one the movement,
+ * which is the only thing a renderer is allowed to branch on — and it branches
+ * on it for weight rather than for words: a first warning has to be findable
+ * in a message somebody is skimming, and that is a two-way distinction over
+ * six movements.
+ *
+ * The three clause fields are three rather than one because they answer
+ * different questions, and a line that joined them would be a paragraph. The
+ * reason is why this project is where it is. The movement clause is what has
+ * happened to it since anybody was told. The record says what was said before.
+ * A reader scanning the headings reads none of them; one who has stopped at a
+ * line reads them in that order and stops when they have what they came for.
+ *
+ * `url` is absolute or relative according to the base the renderer was given,
+ * and it is on the reading rather than built in the markup because the plain-
+ * text version needs the same address written out — a text digest whose links
+ * were paths would be a message whose every entry was a dead end.
+ */
+export type DigestEntryReading = {
+  /** What has happened to this project's standing. Weight only. */
+  readonly movement: DigestMovement;
+  /** The heading on the line, in the reader's words rather than the record's. */
+  readonly heading: string;
+  /** What the project is called. */
+  readonly project: string;
+  /** Whose engagement it is. */
+  readonly client: string;
+  /** Where the line points. */
+  readonly url: string;
+
+  /** The verdict the line stands on, in the project banner's words. */
+  readonly verdict: string;
+  /** Which comparison explains it, or nothing it could name. */
+  readonly reason: string | null;
+  /** What has happened to it since anybody was told. */
+  readonly clause: string;
+  /** What the warning on record said, where the line disagrees with it. */
+  readonly record: string | null;
+  /** What the verdict could not see, or nothing. Usually nothing. */
+  readonly caveat: string | null;
+
+  /** What has already been reported about it, and when. */
+  readonly history: string;
+  /** The mark on a warning that began inside the week, or nothing. */
+  readonly newThisWeek: string | null;
+
+  /** The six figures, each already written out. */
+  readonly figures: readonly DigestFigure[];
+};
