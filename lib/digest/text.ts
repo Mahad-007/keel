@@ -1,9 +1,10 @@
 import { joinBlocks, joinLines, wrapText } from "@/lib/text";
 
-import type {
-  DigestEntryReading,
-  DigestFigure,
-  DigestReading,
+import {
+  verdictSentence,
+  type DigestEntryReading,
+  type DigestFigure,
+  type DigestReading,
 } from "./reading";
 
 /**
@@ -136,24 +137,6 @@ export function entryHeading(
 }
 
 /**
- * The verdict of one entry, with the comparison behind it.
- *
- * Two claims on one line because they are read as one: "Over scope" says where
- * the project is and "Burn has passed the contract value" says which
- * comparison put it there. A reader who accepts the first does not read the
- * second, and one who does not read the second has not been given a reason to
- * disagree with the verdict.
- *
- * A full stop after the verdict, because `RISK_BAND_LABELS` are headings and
- * this is a sentence. Where there is no reason — a recovery — the verdict is
- * the whole line, and it still ends in a full stop rather than dangling.
- */
-export function verdictLine(line: DigestEntryReading): string {
-  const { reason, verdict } = line;
-  return reason === null ? `${verdict}.` : `${verdict}. ${reason}`;
-}
-
-/**
  * What has already been said about one project, and whether it started inside
  * the week.
  *
@@ -217,7 +200,7 @@ export function entryText(line: DigestEntryReading, position: number): string {
   return joinLines([
     entryHeading(line, position),
     indented([
-      verdictLine(line),
+      verdictSentence(line),
       line.clause,
       line.record,
       historyLine(line),

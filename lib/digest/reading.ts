@@ -411,3 +411,26 @@ export function digestReading(
     healthUrl: digestHealthUrl(baseUrl),
   };
 }
+
+/**
+ * The verdict of one line, with the comparison behind it, as one sentence.
+ *
+ * Two claims read as one: "Over scope" says where the project is and "Burn
+ * has passed the contract value" says which comparison put it there. A reader
+ * who accepts the first does not read the second, and one who has not been
+ * given the second has no way to disagree with the first.
+ *
+ * Here rather than in either renderer, because joining them is a decision
+ * about the prose and not about the layout — and a decision made twice is one
+ * the two renderings can come to make differently. The fields stay separate on
+ * the reading so a renderer that wanted them apart could have them; neither
+ * does, which is the point.
+ *
+ * A full stop after the verdict, because `RISK_BAND_LABELS` are headings and
+ * this is a sentence. Where there is no reason — a recovery — the verdict is
+ * the whole sentence and still ends in one rather than dangling.
+ */
+export function verdictSentence(line: DigestEntryReading): string {
+  const { reason, verdict } = line;
+  return reason === null ? `${verdict}.` : `${verdict}. ${reason}`;
+}

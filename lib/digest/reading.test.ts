@@ -36,6 +36,7 @@ import {
   digestFigures,
   digestEntryReading,
   digestReading,
+  verdictSentence,
   digestReasonClause,
   digestRecordClause,
 } from "./reading";
@@ -415,5 +416,33 @@ describe("digestReading", () => {
     expect(capped.entries).toEqual([]);
     expect(capped.nothingToList).toBeNull();
     expect(capped.omitted).toContain("6 more projects");
+  });
+});
+
+/** One read line of the fixture digest, by the project it is about. */
+function lineFor(projectName: string) {
+  const line = digestReading(DIGEST).entries.find(
+    (entry) => entry.project === projectName,
+  );
+  if (line === undefined) throw new Error(`no digest line for ${projectName}`);
+  return line;
+}
+
+describe("verdictSentence", () => {
+  it("says where the project is and which comparison put it there", () => {
+    expect(verdictSentence(lineFor("Site rebuild"))).toBe(
+      "Over scope. Burn has passed the contract value.",
+    );
+  });
+
+  it("ends the verdict in a full stop where there is no reason", () => {
+    // A recovery, which reads as on track and has nothing left to explain.
+    expect(verdictSentence(lineFor("Newsletter build"))).toBe("On track.");
+  });
+
+  it("gives an unreadable line the verdict its record carried", () => {
+    expect(verdictSentence(lineFor("Security audit"))).toBe(
+      "Over scope. Burn has passed the contract value.",
+    );
   });
 });

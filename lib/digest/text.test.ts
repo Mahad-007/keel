@@ -25,7 +25,6 @@ import {
   headerText,
   historyLine,
   paragraph,
-  verdictLine,
 } from "./text";
 
 /** The fixture studio's digest, read, which the lines below are taken off. */
@@ -104,25 +103,6 @@ describe("entryHeading", () => {
   it("numbers from whatever position it is given", () => {
     expect(entryHeading(lineFor("Data migration"), 12).startsWith("12. ")).toBe(
       true,
-    );
-  });
-});
-
-describe("verdictLine", () => {
-  it("says where the project is and which comparison put it there", () => {
-    expect(verdictLine(lineFor("Site rebuild"))).toBe(
-      "Over scope. Burn has passed the contract value.",
-    );
-  });
-
-  it("ends the verdict in a full stop where there is no reason", () => {
-    // A recovery, which reads as on track and has nothing left to explain.
-    expect(verdictLine(lineFor("Newsletter build"))).toBe("On track.");
-  });
-
-  it("gives an unreadable line the verdict its record carried", () => {
-    expect(verdictLine(lineFor("Security audit"))).toBe(
-      "Over scope. Burn has passed the contract value.",
     );
   });
 });
