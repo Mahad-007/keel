@@ -60,3 +60,43 @@ export function joinBlocks(
     .filter((block) => block !== null && block !== undefined && block !== "")
     .join("\n\n");
 }
+
+/**
+ * A paragraph broken into lines no wider than a given number of characters.
+ *
+ * Plain text has no reflow. A browser wraps a paragraph to the window it is in
+ * and a mail client mostly does not — a long line arrives as a long line, and
+ * what happens to it depends on the client: some wrap it, some scroll
+ * sideways, and some quote it into a reply at eighty columns and leave a
+ * ragged half-line under every full one. So the wrapping is done here, where
+ * the width is a decision somebody made rather than a property of a window
+ * nobody can see.
+ *
+ * Greedy and on spaces only. A word longer than the width goes on a line of
+ * its own and overruns it, rather than being broken — the long words in this
+ * app are URLs, and a URL broken across two lines is a URL that does not work
+ * and that nobody can see is broken.
+ *
+ * A width below one would loop forever or produce empty lines; it is treated
+ * as no wrapping at all, which is the reading that loses nothing. The empty
+ * string wraps to one empty line, so a blank line stays a blank line rather
+ * than disappearing out of a block that asked for one.
+ */
+export function wrapText(text: string, width: number): readonly string[] {
+  if (!(Number.isFinite(width) && width >= 1)) return [text];
+
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of text.split(" ")) {
+    if (current === "") current = word;
+    else if (current.length + 1 + word.length <= width) current += ` ${word}`;
+    else {
+      lines.push(current);
+      current = word;
+    }
+  }
+
+  lines.push(current);
+  return lines;
+}
