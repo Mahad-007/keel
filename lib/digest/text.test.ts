@@ -5,8 +5,10 @@ import {
   FIXTURE_RECORDS,
   FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureEntry,
 } from "./fixtures";
 import {
+  digestEntryReading,
   digestReading,
   type DigestEntryReading,
   type DigestFigure,
@@ -311,5 +313,46 @@ describe("the width of the whole message", () => {
 
     expect(wrapped).toBeGreaterThan(0);
     expect(lines[wrapped].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
+  });
+});
+
+describe("a studio whose names are long", () => {
+  /** A project and a client nobody would shorten for a message. */
+  const SPRAWLING = digestEntryReading(
+    fixtureEntry({
+      projectName:
+        "Replatforming the customer portal and the partner extranet",
+      clientName: "Harbour Maritime Engineering & Logistics Group",
+    }),
+  );
+
+  it("wraps the heading, which carries the two longest names", () => {
+    const lines = entryText(SPRAWLING, 1).split("\n");
+
+    expect(lines.length).toBeGreaterThan(7);
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+  });
+
+  it("continues a wrapped heading deeper than a clause starts", () => {
+    // Otherwise the second half of a project's name reads as the verdict.
+    const [, second] = entryText(SPRAWLING, 1).split("\n");
+
+    expect(second.startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
+  });
+
+  it("keeps a continuation inside the width, not two past it", () => {
+    const long = digestEntryReading(
+      fixtureEntry({
+        projectName: "a".repeat(40),
+        clientName: "b".repeat(40),
+        blindSpot: "scope-delivery-unsized",
+      }),
+    );
+
+    for (const line of entryText(long, 12).split("\n")) {
+      expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
   });
 });
