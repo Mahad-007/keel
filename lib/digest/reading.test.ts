@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_FIGURE, REASON_CLAUSE } from "@/lib/health/words";
+import {
+  BLIND_SPOT_CLAUSE,
+  NO_FIGURE,
+  REASON_CLAUSE,
+} from "@/lib/health/words";
 import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 
 import { fixtureEntry } from "./fixtures";
@@ -10,6 +14,7 @@ import {
 } from "./words";
 import {
   digestBurned,
+  digestCaveat,
   digestContracted,
   digestFigures,
   digestReasonClause,
@@ -232,5 +237,24 @@ describe("digestRecordClause", () => {
     });
 
     expect(digestRecordClause(entry)).toBeNull();
+  });
+});
+
+describe("digestCaveat", () => {
+  it("says what the verdict could not see", () => {
+    const entry = fixtureEntry({ blindSpot: "no-contract-value" });
+
+    expect(digestCaveat(entry)).toBe(BLIND_SPOT_CLAUSE["no-contract-value"]);
+  });
+
+  it("says nothing where the verdict saw everything", () => {
+    expect(digestCaveat(fixtureEntry({ blindSpot: null }))).toBeNull();
+  });
+
+  it("stays one sentence, because a message has twelve of these", () => {
+    const entry = fixtureEntry({ blindSpot: "scope-partly-estimated" });
+    const clause = digestCaveat(entry) ?? "";
+
+    expect(clause.split(". ")).toHaveLength(1);
   });
 });
