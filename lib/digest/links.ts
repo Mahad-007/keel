@@ -40,3 +40,32 @@ export function digestUrl(baseUrl: string, path: string): string {
   const base = baseUrl.replace(TRAILING_SLASH, "");
   return base === "" ? path : `${base}${path}`;
 }
+
+/**
+ * Where one project's line in the digest points.
+ *
+ * `projectPath` rather than a path written out here, so an id that needs
+ * escaping is escaped once, in the one place this app builds that address.
+ * Nothing this app generates needs it; a digest is also the one place an id
+ * ends up in somebody else's inbox, which is the wrong place to find out.
+ *
+ * The project rather than its health tab or its burn panel, because a reader
+ * who clicks a digest line has not decided what to do yet — they want the
+ * engagement, with its banner at the top saying the same thing the line said.
+ */
+export function digestProjectUrl(baseUrl: string, projectId: string): string {
+  return digestUrl(baseUrl, projectPath(projectId));
+}
+
+/**
+ * Where the digest sends a reader who wants the whole list.
+ *
+ * The health page, which is the one view that ranks every active engagement
+ * the same way the digest ranks the twelve it printed. It is the destination
+ * `describeOmitted` names in prose — "the health page ranks them all" — and
+ * this is that sentence's link, so the two cannot come to point at different
+ * pages.
+ */
+export function digestHealthUrl(baseUrl: string): string {
+  return digestUrl(baseUrl, HEALTH_PATH);
+}
