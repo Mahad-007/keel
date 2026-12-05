@@ -4,12 +4,16 @@ import { NO_FIGURE, REASON_CLAUSE } from "@/lib/health/words";
 import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 
 import { fixtureEntry } from "./fixtures";
-import { DIGEST_FIGURE_LABELS } from "./words";
+import {
+  describeRecordedWarning,
+  DIGEST_FIGURE_LABELS,
+} from "./words";
 import {
   digestBurned,
   digestContracted,
   digestFigures,
   digestReasonClause,
+  digestRecordClause,
 } from "./reading";
 
 describe("digestBurned", () => {
@@ -174,5 +178,59 @@ describe("digestReasonClause", () => {
     });
 
     expect(digestReasonClause(entry)).toBeNull();
+  });
+});
+
+describe("digestRecordClause", () => {
+  const RECORDED = {
+    recordedBand: "watch",
+    recordedReason: "contract-nearly-spent",
+  } as const;
+
+  it("says what a deteriorating project was flagged as before", () => {
+    const entry = fixtureEntry({ movement: "worsened", ...RECORDED });
+
+    expect(digestRecordClause(entry)).toBe(
+      describeRecordedWarning("watch", "contract-nearly-spent"),
+    );
+  });
+
+  it("says what a recovered project came back from", () => {
+    // The only thing on a good-news line a reader could act on.
+    const entry = fixtureEntry({ movement: "recovered", ...RECORDED });
+
+    expect(digestRecordClause(entry)).toContain("worth watching");
+  });
+
+  it("says nothing on a standing warning, which the line already says", () => {
+    const entry = fixtureEntry({ movement: "standing", ...RECORDED });
+
+    expect(digestRecordClause(entry)).toBeNull();
+  });
+
+  it("says nothing on an unreadable line, which shows the record above", () => {
+    const entry = fixtureEntry({ movement: "unreadable", ...RECORDED });
+
+    expect(digestRecordClause(entry)).toBeNull();
+  });
+
+  it("says nothing on a first warning, which has no record", () => {
+    const entry = fixtureEntry({
+      movement: "raised",
+      recordedBand: null,
+      recordedReason: null,
+    });
+
+    expect(digestRecordClause(entry)).toBeNull();
+  });
+
+  it("refuses half a record rather than writing half a sentence", () => {
+    const entry = fixtureEntry({
+      movement: "changed",
+      recordedBand: "over",
+      recordedReason: null,
+    });
+
+    expect(digestRecordClause(entry)).toBeNull();
   });
 });
