@@ -5,6 +5,7 @@ import { PLAIN_TEXT_MEDIA_TYPE } from "@/lib/text";
 
 import {
   DEFAULT_DIGEST_FORMAT,
+  DIGEST_FORMAT_LABELS,
   DIGEST_FORMATS,
   DIGEST_MEDIA_TYPES,
   isDigestFormat,
@@ -56,5 +57,18 @@ describe("DIGEST_MEDIA_TYPES", () => {
     for (const format of DIGEST_FORMATS) {
       expect(DIGEST_MEDIA_TYPES[format]).toContain("charset=utf-8");
     }
+  });
+});
+
+describe("DIGEST_FORMAT_LABELS", () => {
+  it("names every rendering", () => {
+    for (const format of DIGEST_FORMATS) {
+      expect(DIGEST_FORMAT_LABELS[format]).toBeTruthy();
+    }
+  });
+
+  it("says what each one is rather than which is better", () => {
+    expect(DIGEST_FORMAT_LABELS.html).toBe("HTML");
+    expect(DIGEST_FORMAT_LABELS.text).toBe("Plain text");
   });
 });

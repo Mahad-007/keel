@@ -64,3 +64,20 @@ export const DIGEST_MEDIA_TYPES: Record<DigestFormat, string> = {
   html: HTML_MEDIA_TYPE,
   text: PLAIN_TEXT_MEDIA_TYPE,
 };
+
+/**
+ * What each rendering is called where a reader picks between them.
+ *
+ * "HTML" and "Plain text", which are the two things somebody checking a
+ * message wants named — not "Rich" and "Simple", which say which one is
+ * better rather than what either is. A studio whose reader uses a terminal
+ * mail client is checking the plain-text part because it is the one they will
+ * receive, not because they want the lesser version.
+ *
+ * A record over the formats, so a third rendering is a compile error in the
+ * one file that has to have a word for it.
+ */
+export const DIGEST_FORMAT_LABELS: Record<DigestFormat, string> = {
+  html: "HTML",
+  text: "Plain text",
+};
