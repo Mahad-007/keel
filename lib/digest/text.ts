@@ -138,26 +138,45 @@ export function entryHeading(
 }
 
 /**
- * Every line under a heading, indented, with the absent ones left out.
+ * One line, wrapped to the width and prefixed — the first line one way, every
+ * continuation another.
  *
- * Indented so the block reads as one entry rather than as six sentences in a
- * column. A plain-text message has no rules, no borders and no weight to group
- * with — indentation is the only device it has, and without it twelve entries
- * of six lines each is seventy-two lines of undifferentiated text.
+ * Two prefixes because a continued line has to be distinguishable from a new
+ * one, and the width is taken off the deeper of them so that no line can
+ * overrun whichever it gets. Indentation is the only grouping device plain
+ * text has: without it twelve entries of six lines each is seventy-two lines
+ * of undifferentiated text, and with only one prefix a wrapped sentence and
+ * the sentence after it start in the same column.
+ */
+function wrapped(
+  line: string,
+  firstPrefix: string,
+  restPrefix: string,
+): readonly string[] {
+  const room =
+    DIGEST_TEXT_WIDTH - Math.max(firstPrefix.length, restPrefix.length);
+
+  return wrapText(line, room).map(
+    (part, index) => `${index === 0 ? firstPrefix : restPrefix}${part}`,
+  );
+}
+
+/**
+ * Every line under a heading, indented and wrapped, absences left out.
  *
- * `joinLines` for the absences, so a project with no caveat and no record
- * closes up rather than leaving two indented blanks where they would have
- * been.
+ * `wrapped` against the deeper of the two prefixes, which is the correction
+ * worth naming: wrapping to the width less the first indent and then printing
+ * a continuation two characters further in produces a line two characters past
+ * the budget. No clause the digest writes today lands in that window, which is
+ * exactly why it was worth fixing — a latent two-character overrun is found by
+ * the first studio with a long client name, in a message nobody can check.
  */
 function indented(lines: readonly (string | null)[]): string {
   return joinLines(
-    lines.flatMap((line) =>
+    lines.flatMap<string | null>((line) =>
       line === null
         ? [null]
-        : wrapText(line, DIGEST_TEXT_WIDTH - DIGEST_TEXT_INDENT.length).map(
-            (part, index) =>
-              `${index === 0 ? DIGEST_TEXT_INDENT : DIGEST_TEXT_CONTINUATION}${part}`,
-          ),
+        : wrapped(line, DIGEST_TEXT_INDENT, DIGEST_TEXT_CONTINUATION),
     ),
   );
 }
@@ -182,7 +201,7 @@ function indented(lines: readonly (string | null)[]): string {
  */
 export function entryText(line: DigestEntryReading, position: number): string {
   return joinLines([
-    entryHeading(line, position),
+    ...wrapped(entryHeading(line, position), "", DIGEST_TEXT_CONTINUATION),
     indented([
       verdictSentence(line),
       line.clause,
