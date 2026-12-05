@@ -447,3 +447,37 @@ export function describeRecordedWarning(
 ): string {
   return `The warning on record was ${RISK_BAND_PHRASES[band]}: ${REASON_CLAUSE[reason]}`;
 }
+
+/**
+ * What stands where the list would be when there is nothing to list.
+ *
+ * The line a quiet week needs, and the one it is easy to leave out because
+ * nothing is wrong without it: a message whose summary says "nothing at risk"
+ * and then simply stops is a message a reader cannot distinguish from one
+ * whose list failed to render. It has happened to everybody with an empty
+ * dashboard.
+ *
+ * It says both halves of what is absent, because "nothing to report" is
+ * ambiguous in exactly the way this digest exists to resolve. Nothing is
+ * flagged *and* nothing came off the list — no new warnings, no recoveries,
+ * no standing problems. A reader who had a project flagged last week needs to
+ * know this is not a week where it was quietly dropped.
+ */
+export const NOTHING_TO_LIST =
+  "No project is flagged and none came off the list, so there is nothing to show.";
+
+/**
+ * Where the digest sends a reader who wants more than it printed.
+ *
+ * The last line of both renderings, and the only one that is the same every
+ * week. A digest is a snapshot taken on a Monday morning; the health page is
+ * the live reading of the same studio, ranked the same way, and a reader who
+ * has decided to do something about a line wants it rather than the message.
+ *
+ * "Ranked the same way" is the part worth saying. Without it a reader who
+ * clicks through and finds eleven rows where the message had five has no way
+ * to tell whether they are looking at the same judgement — and the whole value
+ * of borrowing the portfolio's order and its words is that they are.
+ */
+export const DIGEST_FOOTER =
+  "The health page has every active project, ranked the same way.";
