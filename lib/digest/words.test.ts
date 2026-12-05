@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_ACTIVE_PROJECTS } from "@/lib/health/words";
+import {
+  NO_ACTIVE_PROJECTS,
+  REASON_CLAUSE,
+  RISK_BAND_PHRASES,
+} from "@/lib/health/words";
 
 import { buildWeeklyDigest } from "./digest";
 import {
@@ -17,6 +21,7 @@ import {
   DIGEST_MOVEMENT_PHRASES,
   describeDigest,
   describeDigestHistory,
+  describeRecordedWarning,
   describeOmitted,
   NOT_REPORTED_BEFORE,
   NOTHING_AT_RISK,
@@ -306,5 +311,26 @@ describe("describeDigestHistory", () => {
     });
 
     expect(describeDigestHistory(entry)).toBe(NOT_REPORTED_BEFORE);
+  });
+});
+
+describe("describeRecordedWarning", () => {
+  it("names the band and the comparison the record carried", () => {
+    expect(describeRecordedWarning("watch", "contract-nearly-spent")).toBe(
+      "The warning on record was worth watching: The contract is nearly spent.",
+    );
+  });
+
+  it("uses the health page's own words for both halves", () => {
+    const sentence = describeRecordedWarning("over", "contract-overspent");
+
+    expect(sentence).toContain(RISK_BAND_PHRASES.over);
+    expect(sentence).toContain(REASON_CLAUSE["contract-overspent"]);
+  });
+
+  it("is in the past tense, so it cannot be read as this week", () => {
+    expect(describeRecordedWarning("over", "burn-ahead-of-delivery")).toContain(
+      "was",
+    );
   });
 });
