@@ -100,3 +100,31 @@ export function wrapText(text: string, width: number): readonly string[] {
   lines.push(current);
   return lines;
 }
+
+/** Any run of whitespace, including the line breaks a name should not hold. */
+const WHITESPACE_RUN = /\s+/g;
+
+/**
+ * A value flattened to one line: every run of whitespace collapsed to a single
+ * space, and nothing left at either end.
+ *
+ * For values that are printed as part of a line rather than as a block. A
+ * project name is one of those, and a database will store a newline in one
+ * quite happily — the column is text and `requiredText` only trims the ends,
+ * so a name submitted by anything other than the form's single-line input can
+ * carry a line break into the middle of it.
+ *
+ * In HTML that is harmless: a newline is whitespace and the browser closes it
+ * up. In plain text it is structure. A name holding a newline does not merely
+ * break the indentation of a message — it can forge a line in it, because the
+ * layout of a plain-text digest *is* its line breaks, and a project called
+ * "Site rebuild\\n7. Recovered — Payments" renders as two entries, the second
+ * of which says a flagged engagement came good.
+ *
+ * So it is collapsed where a value enters a line, rather than where the line
+ * is laid out: the two renderers would otherwise each have to remember, and
+ * the one that forgot is the one that matters.
+ */
+export function collapseWhitespace(value: string): string {
+  return value.replace(WHITESPACE_RUN, " ").trim();
+}

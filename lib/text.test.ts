@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  collapseWhitespace,
   joinBlocks,
   joinLines,
   PLAIN_TEXT_MEDIA_TYPE,
@@ -83,6 +84,28 @@ describe("wrapText", () => {
   it("treats a width below one as no wrapping at all", () => {
     expect(wrapText("one two", 0)).toEqual(["one two"]);
     expect(wrapText("one two", Number.NaN)).toEqual(["one two"]);
+  });
+});
+
+describe("collapseWhitespace", () => {
+  it("leaves an ordinary name alone", () => {
+    expect(collapseWhitespace("Site rebuild")).toBe("Site rebuild");
+  });
+
+  it("collapses a line break, which is structure in plain text", () => {
+    // A name holding a newline can forge a line in a plain-text digest.
+    expect(collapseWhitespace("Site rebuild\n7. Recovered — Payments")).toBe(
+      "Site rebuild 7. Recovered — Payments",
+    );
+  });
+
+  it("collapses every kind and length of run to one space", () => {
+    expect(collapseWhitespace("a \t\r\n  b")).toBe("a b");
+  });
+
+  it("takes whitespace off both ends", () => {
+    expect(collapseWhitespace("  padded  ")).toBe("padded");
+    expect(collapseWhitespace("\n")).toBe("");
   });
 });
 
