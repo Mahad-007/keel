@@ -12,7 +12,7 @@ import {
 } from "@/lib/projects/detail";
 
 import type { DigestEntry } from "./entry";
-import { DIGEST_FIGURE_LABELS } from "./words";
+import { describeRecordedWarning, DIGEST_FIGURE_LABELS } from "./words";
 
 /**
  * One digest line, read: every string a renderer prints, decided once.
@@ -152,4 +152,37 @@ export function digestReasonClause(entry: DigestEntry): string | null {
   return entry.recordedReason === null
     ? null
     : REASON_CLAUSE[entry.recordedReason];
+}
+
+/**
+ * What the warning on record said, where that is not already what the line
+ * says.
+ *
+ * Three movements need it and three do not, and the three that do not are the
+ * reason this is a function rather than a field copied onto every line:
+ *
+ *   - **`raised`** has no record. Nothing to say.
+ *   - **`standing`** is on record saying exactly this. `sameWarning` decided
+ *     that, so repeating the record under the verdict would be the same
+ *     sentence twice on one line.
+ *   - **`unreadable`** shows the record *as* its verdict and reason, because
+ *     this week's figures could not be read. Saying it again below would be
+ *     the third copy.
+ *
+ * What is left is the three movements where the record disagrees with the line
+ * above it, and that disagreement is the whole value of a weekly message:
+ * `worsened` and `changed` say what it was before, and `recovered` says what
+ * it came back from — which is the only thing on a good-news line a reader
+ * could act on.
+ *
+ * Null without both halves of the record. A band with no reason or a reason
+ * with no band is a row written by something other than the sweep, and half a
+ * sentence about a warning is worse than none.
+ */
+export function digestRecordClause(entry: DigestEntry): string | null {
+  const { movement, recordedBand, recordedReason } = entry;
+  if (movement === "standing" || movement === "unreadable") return null;
+  if (recordedBand === null || recordedReason === null) return null;
+
+  return describeRecordedWarning(recordedBand, recordedReason);
 }
