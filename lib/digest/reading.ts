@@ -1,4 +1,9 @@
-import { gapCell, NO_FIGURE, shareCell } from "@/lib/health/words";
+import {
+  gapCell,
+  NO_FIGURE,
+  REASON_CLAUSE,
+  shareCell,
+} from "@/lib/health/words";
 import { formatMinutes } from "@/lib/minutes";
 import { formatCents } from "@/lib/money";
 import {
@@ -116,4 +121,35 @@ export function digestFigures(entry: DigestEntry): readonly DigestFigure[] {
     },
     { label: DIGEST_FIGURE_LABELS.gap, value: gapCell(entry.gap) },
   ];
+}
+
+/**
+ * Which comparison a digest line is explained by, or none it could name.
+ *
+ * This week's reason where there is one, which is four of the six movements.
+ *
+ * The record's reason where this week has none and the line's verdict is the
+ * record's too — an unreadable project, whose price or rate went missing.
+ * `digestEntryBand` falls back to the recorded band for exactly that case, and
+ * this is the same fallback applied to the clause beside it: a line reading
+ * "Over scope" with no reason under it would be a warning a reader cannot
+ * check *or* account for.
+ *
+ * Null for a recovery, which is the case this must not fall back on. A
+ * recovered project reads `healthy` now, and `REASON_CLAUSE` holds the reasons
+ * a project is *flagged* — printing the record's reason under an on-track
+ * verdict would put "Burn has passed the contract value" on the one line in
+ * the message that is good news. What it recovered from is a separate sentence
+ * about the record, which is what `digestRecordClause` is for.
+ *
+ * Null also for a flagged entry with no reason at all. Not reachable from
+ * `assessScopeCreep` — a flagged verdict is the worst of its own reasons — and
+ * the honest answer is an absent clause rather than a borrowed one.
+ */
+export function digestReasonClause(entry: DigestEntry): string | null {
+  if (entry.reason !== null) return REASON_CLAUSE[entry.reason];
+  if (entry.movement !== "unreadable") return null;
+  return entry.recordedReason === null
+    ? null
+    : REASON_CLAUSE[entry.recordedReason];
 }
