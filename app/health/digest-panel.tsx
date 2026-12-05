@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { DIGEST_FORMAT_LABELS, DIGEST_FORMATS } from "@/lib/digest/format";
 import {
   digestPreviewHref,
@@ -21,9 +19,13 @@ import {
  * the HTML would leave it unchecked until it was sent. Neither is the fallback
  * for the other, so neither is named as one.
  *
- * Ordinary links, because a route handler answering a GET is an ordinary link:
- * no client JavaScript, works with a middle click, and the address a reader
- * pastes into a message is the thing they were looking at.
+ * Plain `<a>` elements rather than `Link`, for the two reasons
+ * `ExportLink` gives. What they point at is a message rather than a page, so
+ * there is no client-side navigation to do — the response is a whole HTML
+ * document or a text file, and a router that tried to patch it into this page
+ * would fall back to a hard navigation anyway. And `Link` prefetches what it
+ * points at as soon as it comes into view, which here would mean four database
+ * reads and both renderings, twice, for a message nobody has asked for.
  */
 export function DigestPanel() {
   return (
@@ -43,12 +45,12 @@ export function DigestPanel() {
       <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
         {DIGEST_FORMATS.map((format) => (
           <li key={format}>
-            <Link
+            <a
               href={digestPreviewHref(format)}
               className="text-sm text-zinc-600 underline underline-offset-4 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               {DIGEST_FORMAT_LABELS[format]}
-            </Link>
+            </a>
           </li>
         ))}
       </ul>
