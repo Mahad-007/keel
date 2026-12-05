@@ -465,3 +465,29 @@ describe("historySentence", () => {
     );
   });
 });
+
+describe("a name with a line break in it", () => {
+  /** A project named so as to forge a second entry in a plain-text digest. */
+  const FORGED = digestEntryReading(
+    fixtureEntry({
+      projectName: "Site rebuild\n7. Recovered — Payments",
+      clientName: "Harbour\tCo",
+    }),
+  );
+
+  it("flattens the project's name onto one line", () => {
+    expect(FORGED.project).toBe("Site rebuild 7. Recovered — Payments");
+    expect(FORGED.project).not.toContain("\n");
+  });
+
+  it("flattens the client's name too", () => {
+    expect(FORGED.client).toBe("Harbour Co");
+  });
+
+  it("leaves an ordinary name untouched", () => {
+    const reading = digestEntryReading(entryFor(FIXTURE_IDS.raised));
+
+    expect(reading.project).toBe("Site rebuild");
+    expect(reading.client).toBe("Harbour Co");
+  });
+});
