@@ -4,19 +4,32 @@ import {
   BLIND_SPOT_CLAUSE,
   NO_FIGURE,
   REASON_CLAUSE,
+  RISK_BAND_LABELS,
 } from "@/lib/health/words";
 import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 
-import { fixtureEntry } from "./fixtures";
+import { buildWeeklyDigest } from "./digest";
+import {
+  FIXTURE_IDS,
+  FIXTURE_RECORDS,
+  FIXTURE_ROWS,
+  FIXTURE_TODAY,
+  fixtureEntry,
+} from "./fixtures";
 import {
   describeRecordedWarning,
   DIGEST_FIGURE_LABELS,
+  DIGEST_MOVEMENT_CLAUSE,
+  DIGEST_MOVEMENT_LABELS,
+  FIRST_REPORTED_IN_WEEK,
+  NOT_REPORTED_BEFORE,
 } from "./words";
 import {
   digestBurned,
   digestCaveat,
   digestContracted,
   digestFigures,
+  digestEntryReading,
   digestReasonClause,
   digestRecordClause,
 } from "./reading";
@@ -256,5 +269,86 @@ describe("digestCaveat", () => {
     const clause = digestCaveat(entry) ?? "";
 
     expect(clause.split(". ")).toHaveLength(1);
+  });
+});
+
+/** The fixture studio's digest, which the readings below are taken off. */
+const DIGEST = buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY);
+
+/** One entry of it, by the project it is about. */
+function entryFor(projectId: string) {
+  const entry = DIGEST.entries.find((line) => line.projectId === projectId);
+  if (entry === undefined) throw new Error(`no digest entry for ${projectId}`);
+  return entry;
+}
+
+describe("digestEntryReading", () => {
+  it("reads a first warning as the news it is", () => {
+    const reading = digestEntryReading(entryFor(FIXTURE_IDS.raised));
+
+    expect(reading.movement).toBe("raised");
+    expect(reading.heading).toBe(DIGEST_MOVEMENT_LABELS.raised);
+    expect(reading.project).toBe("Site rebuild");
+    expect(reading.client).toBe("Harbour Co");
+    expect(reading.verdict).toBe(RISK_BAND_LABELS.over);
+    expect(reading.record).toBeNull();
+    expect(reading.history).toBe(NOT_REPORTED_BEFORE);
+  });
+
+  it("gives a line a link to its own project", () => {
+    const reading = digestEntryReading(
+      entryFor(FIXTURE_IDS.raised),
+      "https://keel.example",
+    );
+
+    expect(reading.url).toBe(
+      `https://keel.example/projects/${FIXTURE_IDS.raised}`,
+    );
+  });
+
+  it("links relatively when it is given no base", () => {
+    const reading = digestEntryReading(entryFor(FIXTURE_IDS.raised));
+
+    expect(reading.url).toBe(`/projects/${FIXTURE_IDS.raised}`);
+  });
+
+  it("labels an unreadable line with the band on its record", () => {
+    // Its live band is `unassessed`, and filing an engagement last reported as
+    // over scope under "Not assessed" would be deferring to a deleted field.
+    const reading = digestEntryReading(entryFor(FIXTURE_IDS.unreadable));
+
+    expect(reading.verdict).toBe(RISK_BAND_LABELS.over);
+    expect(reading.reason).toBe(REASON_CLAUSE["contract-overspent"]);
+    expect(reading.caveat).toBe(BLIND_SPOT_CLAUSE["no-contract-value"]);
+  });
+
+  it("reads a recovery as on track, with what it came back from", () => {
+    const reading = digestEntryReading(entryFor(FIXTURE_IDS.recovered));
+
+    expect(reading.verdict).toBe(RISK_BAND_LABELS.healthy);
+    expect(reading.reason).toBeNull();
+    expect(reading.record).toContain("worth watching");
+  });
+
+  it("marks the one warning that began inside the week", () => {
+    const changed = digestEntryReading(entryFor(FIXTURE_IDS.changed));
+    const standing = digestEntryReading(entryFor(FIXTURE_IDS.standing));
+
+    expect(changed.newThisWeek).toBe(FIRST_REPORTED_IN_WEEK);
+    expect(standing.newThisWeek).toBeNull();
+  });
+
+  it("carries the movement's own clause on every line", () => {
+    for (const entry of DIGEST.entries) {
+      expect(digestEntryReading(entry).clause).toBe(
+        DIGEST_MOVEMENT_CLAUSE[entry.movement],
+      );
+    }
+  });
+
+  it("gives every line six figures, whatever can be read of it", () => {
+    for (const entry of DIGEST.entries) {
+      expect(digestEntryReading(entry).figures).toHaveLength(6);
+    }
   });
 });
