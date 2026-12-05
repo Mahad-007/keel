@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { joinLines, PLAIN_TEXT_MEDIA_TYPE } from "./text";
+import { joinBlocks, joinLines, PLAIN_TEXT_MEDIA_TYPE } from "./text";
 
 describe("joinLines", () => {
   it("puts one line after another", () => {
@@ -24,6 +24,26 @@ describe("joinLines", () => {
 
   it("leaves no newline on the end, so blocks compose", () => {
     expect(joinLines(["only"])).toBe("only");
+  });
+});
+
+describe("joinBlocks", () => {
+  it("leaves a blank line between one block and the next", () => {
+    expect(joinBlocks(["first", "second"])).toBe("first\n\nsecond");
+  });
+
+  it("closes the gap around a block that rendered to nothing", () => {
+    expect(joinBlocks(["first", "", "second"])).toBe("first\n\nsecond");
+    expect(joinBlocks(["first", null, "second"])).toBe("first\n\nsecond");
+  });
+
+  it("keeps the lines inside a block as they were", () => {
+    expect(joinBlocks(["one\ntwo", "three"])).toBe("one\ntwo\n\nthree");
+  });
+
+  it("joins nothing to nothing", () => {
+    expect(joinBlocks([])).toBe("");
+    expect(joinBlocks(["", null])).toBe("");
   });
 });
 
