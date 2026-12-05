@@ -1,6 +1,10 @@
-import { joinLines } from "@/lib/text";
+import { joinBlocks, joinLines } from "@/lib/text";
 
-import type { DigestEntryReading, DigestFigure } from "./reading";
+import type {
+  DigestEntryReading,
+  DigestFigure,
+  DigestReading,
+} from "./reading";
 
 /**
  * The digest as plain text.
@@ -180,5 +184,44 @@ export function entryText(line: DigestEntryReading, position: number): string {
       ...figuresLines(line.figures),
       line.url,
     ]),
+  ]);
+}
+
+/**
+ * Everything above the list: what this is, which week, and what it adds up to.
+ *
+ * Three lines, and the summary is separated from the other two by a blank one
+ * because it is the only one of the three a reader has to read. The title and
+ * the week identify the message — they are what somebody scans a folder for —
+ * and the summary is the message, on most weeks the whole of it.
+ *
+ * No rule under the title and no capitals. A plain-text mail full of `=====`
+ * is a mail that was laid out as if it were a document, and this one is read
+ * in a window of unknown width by somebody who has thirty seconds.
+ */
+export function headerText(reading: DigestReading): string {
+  return joinBlocks([
+    joinLines([reading.title, reading.week]),
+    reading.summary,
+  ]);
+}
+
+/**
+ * Everything under the list: what the figures are a reading of, and where to
+ * go for the rest.
+ *
+ * The basis first, because it is a caveat about what has just been read rather
+ * than an invitation to read more. A reader who stops at the end of the list
+ * has had the figures; this is the sentence that stops them subtracting two
+ * digests to get a week's burn.
+ *
+ * The link under the sentence that names it rather than inside it, for the
+ * reason every entry's link is on its own line: a URL inside a sentence takes
+ * the full stop with it when somebody copies it.
+ */
+export function footerText(reading: DigestReading): string {
+  return joinBlocks([
+    reading.basis,
+    joinLines([reading.footer, reading.healthUrl]),
   ]);
 }
