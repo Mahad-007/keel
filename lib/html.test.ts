@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeHtml, HTML_MEDIA_TYPE } from "./html";
+import { escapeHtml, htmlDocument, HTML_MEDIA_TYPE } from "./html";
 
 describe("escapeHtml", () => {
   it("leaves ordinary text alone", () => {
@@ -36,6 +36,43 @@ describe("escapeHtml", () => {
 
   it("answers the empty string with the empty string", () => {
     expect(escapeHtml("")).toBe("");
+  });
+});
+
+describe("htmlDocument", () => {
+  const document = htmlDocument("Keel weekly digest", "<p>Hello</p>");
+
+  it("opens with a doctype, so nothing renders in quirks mode", () => {
+    expect(document.startsWith("<!doctype html>")).toBe(true);
+  });
+
+  it("declares the encoding and the language", () => {
+    expect(document).toContain('<meta charset="utf-8">');
+    expect(document).toContain('<html lang="en">');
+  });
+
+  it("carries the title through to the head", () => {
+    expect(document).toContain("<title>Keel weekly digest</title>");
+  });
+
+  it("escapes the title, which is a value rather than markup", () => {
+    expect(htmlDocument("Castle & Co <b>", "")).toContain(
+      "<title>Castle &amp; Co &lt;b&gt;</title>",
+    );
+  });
+
+  it("puts the body in untouched, because it is markup already built", () => {
+    expect(document).toContain("<p>Hello</p>");
+  });
+
+  it("brings no styles of its own", () => {
+    expect(document).not.toContain("<style");
+    expect(document).not.toContain("font-family");
+  });
+
+  it("closes what it opened", () => {
+    expect(document.endsWith("</html>")).toBe(true);
+    expect(document).toContain("</body>");
   });
 });
 
