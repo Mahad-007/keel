@@ -1,4 +1,4 @@
-import type { DigestFigure, DigestReading } from "./reading";
+import type { DigestEntryReading, DigestFigure } from "./reading";
 
 /**
  * The digest as plain text.
@@ -67,4 +67,46 @@ export function figuresLines(
     lines.push(figuresLine(figures.slice(at, at + FIGURES_PER_LINE)));
   }
   return lines;
+}
+
+/**
+ * The heading of one entry: its position, what has happened to it, and whose
+ * engagement it is.
+ *
+ * Numbered, which is the one thing the text version does that the HTML one
+ * does not have to. A reader cannot point at a paragraph in a plain-text mail,
+ * and "the third one" is how somebody forwards a line of this to the person
+ * who has to deal with it. The number is also what makes the cap legible: a
+ * list that ends at 12 above a sentence saying 7 more are not listed is a
+ * message whose arithmetic a reader can check.
+ *
+ * The movement first and the project second, which is the opposite of how a
+ * table reads and right for a message. A digest is skimmed for what is new,
+ * not looked up by project — a reader scanning the left edge for "Newly
+ * flagged" finds it in one pass, where a list of project names makes them read
+ * every line to the dash.
+ */
+export function entryHeading(
+  line: DigestEntryReading,
+  position: number,
+): string {
+  return `${position}. ${line.heading} — ${line.project} · ${line.client}`;
+}
+
+/**
+ * The verdict of one entry, with the comparison behind it.
+ *
+ * Two claims on one line because they are read as one: "Over scope" says where
+ * the project is and "Burn has passed the contract value" says which
+ * comparison put it there. A reader who accepts the first does not read the
+ * second, and one who does not read the second has not been given a reason to
+ * disagree with the verdict.
+ *
+ * A full stop after the verdict, because `RISK_BAND_LABELS` are headings and
+ * this is a sentence. Where there is no reason — a recovery — the verdict is
+ * the whole line, and it still ends in a full stop rather than dangling.
+ */
+export function verdictLine(line: DigestEntryReading): string {
+  const { reason, verdict } = line;
+  return reason === null ? `${verdict}.` : `${verdict}. ${reason}`;
 }
