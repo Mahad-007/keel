@@ -322,3 +322,42 @@ export function digestEntryReading(
     figures: digestFigures(entry),
   };
 }
+
+/**
+ * A whole digest, as a renderer reads it.
+ *
+ * Everything above the list, the list, and everything under it — each piece a
+ * string that has already been decided, so the HTML renderer and the text
+ * renderer differ in layout and in nothing else. That is the whole point of
+ * the file: two renderings of one message must be the same message, and the
+ * only way to promise that is for the words to be chosen once.
+ *
+ * `nothingToList` and `omitted` are both nullable and they are not two
+ * spellings of the same absence. One says the studio had nothing to report;
+ * the other says the message is shorter than the studio. A week can have
+ * neither, either, or — with the cap set to nothing — both.
+ */
+export type DigestReading = {
+  /** What the message is called where it arrives. */
+  readonly subject: string;
+  /** What it is called at the top of itself. */
+  readonly title: string;
+  /** The week it reports on, as a heading. */
+  readonly week: string;
+  /** What it adds up to, in one line. */
+  readonly summary: string;
+
+  /** The lines, worst first. */
+  readonly entries: readonly DigestEntryReading[];
+  /** What stands in for the list when there is nothing in it. */
+  readonly nothingToList: string | null;
+  /** What the cap left out, or nothing where it left nothing out. */
+  readonly omitted: string | null;
+
+  /** What the figures are, and are not, a reading of. */
+  readonly basis: string;
+  /** Where to go for the whole studio. */
+  readonly footer: string;
+  /** The link under that sentence. */
+  readonly healthUrl: string;
+};
