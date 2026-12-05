@@ -12,17 +12,26 @@ import {
   hasContractValue,
   NO_CONTRACT_VALUE_LABEL,
 } from "@/lib/projects/detail";
+import { describeWeek } from "@/lib/time/week";
 
+import type { WeeklyDigest } from "./digest";
 import { digestEntryBand, type DigestEntry } from "./entry";
-import { digestProjectUrl } from "./links";
+import { digestHealthUrl, digestProjectUrl } from "./links";
 import type { DigestMovement } from "./movement";
 import {
+  describeDigest,
   describeDigestHistory,
+  describeOmitted,
   describeRecordedWarning,
   DIGEST_FIGURE_LABELS,
+  DIGEST_FOOTER,
+  DIGEST_TITLE,
+  digestBasis,
   digestMovementClause,
   digestMovementLabel,
+  digestSubject,
   FIRST_REPORTED_IN_WEEK,
+  NOTHING_TO_LIST,
 } from "./words";
 
 /**
@@ -361,3 +370,44 @@ export type DigestReading = {
   /** The link under that sentence. */
   readonly healthUrl: string;
 };
+
+/**
+ * A digest, read.
+ *
+ * The one call a renderer makes. Rows of prose in, no arithmetic left, and
+ * every string in the message chosen by the same function — which is what
+ * makes the HTML and the plain text two layouts of one thing rather than two
+ * messages that happen to be about the same week.
+ *
+ * `nothingToList` is decided here rather than by each renderer, and the
+ * condition is why: it is not simply an empty list. A digest capped at nothing
+ * has no entries and plenty to report, and the sentence "no project is
+ * flagged" over a studio with five that are would be the one outright lie this
+ * message could tell. So it is said only when there is nothing left out
+ * either, and `describeOmitted` speaks for the other case.
+ */
+export function digestReading(
+  digest: WeeklyDigest,
+  baseUrl = "",
+): DigestReading {
+  const entries = digest.entries.map((entry) =>
+    digestEntryReading(entry, baseUrl),
+  );
+  const omitted = describeOmitted(digest);
+
+  return {
+    subject: digestSubject(digest),
+    title: DIGEST_TITLE,
+    week: describeWeek(digest.week),
+    summary: describeDigest(digest),
+
+    entries,
+    nothingToList:
+      entries.length === 0 && omitted === null ? NOTHING_TO_LIST : null,
+    omitted,
+
+    basis: digestBasis(digest),
+    footer: DIGEST_FOOTER,
+    healthUrl: digestHealthUrl(baseUrl),
+  };
+}
