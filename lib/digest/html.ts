@@ -6,6 +6,7 @@ import {
   verdictSentence,
   type DigestEntryReading,
   type DigestFigure,
+  type DigestReading,
 } from "./reading";
 
 /**
@@ -221,5 +222,27 @@ export function entryHtml(line: DigestEntryReading): string {
       clauseHtml(DIGEST_HTML_STYLES.muted, line.caveat),
       figuresHtml(line.figures),
     ].join(""),
+  );
+}
+
+/**
+ * The list, as an ordered list.
+ *
+ * `<ol>` rather than a sequence of blocks, which is what gets the numbering
+ * the plain-text version builds by hand — and gets it as structure rather than
+ * as text, so a screen reader announces "4 of 6" and a reader forwarding the
+ * fourth item can say which. The numbers also make the cap legible: a list
+ * that stops at twelve above a sentence saying seven more exist is a message
+ * whose arithmetic a reader can check.
+ *
+ * Nothing at all for an empty list, rather than an empty `<ol>`, which in a
+ * mail client is a margin and an indent around nothing.
+ */
+export function entriesHtml(reading: DigestReading): string {
+  if (reading.entries.length === 0) return "";
+  return element(
+    "ol",
+    DIGEST_HTML_STYLES.list,
+    reading.entries.map(entryHtml).join(""),
   );
 }
