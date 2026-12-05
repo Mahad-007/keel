@@ -1,4 +1,4 @@
-import { escapeHtml } from "@/lib/html";
+import { escapeHtml, htmlDocument } from "@/lib/html";
 
 import { isDigestDevelopment } from "./movement";
 import {
@@ -285,4 +285,20 @@ export function digestBodyHtml(reading: DigestReading): string {
     DIGEST_HTML_STYLES.body,
     element("div", DIGEST_HTML_STYLES.frame, body),
   );
+}
+
+/**
+ * The digest as a whole HTML document.
+ *
+ * A document rather than a fragment, because what this produces is sent and
+ * served rather than embedded: a mail body is a document, and the preview
+ * route answers with one. A fragment would leave the doctype and the charset
+ * to each caller, which is two places for a message to arrive in quirks mode
+ * with its en dashes mangled.
+ *
+ * The subject is the document's title, so a preview in a browser tab says
+ * which week is on screen and a message saved to disk is named for it.
+ */
+export function digestHtml(reading: DigestReading): string {
+  return htmlDocument(reading.subject, digestBodyHtml(reading));
 }
