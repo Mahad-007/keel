@@ -1,0 +1,40 @@
+/**
+ * Plain text as a medium: how lines and blocks are joined, and what the
+ * resulting bytes are called over HTTP.
+ *
+ * None of this is about the digest. A weekly message goes out as HTML and as
+ * plain text, and the plain-text half is not a lesser version of the other one
+ * — it is what a reader on a phone, a terminal mail client or a screen reader
+ * gets, and it is the version that survives being forwarded into a ticket. So
+ * it needs laying out, and laying out text is joining lines and leaving blank
+ * lines between groups of them.
+ *
+ * It is a module rather than two `join` calls because of the nulls. Nearly
+ * every line of a digest entry is conditional — a project might have a caveat,
+ * a record, a figure that could not be read — and the shape that falls out at
+ * each call site is `[a, maybe && b, c].filter(Boolean).join("\n")`, which
+ * drops the empty string along with the absence and is written slightly
+ * differently every time.
+ */
+
+/** What plain text is called over HTTP, with the encoding it is written in. */
+export const PLAIN_TEXT_MEDIA_TYPE = "text/plain; charset=utf-8";
+
+/**
+ * Lines, one per row, with the absent ones left out.
+ *
+ * Null and undefined are dropped; an empty string is not. That is the whole
+ * distinction the function exists for: a caller passing `null` means "there is
+ * no caveat on this project", and a caller passing `""` means "a blank line
+ * goes here" — which is how a block that needs breathing room inside itself
+ * asks for it. `filter(Boolean)` conflates the two and silently closes the gap.
+ *
+ * No trailing newline. A block is a value to be joined with other blocks, and
+ * a trailing newline is a decision about what follows it rather than about
+ * what it is. `digestText` adds the final one, once, where the file ends.
+ */
+export function joinLines(
+  lines: readonly (string | null | undefined)[],
+): string {
+  return lines.filter((line) => line !== null && line !== undefined).join("\n");
+}
