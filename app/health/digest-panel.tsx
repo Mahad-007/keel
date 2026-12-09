@@ -1,6 +1,7 @@
 import { DIGEST_FORMAT_LABELS, DIGEST_FORMATS } from "@/lib/digest/format";
 import {
   digestPreviewHref,
+  digestPreviewLinkName,
   DIGEST_PREVIEW_BLURB,
   DIGEST_PREVIEW_TITLE,
 } from "@/lib/digest/route";
@@ -47,6 +48,7 @@ export function DigestPanel() {
           <li key={format}>
             <a
               href={digestPreviewHref(format)}
+              aria-label={digestPreviewLinkName(format)}
               className="text-sm text-zinc-600 underline underline-offset-4 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               {DIGEST_FORMAT_LABELS[format]}
