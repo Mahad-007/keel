@@ -361,6 +361,21 @@ export const DIGEST_FIGURE_LABELS = {
 export const NOT_REPORTED_BEFORE = "Not reported before.";
 
 /**
+ * How many warnings are on record, in words, with no days attached.
+ *
+ * The clause every history sentence opens with, pulled out because there is
+ * more than one sentence that needs it and "once" versus "3 times" is the sort
+ * of difference that drifts when it is spelled in two places.
+ *
+ * "once" rather than "1 times", and no day in it: what follows the comma is
+ * the caller's business, and one of the callers has no days to put there.
+ */
+function reportedCountPhrase(reportedCount: number): string {
+  if (reportedCount === 1) return "Reported once";
+  return `Reported ${reportedCount} times`;
+}
+
+/**
  * What has already been said about one project, and when.
  *
  * The one thing a digest knows that a live page does not, and the reason Day
@@ -388,21 +403,6 @@ export const NOT_REPORTED_BEFORE = "Not reported before.";
  * two things the same message says. Dropping the days loses the one part that
  * is genuinely missing and asserts nothing that is not on the record.
  */
-/**
- * How many warnings are on record, in words, with no days attached.
- *
- * The clause every history sentence opens with, pulled out because there is
- * more than one sentence that needs it and "once" versus "3 times" is the sort
- * of difference that drifts when it is spelled in two places.
- *
- * "once" rather than "1 times", and no day in it: what follows the comma is
- * the caller's business, and one of the callers has no days to put there.
- */
-function reportedCountPhrase(reportedCount: number): string {
-  if (reportedCount === 1) return "Reported once";
-  return `Reported ${reportedCount} times`;
-}
-
 export function describeDigestHistory(entry: DigestEntry): string {
   const { firstReportedOn, lastReportedOn, reportedCount } = entry;
   if (reportedCount < 1) return NOT_REPORTED_BEFORE;
