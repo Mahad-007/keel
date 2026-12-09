@@ -65,8 +65,25 @@ export function paragraph(text: string): string {
   return joinLines(wrapText(text, DIGEST_TEXT_WIDTH));
 }
 
-/** What separates two figures on a line: a middot with air around it. */
-export const FIGURE_SEPARATOR = " · ";
+/**
+ * What separates two things sharing a line: a middot with air around it.
+ *
+ * The heading's project and client as well as two figures, which is why it is
+ * named for the job. `INLINE_SEPARATOR_HTML` is the same decision spelled as
+ * an entity, and the two have to stay the same character: a reader with both
+ * parts of the message must not find one punctuated differently.
+ */
+export const INLINE_SEPARATOR = " · ";
+
+/**
+ * What separates the movement from the project it is about: an em dash.
+ *
+ * A constant because the heading is the one line both renderings build from
+ * the same three pieces, and `html.ts` has named its copy since the day it was
+ * written. Spelled out here, this was the one separator in the message that
+ * could be changed in one rendering and not the other.
+ */
+export const HEADING_SEPARATOR = " — ";
 
 /**
  * How many figures go on one line: three.
@@ -95,7 +112,7 @@ export const FIGURES_PER_LINE = 3;
 export function figuresLine(figures: readonly DigestFigure[]): string {
   return figures
     .map((figure) => `${figure.label} ${figure.value}`)
-    .join(FIGURE_SEPARATOR);
+    .join(INLINE_SEPARATOR);
 }
 
 /**
@@ -135,7 +152,13 @@ export function entryHeading(
   line: DigestEntryReading,
   position: number,
 ): string {
-  return `${position}. ${line.heading} — ${line.project} · ${line.client}`;
+  return [
+    `${position}. ${line.heading}`,
+    HEADING_SEPARATOR,
+    line.project,
+    INLINE_SEPARATOR,
+    line.client,
+  ].join("");
 }
 
 /**
