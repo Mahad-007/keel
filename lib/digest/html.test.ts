@@ -278,7 +278,17 @@ describe("digestHtml", () => {
 
   it("brings its styles inline, where a client cannot strip them", () => {
     expect(MARKUP).not.toContain("<style");
-    expect(MARKUP).toContain('style="margin:0;padding:24px');
+    expect(MARKUP).toContain(`style="${DIGEST_HTML_STYLES.body}"`);
+  });
+
+  it("takes the browser's margin off the body, so the background reaches", () => {
+    expect(MARKUP).toContain(`<body style="${DIGEST_HTML_STYLES.page}">`);
+    expect(MARKUP).not.toContain("<body>");
+  });
+
+  it("keeps the type and the padding on a div, which a client will keep", () => {
+    expect(DIGEST_HTML_STYLES.page).not.toContain("font:");
+    expect(DIGEST_HTML_STYLES.body).toContain("padding:24px");
   });
 
   it("carries no script of any kind", () => {

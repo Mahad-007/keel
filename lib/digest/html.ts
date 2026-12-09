@@ -50,7 +50,19 @@ import {
  * mode, in a terminal, and by people who cannot see it at all.
  */
 export const DIGEST_HTML_STYLES = {
-  body: "margin:0;padding:24px;background:#ffffff;color:#18181b;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
+  /**
+   * The document's own `<body>`, and the only rule here a mail client will
+   * not see — Gmail and Outlook both unwrap the body and keep what is inside
+   * it, which is why every other style below sits on a `div`.
+   *
+   * It exists for the preview, where the document is the whole page: a browser
+   * gives `<body>` an 8px margin, so the message's background stops 8px short
+   * of every edge and its 24px of padding reads as 32. The strip left over is
+   * the browser's canvas, which in dark mode is dark — a frame around a white
+   * message that looks like a rendering fault and is not in any client.
+   */
+  page: "margin:0;padding:0;background:#ffffff;",
+  body: "padding:24px;background:#ffffff;color:#18181b;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
   frame: "max-width:40rem;margin:0 auto;",
   title: "margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em;",
   week: "margin:2px 0 0;color:#52525b;",
@@ -300,5 +312,9 @@ export function digestBodyHtml(reading: DigestReading): string {
  * which week is on screen and a message saved to disk is named for it.
  */
 export function digestHtml(reading: DigestReading): string {
-  return htmlDocument(reading.subject, digestBodyHtml(reading));
+  return htmlDocument(
+    reading.subject,
+    digestBodyHtml(reading),
+    DIGEST_HTML_STYLES.page,
+  );
 }
