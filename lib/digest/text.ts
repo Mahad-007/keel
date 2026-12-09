@@ -49,7 +49,8 @@ const DIGEST_TEXT_CONTINUATION = `${DIGEST_TEXT_INDENT}  `;
  * It is not a limit the links obey. A project URL is one word and `wrapText`
  * will not break one, which is deliberate: a line that overruns is a line
  * somebody's client wraps for them, and a URL split across two is a link that
- * does not work.
+ * does not work. Every other line holds to the width, names included — the
+ * link lines are the exception and they are the only one.
  */
 export const DIGEST_TEXT_WIDTH = 78;
 
@@ -147,6 +148,13 @@ export function entryHeading(
  * text has: without it twelve entries of six lines each is seventy-two lines
  * of undifferentiated text, and with only one prefix a wrapped sentence and
  * the sentence after it start in the same column.
+ *
+ * Over-long words are broken, which is what makes "no line can overrun" true
+ * rather than nearly true. Nothing that reaches here holds an address — the
+ * entry's link is indented on its own, outside this — so the only word long
+ * enough to need it is a project or client name, and a studio that names an
+ * engagement in seventy-five unbroken characters gets a name over two lines
+ * instead of a message whose every entry starts in a different column.
  */
 function wrapped(
   line: string,
@@ -156,7 +164,7 @@ function wrapped(
   const room =
     DIGEST_TEXT_WIDTH - Math.max(firstPrefix.length, restPrefix.length);
 
-  return wrapText(line, room).map(
+  return wrapText(line, room, { breakLongWords: true }).map(
     (part, index) => `${index === 0 ? firstPrefix : restPrefix}${part}`,
   );
 }
