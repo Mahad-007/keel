@@ -79,6 +79,38 @@ describe("wrapText", () => {
 
   it("keeps a blank line a blank line", () => {
     expect(wrapText("", 10)).toEqual([""]);
+    expect(wrapText("", 10, { breakLongWords: true })).toEqual([""]);
+  });
+
+  it("breaks an over-long word where it is asked to", () => {
+    expect(
+      wrapText("Rebuild aaaaaaaaaaaaaaa end", 10, { breakLongWords: true }),
+    ).toEqual(["Rebuild", "aaaaaaaaaa", "aaaaa end"]);
+  });
+
+  it("holds the width over a word of nothing but one long token", () => {
+    const lines = wrapText("x".repeat(95), 12, { breakLongWords: true });
+
+    expect(lines).toHaveLength(8);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(12);
+    expect(lines.join("")).toBe("x".repeat(95));
+  });
+
+  it("leaves a word that already fits untouched when breaking", () => {
+    expect(wrapText("one two three", 10, { breakLongWords: true })).toEqual(
+      wrapText("one two three", 10),
+    );
+  });
+
+  it("splits a broken word between characters, never through one", () => {
+    const lines = wrapText("🚢".repeat(6), 5, { breakLongWords: true });
+
+    expect(lines.join("")).toBe("🚢".repeat(6));
+    for (const line of lines) expect(line).not.toContain("\ufffd");
+  });
+
+  it("leaves a character wider than the width whole and overrunning", () => {
+    expect(wrapText("🚢", 1, { breakLongWords: true })).toEqual(["🚢"]);
   });
 
   it("treats a width below one as no wrapping at all", () => {
