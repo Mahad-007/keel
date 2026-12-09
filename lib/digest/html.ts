@@ -108,7 +108,15 @@ export function figureHtml(figure: DigestFigure): string {
 }
 
 /**
- * What separates two figures: the middot the text version uses, as an entity.
+ * What separates two things sharing a line: the middot the text version uses,
+ * as an entity.
+ *
+ * Named for the job rather than for the figures, because the figures are not
+ * the only ones doing it — the heading puts it between a project and its
+ * client too. Under the old name a change to what separates two figures would
+ * have moved the heading as well, in a message nobody can check after it is
+ * sent. Both call sites use it deliberately: the message has one inline
+ * separator and this is it.
  *
  * An entity rather than the character, and the rule it follows is worth
  * stating once for the file: punctuation *this module writes* goes out as an
@@ -118,7 +126,7 @@ export function figureHtml(figure: DigestFigure): string {
  * mangles the character, and the punctuation is the half of that this module
  * can do anything about.
  */
-export const FIGURE_SEPARATOR_HTML = " &middot; ";
+export const INLINE_SEPARATOR_HTML = " &middot; ";
 
 /**
  * All six figures of one entry, on one wrapping line.
@@ -131,7 +139,7 @@ export const FIGURE_SEPARATOR_HTML = " &middot; ";
 export function figuresHtml(figures: readonly DigestFigure[]): string {
   return paragraphHtml(
     DIGEST_HTML_STYLES.figures,
-    figures.map(figureHtml).join(FIGURE_SEPARATOR_HTML),
+    figures.map(figureHtml).join(INLINE_SEPARATOR_HTML),
   );
 }
 
@@ -182,7 +190,7 @@ export function entryHeadingHtml(line: DigestEntryReading): string {
         : movement,
       HEADING_SEPARATOR_HTML,
       linkHtml(line.url, line.project),
-      FIGURE_SEPARATOR_HTML,
+      INLINE_SEPARATOR_HTML,
       escapeHtml(line.client),
     ].join(""),
   );
