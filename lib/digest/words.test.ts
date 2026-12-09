@@ -303,14 +303,41 @@ describe("describeDigestHistory", () => {
     );
   });
 
-  it("falls back rather than printing a span with nothing in it", () => {
+  it("keeps the count when there are no days to span", () => {
     const entry = fixtureEntry({
       reportedCount: 3,
       firstReportedOn: null,
       lastReportedOn: null,
     });
 
-    expect(describeDigestHistory(entry)).toBe(NOT_REPORTED_BEFORE);
+    expect(describeDigestHistory(entry)).toBe("Reported 3 times.");
+  });
+
+  it("keeps a single warning's count when its day is missing", () => {
+    const entry = fixtureEntry({
+      reportedCount: 1,
+      firstReportedOn: null,
+      lastReportedOn: null,
+    });
+
+    expect(describeDigestHistory(entry)).toBe("Reported once.");
+  });
+
+  it("never denies a record it has a count for", () => {
+    for (const reportedCount of [1, 2, 9]) {
+      for (const days of [
+        { firstReportedOn: null, lastReportedOn: "2026-10-12" },
+        { firstReportedOn: "2026-10-12", lastReportedOn: null },
+        { firstReportedOn: null, lastReportedOn: null },
+      ]) {
+        const line = describeDigestHistory(
+          fixtureEntry({ reportedCount, ...days }),
+        );
+
+        expect(line).not.toBe(NOT_REPORTED_BEFORE);
+        expect(line).toContain("Reported");
+      }
+    }
   });
 });
 

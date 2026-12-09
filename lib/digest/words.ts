@@ -378,10 +378,15 @@ export const NOT_REPORTED_BEFORE = "Not reported before.";
  * A count of one says "once" and gives the day, because "Reported 1 times" is
  * a typo and "Reported once, Oct 12 – Oct 12" is arithmetic nobody asked for.
  *
- * A count with no dates behind it falls back to the no-record sentence. Not
- * reachable from `digestEntry`, which takes all three off the same record, but
- * the entry's type allows it and the alternative at this spot is a sentence
- * reading "Reported 3 times, null to null" in somebody's inbox.
+ * A count with no dates behind it keeps the count and drops the span. Not
+ * reachable from `digestEntry`, which takes all three off the same record, and
+ * the columns are `notNull` besides — but the entry's type allows it, and the
+ * two other things this could do are both worse. "Reported 3 times, null to
+ * null" is a sentence in somebody's inbox. "Not reported before." is a lie:
+ * the heading above it says the warning is not news and the summary counts it
+ * among the ones already reported, so a line denying the record contradicts
+ * two things the same message says. Dropping the days loses the one part that
+ * is genuinely missing and asserts nothing that is not on the record.
  */
 /**
  * How many warnings are on record, in words, with no days attached.
@@ -403,9 +408,7 @@ export function describeDigestHistory(entry: DigestEntry): string {
   if (reportedCount < 1) return NOT_REPORTED_BEFORE;
 
   const counted = reportedCountPhrase(reportedCount);
-  if (firstReportedOn === null || lastReportedOn === null) {
-    return NOT_REPORTED_BEFORE;
-  }
+  if (firstReportedOn === null || lastReportedOn === null) return `${counted}.`;
 
   if (reportedCount === 1) {
     return `${counted}, on ${formatDate(firstReportedOn)}.`;
