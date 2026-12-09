@@ -1,5 +1,6 @@
 import {
   DEFAULT_DIGEST_FORMAT,
+  DIGEST_FORMAT_LABELS,
   FORMAT_PARAM,
   type DigestFormat,
 } from "./format";
@@ -72,3 +73,23 @@ export function digestPreviewHref(
  */
 export const DIGEST_PREVIEW_BLURB =
   "The message for the last complete week: what is at risk, what changed since it was reported, and what came off the list. Generated from the same assessment as the table above.";
+
+/**
+ * What one of the two links is called when it is read aloud rather than
+ * looked at.
+ *
+ * The visible words are "HTML" and "Plain text", which is all a reader
+ * scanning the panel needs — the heading above them says what they are links
+ * to. A links list has no heading in it. Somebody moving through the page by
+ * link hears "HTML", which out of that context is not a thing anybody can act
+ * on, and the two links are indistinguishable from any other pair on a page
+ * that offered a file two ways.
+ *
+ * It *adds* rather than replaces, visible words first, for the reason
+ * `exportLinkName` does: an accessible name that dropped them would leave
+ * somebody driving the page by voice saying "HTML" at a link of that name and
+ * having nothing happen.
+ */
+export function digestPreviewLinkName(format: DigestFormat): string {
+  return `${DIGEST_FORMAT_LABELS[format]}, a preview of the weekly digest`;
+}
