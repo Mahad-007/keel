@@ -198,6 +198,12 @@ function indented(lines: readonly (string | null)[]): string {
  *
  * The link is last and on its own line, because that is where a mail client
  * can find it and a reader can copy it without taking a full stop with them.
+ * It is indented by hand rather than passed through `indented`, which is the
+ * one thing here worth explaining: everything in that block may be broken at
+ * the width if it has to be, and an address may not. Wrapping it changed
+ * nothing — a URL is one word — but it put the one unbreakable line in the
+ * list of breakable ones, which is the sort of thing a later change gets
+ * wrong silently.
  */
 export function entryText(line: DigestEntryReading, position: number): string {
   return joinLines([
@@ -209,8 +215,8 @@ export function entryText(line: DigestEntryReading, position: number): string {
       historySentence(line),
       line.caveat,
       ...figuresLines(line.figures),
-      line.url,
     ]),
+    `${DIGEST_TEXT_INDENT}${line.url}`,
   ]);
 }
 
