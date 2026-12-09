@@ -69,9 +69,7 @@ export const DIGEST_TEXT_WIDTH = 78;
  * rather than for as long as none of them contains a long token.
  */
 export function paragraph(text: string): string {
-  return joinLines(
-    wrapText(text, DIGEST_TEXT_WIDTH, { breakLongWords: true }),
-  );
+  return joinLines(wrapText(text, DIGEST_TEXT_WIDTH, { breakLongWords: true }));
 }
 
 /**
@@ -204,6 +202,11 @@ function wrapped(
 /**
  * Every line under a heading, indented and wrapped, absences left out.
  *
+ * The absences go before the wrapping rather than through it. `joinLines`
+ * drops a null wherever it finds one, so carrying it two calls further only to
+ * discard it there made the wrap signature say it handled something it did
+ * not.
+ *
  * `wrapped` against the deeper of the two prefixes, which is the correction
  * worth naming: wrapping to the width less the first indent and then printing
  * a continuation two characters further in produces a line two characters past
@@ -213,11 +216,11 @@ function wrapped(
  */
 function indented(lines: readonly (string | null)[]): string {
   return joinLines(
-    lines.flatMap<string | null>((line) =>
-      line === null
-        ? [null]
-        : wrapped(line, DIGEST_TEXT_INDENT, DIGEST_TEXT_CONTINUATION),
-    ),
+    lines
+      .filter((line) => line !== null)
+      .flatMap((line) =>
+        wrapped(line, DIGEST_TEXT_INDENT, DIGEST_TEXT_CONTINUATION),
+      ),
   );
 }
 
