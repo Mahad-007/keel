@@ -6,7 +6,12 @@ import {
   FIXTURE_ROWS,
   FIXTURE_TODAY,
 } from "./fixtures";
+import {
+  HEADING_SEPARATOR_HTML,
+  INLINE_SEPARATOR_HTML,
+} from "./html";
 import { renderDigest } from "./render";
+import { HEADING_SEPARATOR, INLINE_SEPARATOR } from "./text";
 
 /** The fixture studio's week, rendered both ways. */
 const DIGEST = buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY);
@@ -72,5 +77,30 @@ describe("renderDigest", () => {
     expect(quiet.html).toContain("No project is flagged");
     expect(quiet.text).toContain("No project is flagged");
     expect(quiet.subject).toBe(RENDERED.subject);
+  });
+});
+
+describe("the punctuation the two renderings share", () => {
+  /** The entities `html.ts` writes, against the characters `text.ts` does. */
+  const ENTITIES: Record<string, string> = {
+    "·": "&middot;",
+    "—": "&mdash;",
+  };
+
+  /** One renderer's separator spelled the way the other one spells it. */
+  function asEntities(separator: string): string {
+    return separator.replace(/[·—]/g, (character) => ENTITIES[character]);
+  }
+
+  it("separates a heading's parts with the same characters in both", () => {
+    // The heading is the one line both renderings assemble from the same
+    // three pieces, so it is the one that can be repunctuated in one of them.
+    expect(asEntities(HEADING_SEPARATOR)).toBe(HEADING_SEPARATOR_HTML);
+    expect(asEntities(INLINE_SEPARATOR)).toBe(INLINE_SEPARATOR_HTML);
+  });
+
+  it("puts the same punctuation around a real heading in both parts", () => {
+    expect(RENDERED.text).toContain("Site rebuild · Harbour Co");
+    expect(RENDERED.html).toContain("Site rebuild</a> &middot; Harbour Co");
   });
 });
