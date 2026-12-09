@@ -60,9 +60,18 @@ export const DIGEST_TEXT_WIDTH = 78;
  * The summary and the basis are the two sentences in this message long enough
  * to need it — both are a hundred-odd characters, and both sit flush against
  * the left margin where there is no indent to subtract.
+ *
+ * Breaking an over-long word, like `wrapped`. Nothing that reaches here holds
+ * an address — `footerText` keeps `healthUrl` on its own line rather than
+ * passing it through — and every sentence it does get is built from counts and
+ * constants in `words.ts`. That is true today and this is what stops it being
+ * load-bearing: the width holds whatever a sentence turns out to contain,
+ * rather than for as long as none of them contains a long token.
  */
 export function paragraph(text: string): string {
-  return joinLines(wrapText(text, DIGEST_TEXT_WIDTH));
+  return joinLines(
+    wrapText(text, DIGEST_TEXT_WIDTH, { breakLongWords: true }),
+  );
 }
 
 /**
