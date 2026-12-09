@@ -62,6 +62,36 @@ export function joinBlocks(
 }
 
 /**
+ * One word as pieces no wider than the width, split where it has to be.
+ *
+ * By character rather than by `slice`, so a name holding anything outside the
+ * basic plane is not cut through the middle of a character and turned into two
+ * replacement glyphs. A single character wider than the whole width is left
+ * whole and overruns by whatever it is worth — mangling it would be the one
+ * outcome worse than a long line.
+ *
+ * A word that already fits comes back as itself, so the caller's loop does not
+ * have to know whether anything happened.
+ */
+function breakWord(word: string, width: number): readonly string[] {
+  if (word.length <= width) return [word];
+
+  const parts: string[] = [];
+  let part = "";
+
+  for (const character of word) {
+    if (part !== "" && part.length + character.length > width) {
+      parts.push(part);
+      part = "";
+    }
+    part += character;
+  }
+
+  if (part !== "") parts.push(part);
+  return parts;
+}
+
+/**
  * A paragraph broken into lines no wider than a given number of characters.
  *
  * Plain text has no reflow. A browser wraps a paragraph to the window it is in
@@ -72,28 +102,41 @@ export function joinBlocks(
  * the width is a decision somebody made rather than a property of a window
  * nobody can see.
  *
- * Greedy and on spaces only. A word longer than the width goes on a line of
- * its own and overruns it, rather than being broken — the long words in this
- * app are URLs, and a URL broken across two lines is a URL that does not work
- * and that nobody can see is broken.
+ * Greedy and on spaces only. A word longer than the width overruns the line it
+ * is on rather than being broken, because the long words in this app are URLs
+ * and a URL broken across two lines is a URL that does not work and that
+ * nobody can see is broken.
+ *
+ * `breakLongWords` is for the lines that hold no URL. The other long words in
+ * this app are names somebody typed, and a project called ninety characters of
+ * unbroken text is not a link anybody will click — it is one line pushed past
+ * the width, taking the message's whole layout with it on a client that does
+ * not reflow. A caller that knows a line carries no address asks for the break
+ * and keeps the budget; the line with the address on it does not.
  *
  * A width below one would loop forever or produce empty lines; it is treated
  * as no wrapping at all, which is the reading that loses nothing. The empty
  * string wraps to one empty line, so a blank line stays a blank line rather
  * than disappearing out of a block that asked for one.
  */
-export function wrapText(text: string, width: number): readonly string[] {
+export function wrapText(
+  text: string,
+  width: number,
+  { breakLongWords = false }: { breakLongWords?: boolean } = {},
+): readonly string[] {
   if (!(Number.isFinite(width) && width >= 1)) return [text];
 
   const lines: string[] = [];
   let current = "";
 
   for (const word of text.split(" ")) {
-    if (current === "") current = word;
-    else if (current.length + 1 + word.length <= width) current += ` ${word}`;
-    else {
-      lines.push(current);
-      current = word;
+    for (const part of breakLongWords ? breakWord(word, width) : [word]) {
+      if (current === "") current = part;
+      else if (current.length + 1 + part.length <= width) current += ` ${part}`;
+      else {
+        lines.push(current);
+        current = part;
+      }
     }
   }
 
