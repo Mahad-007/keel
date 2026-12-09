@@ -74,13 +74,25 @@ export function escapeHtml(value: string): string {
  * function. The digest brings its own, inline, where a mail client will not
  * strip it.
  *
+ * `bodyStyle` is the one exception, and it is an argument rather than a
+ * default for that reason. A browser gives `<body>` an 8px margin, and the
+ * caller is the only one who knows whether that matters — for a message whose
+ * own markup paints a background, it is a strip of the browser's canvas around
+ * the whole thing, which in dark mode is a frame nobody designed. Left out,
+ * the element comes out bare and nothing is decided on the caller's behalf.
+ *
  * The title is escaped and the body is not, which is the asymmetry to be
  * careful about: a title is a value, and a body is markup that has already
  * been built — escaping it here would show a reader their own tags. Every
  * value that goes into a body goes through `escapeHtml` where it is
- * interpolated.
+ * interpolated. `bodyStyle` is markup too — a style attribute written by the
+ * caller, never a value read from anywhere.
  */
-export function htmlDocument(title: string, body: string): string {
+export function htmlDocument(
+  title: string,
+  body: string,
+  bodyStyle = "",
+): string {
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -89,7 +101,7 @@ export function htmlDocument(title: string, body: string): string {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
     "</head>",
-    "<body>",
+    bodyStyle === "" ? "<body>" : `<body style="${bodyStyle}">`,
     body,
     "</body>",
     "</html>",

@@ -70,6 +70,17 @@ describe("htmlDocument", () => {
     expect(document).not.toContain("font-family");
   });
 
+  it("leaves the body bare where the caller styles nothing", () => {
+    expect(document).toContain("<body>");
+    expect(document).not.toContain("<body style");
+  });
+
+  it("styles the body where the caller has something to say about it", () => {
+    expect(htmlDocument("Keel", "<p>Hello</p>", "margin:0;")).toContain(
+      '<body style="margin:0;">',
+    );
+  });
+
   it("closes what it opened", () => {
     expect(document.endsWith("</html>")).toBe(true);
     expect(document).toContain("</body>");
