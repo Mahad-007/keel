@@ -355,6 +355,35 @@ describe("a studio whose names are long", () => {
       expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
     }
   });
+
+  it("breaks a name no space in it can break", () => {
+    const unbroken = digestEntryReading(
+      fixtureEntry({ projectName: `Portal${"x".repeat(90)}` }),
+    );
+    const lines = entryText(unbroken, 1).split("\n");
+
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+    // Broken across lines, but every character of it still in the message.
+    expect(lines.map((line) => line.trim()).join("")).toContain(
+      "x".repeat(90),
+    );
+  });
+
+  it("leaves the link whole even where it is the line that overruns", () => {
+    const unbroken = digestEntryReading(
+      fixtureEntry({ projectName: "z".repeat(120) }),
+      `https://keel.example/${"q".repeat(90)}`,
+    );
+    const lines = entryText(unbroken, 1).split("\n");
+    const link = lines.filter((line) => line.includes("https://"));
+
+    expect(link).toHaveLength(1);
+    expect(link[0].trim()).toBe(
+      `https://keel.example/${"q".repeat(90)}/projects/prj_1`,
+    );
+  });
 });
 
 describe("a name that tries to forge an entry", () => {
