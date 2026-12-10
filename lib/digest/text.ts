@@ -2,7 +2,6 @@ import { joinBlocks, joinLines, wrapText } from "@/lib/text";
 
 import {
   historySentence,
-  verdictSentence,
   type DigestEntryReading,
   type DigestFigure,
   type DigestReading,
@@ -251,7 +250,7 @@ export function entryText(line: DigestEntryReading, position: number): string {
   return joinLines([
     ...wrapped(entryHeading(line, position), "", DIGEST_TEXT_CONTINUATION),
     indented([
-      verdictSentence(line),
+      line.verdict,
       line.clause,
       line.record,
       historySentence(line),

@@ -279,10 +279,8 @@ export type DigestEntryReading = {
   /** Where the line points. */
   readonly url: string;
 
-  /** The verdict the line stands on, in the project banner's words. */
+  /** The verdict the line stands on, with the comparison behind it. */
   readonly verdict: string;
-  /** Which comparison explains it, or nothing it could name. */
-  readonly reason: string | null;
   /** What has happened to it since anybody was told. */
   readonly clause: string;
   /** What the warning on record said, where the line disagrees with it. */
@@ -342,8 +340,10 @@ export function digestEntryReading(
     client: collapseWhitespace(entry.clientName),
     url: digestProjectUrl(baseUrl, entry.projectId),
 
-    verdict: riskBandLabel(digestEntryBand(entry)),
-    reason: digestReasonClause(entry),
+    verdict: verdictSentence(
+      riskBandLabel(digestEntryBand(entry)),
+      digestReasonClause(entry),
+    ),
     clause: digestMovementClause(entry.movement),
     record: digestRecordClause(entry),
     caveat: digestCaveat(entry),
@@ -443,18 +443,25 @@ export function digestReading(
  * who accepts the first does not read the second, and one who has not been
  * given the second has no way to disagree with the first.
  *
- * Here rather than in either renderer, because joining them is a decision
- * about the prose and not about the layout — and a decision made twice is one
- * the two renderings can come to make differently. The fields stay separate on
- * the reading so a renderer that wanted them apart could have them; neither
- * does, which is the point.
+ * Joined into the reading rather than left as two fields for the renderers to
+ * join. It had been two, with this function exported beside them and a note
+ * saying a renderer that wanted them apart could have them — and neither ever
+ * did. What that shape actually offered was the one outcome the paragraph
+ * above says must not happen: a renderer printing `verdict` on its own, with
+ * the reason silently dropped and nothing in the type or the tests to say so.
+ *
+ * It takes the two pieces rather than a line, so it can be read and tested as
+ * the sentence rule it is, and so a renderer holding a reading has nothing to
+ * pass it.
  *
  * A full stop after the verdict, because `RISK_BAND_LABELS` are headings and
  * this is a sentence. Where there is no reason — a recovery — the verdict is
  * the whole sentence and still ends in one rather than dangling.
  */
-export function verdictSentence(line: DigestEntryReading): string {
-  const { reason, verdict } = line;
+export function verdictSentence(
+  verdict: string,
+  reason: string | null,
+): string {
   return reason === null ? `${verdict}.` : `${verdict}. ${reason}`;
 }
 

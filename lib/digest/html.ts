@@ -3,7 +3,6 @@ import { escapeHtml, htmlDocument } from "@/lib/html";
 import { isDigestDevelopment } from "./movement";
 import {
   historySentence,
-  verdictSentence,
   type DigestEntryReading,
   type DigestFigure,
   type DigestReading,
@@ -232,10 +231,7 @@ export function entryHtml(line: DigestEntryReading): string {
     DIGEST_HTML_STYLES.item,
     [
       entryHeadingHtml(line),
-      paragraphHtml(
-        DIGEST_HTML_STYLES.clause,
-        escapeHtml(verdictSentence(line)),
-      ),
+      paragraphHtml(DIGEST_HTML_STYLES.clause, escapeHtml(line.verdict)),
       clauseHtml(DIGEST_HTML_STYLES.clause, line.clause),
       clauseHtml(DIGEST_HTML_STYLES.muted, line.record),
       clauseHtml(DIGEST_HTML_STYLES.muted, historySentence(line)),

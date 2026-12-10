@@ -304,7 +304,9 @@ describe("digestEntryReading", () => {
     expect(reading.heading).toBe(DIGEST_MOVEMENT_LABELS.raised);
     expect(reading.project).toBe("Site rebuild");
     expect(reading.client).toBe("Harbour Co");
-    expect(reading.verdict).toBe(RISK_BAND_LABELS.over);
+    expect(reading.verdict).toBe(
+      `${RISK_BAND_LABELS.over}. ${REASON_CLAUSE["contract-overspent"]}`,
+    );
     expect(reading.record).toBeNull();
     expect(reading.history).toBe(NOT_REPORTED_BEFORE);
   });
@@ -331,16 +333,16 @@ describe("digestEntryReading", () => {
     // over scope under "Not assessed" would be deferring to a deleted field.
     const reading = digestEntryReading(entryFor(FIXTURE_IDS.unreadable));
 
-    expect(reading.verdict).toBe(RISK_BAND_LABELS.over);
-    expect(reading.reason).toBe(REASON_CLAUSE["contract-overspent"]);
+    expect(reading.verdict).toBe(
+      `${RISK_BAND_LABELS.over}. ${REASON_CLAUSE["contract-overspent"]}`,
+    );
     expect(reading.caveat).toBe(BLIND_SPOT_CLAUSE["no-contract-value"]);
   });
 
   it("reads a recovery as on track, with what it came back from", () => {
     const reading = digestEntryReading(entryFor(FIXTURE_IDS.recovered));
 
-    expect(reading.verdict).toBe(RISK_BAND_LABELS.healthy);
-    expect(reading.reason).toBeNull();
+    expect(reading.verdict).toBe(`${RISK_BAND_LABELS.healthy}.`);
     expect(reading.record).toContain("worth watching");
   });
 
@@ -426,18 +428,19 @@ describe("digestReading", () => {
 
 describe("verdictSentence", () => {
   it("says where the project is and which comparison put it there", () => {
-    expect(verdictSentence(fixtureLine("Site rebuild"))).toBe(
+    expect(fixtureLine("Site rebuild").verdict).toBe(
       "Over scope. Burn has passed the contract value.",
     );
   });
 
   it("ends the verdict in a full stop where there is no reason", () => {
     // A recovery, which reads as on track and has nothing left to explain.
-    expect(verdictSentence(fixtureLine("Newsletter build"))).toBe("On track.");
+    expect(fixtureLine("Newsletter build").verdict).toBe("On track.");
+    expect(verdictSentence("On track", null)).toBe("On track.");
   });
 
   it("gives an unreadable line the verdict its record carried", () => {
-    expect(verdictSentence(fixtureLine("Security audit"))).toBe(
+    expect(fixtureLine("Security audit").verdict).toBe(
       "Over scope. Burn has passed the contract value.",
     );
   });
