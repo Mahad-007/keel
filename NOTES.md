@@ -1741,3 +1741,42 @@ exists to make testable: the message is about the engagements the page ranks
 rather than a second query's idea of them, and `weeklyDigestFrom` is the two
 steps in order, pure, where a test can assert that the digest served is the
 same judgement the table shows.
+
+## The two things a plain-text message can get wrong (Day 042)
+
+**A line that overruns.** Plain text has no reflow: a long line arrives as a
+long line, and what happens to it depends on the client — some wrap, some
+scroll sideways, and some quote it into a reply at eighty columns and leave a
+ragged half-line under every full one. So the width is a decision made here,
+78 columns, which survives one level of reply quoting. Two corrections landed
+on 2026-12-09 and both were latent rather than visible: `wrapped` now takes
+the width off the *deeper* of its two prefixes, because wrapping to the width
+less the first indent and then printing a continuation two characters further
+in produces a line two characters past the budget; and `wrapText` grew a
+`breakLongWords` option so a name with no space in it is broken rather than
+pushing one line past the width and taking the layout with it. No clause the
+digest writes today lands in either window, which is exactly why they were
+worth fixing — a latent two-character overrun is found by the first studio with
+a long client name, in a message nobody can check after it is sent.
+
+The one exception is the link lines, and they are an exception on purpose. A
+URL is one word and breaking it produces a link that does not work and that
+nobody can see is broken. Each entry's address is indented by hand, outside
+the breakable block, so the one unbreakable line is not sitting in the list of
+breakable ones for a later change to get wrong silently.
+
+**A line that was forged.** The layout of a plain-text digest *is* its line
+breaks, so a value carrying one can invent an entry. A project called
+`Site rebuild\n7. Recovered — Payments` would render as two lines, the second
+of which says a flagged engagement came good. `collapseWhitespace` is applied
+in `digestEntryReading`, where the two names — the only free text in the
+message — enter a line, rather than in the text renderer: the renderer that
+forgot would be the one anybody read.
+
+The security pass found nothing to report, and one thing below its threshold
+which is now fixed: `\s` does not match U+0085 or the C0 controls, so a next-
+line character or an ANSI escape survived into the text body. Neither does
+anything in a browser, which is the only consumer today, and a terminal mail
+client is precisely the audience this rendering exists for. `WHITESPACE_RUN`
+now covers both control ranges. It is the cheap half of an invariant worth
+stating plainly: a value printed on a line occupies one line.
