@@ -250,6 +250,16 @@ describe("digestRecordClause", () => {
     expect(digestRecordClause(entry)).toBeNull();
   });
 
+  it("says nothing on a first warning even where a record is attached", () => {
+    // Not reachable from `classifyDigestMovement`, which only raises a first
+    // warning where there is no record. What it would print is "nobody has
+    // been told about this yet" above what the warning on record said, which
+    // is a line arguing with itself in somebody's inbox.
+    const entry = fixtureEntry({ movement: "raised", ...RECORDED });
+
+    expect(digestRecordClause(entry)).toBeNull();
+  });
+
   it("refuses half a record rather than writing half a sentence", () => {
     const entry = fixtureEntry({
       movement: "changed",
