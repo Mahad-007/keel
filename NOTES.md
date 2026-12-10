@@ -1871,3 +1871,64 @@ the other three found, and what was applied:
 - `paragraph` now wraps through the same `wrapped` call every other line uses,
   rather than keeping a second copy of the width and the break policy.
 - `weeklyDigestFrom` lost the cap no caller passed.
+
+## Left alone deliberately (Day 042)
+
+Five things the reviews raised that were not changed, with the reason, so the
+next run does not have to rediscover the argument.
+
+**`wrapText` does not know the line it will become.** `wrapped` takes the
+width off the *deeper* of its two prefixes, so an entry heading gets 74 columns
+of the 78 available and an indented clause gets 76. That is conservative in the
+right direction — no line can overrun — but it means a long name breaks a few
+characters earlier than it has to. The general fix is to let the wrapper own
+the prefixes and compute the room per line, which also makes `breakLongWords`
+unnecessary. It is a rewrite of the greedy loop rather than a parameter change:
+when a word has to be broken, the room it is broken to depends on which line it
+lands on, which the loop does not know until it has placed it. Worth a day that
+owns `lib/text.ts`; not worth risking the one guarantee this module exists for
+at the end of a day that is already green.
+
+**`breakLongWords` stays an option even though both production callers pass
+`true`.** Dropping it would make breaking the default, and the default is the
+one that matters: the next caller to wrap a line holding an address gets a
+broken URL, silently, in a message nobody can check. The `false` path is the
+safe one, so it is the one that stays the default.
+
+**The portfolio's four reads are now written three times in production.**
+`app/health/page.tsx`, `lib/data/project-alerts.ts`'s sweep and the digest
+route all issue the same four queries under the same status filter, and the
+integration test writes them a fourth time. `lib/digest/build.ts` makes the
+claim "the digest is the same judgement the health page shows" *testable*
+rather than *true* — the truth of it rests on three call sites agreeing. The
+deeper fix is one loader in `lib/data/`, taking an optional `Database` handle,
+that all three call. It was left because rewiring the health page is a change
+to Day 039's and Day 040's work with no behaviour of its own, and a day that
+touches the portfolio's inputs — rates, thresholds, a fifth table — is the
+right one to do it in. Whoever reads this on that day: this is the duplication.
+
+**`collapseWhitespace` is called on two fields of one reading, not inside the
+layout.** `wrapText` splits on spaces only, so a function whose contract is
+"lines" would return a string holding a newline if a caller handed it one.
+Collapsing inside it would make the guarantee unconditional for every caller,
+present and future. It was left because the invariant is already held one layer
+up, at the only place free text enters a line, and a second collapse on every
+wrap is a regex pass per line for a case the reading has already removed. If a
+third piece of free text ever reaches a digest line — a deliverable title, a
+note, a contact — the cheaper fix is to collapse it there and the deeper one is
+`requiredText` at the column, which only trims the ends today.
+
+**The separator is a character in one renderer and an entity in the other.**
+`text.ts` writes `" · "` and `html.ts` writes `" &middot; "`, bound together by
+a test in `render.test.ts` that maps one onto the other. The honest critique is
+sharper than the duplication: every *value* in the HTML already goes out as a
+raw character, so a studio named with an em dash relies on the declared charset
+anyway — which means the entity is protecting two strings that need it least.
+Both spellings are deliberate, documented and pinned by the parity test, and
+changing either is a change to what lands in an inbox rather than a cleanup. It
+is the right question for the day that sends the digest, against a real client.
+
+Also noted and out of scope: `formatCents` builds a fresh `Intl.NumberFormat`
+on every call, which is about a millisecond per digest and the dominant CPU
+cost of rendering one — noise beside four libSQL round trips, and pre-existing
+in `lib/money.ts`, where the health page pays it on more cells than this.
