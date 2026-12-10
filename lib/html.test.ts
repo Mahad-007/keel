@@ -8,9 +8,7 @@ describe("escapeHtml", () => {
   });
 
   it("writes the tag characters as entities", () => {
-    expect(escapeHtml("<b>Harbour</b>")).toBe(
-      "&lt;b&gt;Harbour&lt;/b&gt;",
-    );
+    expect(escapeHtml("<b>Harbour</b>")).toBe("&lt;b&gt;Harbour&lt;/b&gt;");
   });
 
   it("escapes the ampersand once, not twice", () => {
@@ -79,6 +77,21 @@ describe("htmlDocument", () => {
     expect(htmlDocument("Keel", "<p>Hello</p>", "margin:0;")).toContain(
       '<body style="margin:0;">',
     );
+  });
+
+  it("escapes the body style, so it cannot end the attribute", () => {
+    const document = htmlDocument("Keel", "", 'margin:0;" onload="alert(1)');
+
+    expect(document).not.toContain('" onload="');
+    expect(document).toContain(
+      '<body style="margin:0;&quot; onload=&quot;alert(1)">',
+    );
+  });
+
+  it("keeps a quoted font stack usable, entity and all", () => {
+    expect(
+      htmlDocument("Keel", "", "font-family:'Segoe UI',sans-serif;"),
+    ).toContain('<body style="font-family:&#39;Segoe UI&#39;,sans-serif;">');
   });
 
   it("closes what it opened", () => {
