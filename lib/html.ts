@@ -85,8 +85,21 @@ export function escapeHtml(value: string): string {
  * careful about: a title is a value, and a body is markup that has already
  * been built — escaping it here would show a reader their own tags. Every
  * value that goes into a body goes through `escapeHtml` where it is
- * interpolated. `bodyStyle` is markup too — a style attribute written by the
- * caller, never a value read from anywhere.
+ * interpolated.
+ *
+ * `bodyStyle` is escaped as well, which costs nothing and settles a question
+ * this module should not leave to its callers. Declarations are written in
+ * CSS, and CSS has no use for any of the five characters — a property named
+ * with a `<` is not a property. What the escaping removes is the one way a
+ * caller could reach outside the attribute: a string ending the quote can
+ * start an event handler beside it, in a same-origin document full of a
+ * studio's own names. Every caller today passes a constant from the file it is
+ * written in, so nothing about the output changes; the point is that the next
+ * one cannot derive a style from stored data and get a script.
+ *
+ * An entity inside the attribute still works, which is why this is free rather
+ * than a trade: the HTML parser decodes `&#39;` before the CSS parser sees the
+ * value, so `font-family:'Segoe UI'` renders as it was written.
  */
 export function htmlDocument(
   title: string,
@@ -101,7 +114,7 @@ export function htmlDocument(
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
     "</head>",
-    bodyStyle === "" ? "<body>" : `<body style="${bodyStyle}">`,
+    bodyStyle === "" ? "<body>" : `<body style="${escapeHtml(bodyStyle)}">`,
     body,
     "</body>",
     "</html>",
