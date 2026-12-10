@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { buildWeeklyDigest } from "./digest";
 import {
-  FIXTURE_RECORDS,
-  FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureDigest,
   fixtureEntry,
+  fixtureLine,
+  fixtureReading,
 } from "./fixtures";
 import {
   digestEntryReading,
   digestReading,
-  type DigestEntryReading,
   type DigestFigure,
 } from "./reading";
 import {
@@ -29,16 +29,7 @@ import {
 } from "./text";
 
 /** The fixture studio's digest, read, which the lines below are taken off. */
-const READING = digestReading(
-  buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY),
-);
-
-/** One read line of it, by the project it is about. */
-function lineFor(projectName: string): DigestEntryReading {
-  const line = READING.entries.find((entry) => entry.project === projectName);
-  if (line === undefined) throw new Error(`no digest line for ${projectName}`);
-  return line;
-}
+const READING = fixtureReading();
 
 /** Six figures, as one entry's reading produces them. */
 const FIGURES: readonly DigestFigure[] = [
@@ -96,20 +87,20 @@ describe("figuresLines", () => {
 
 describe("entryHeading", () => {
   it("numbers the line and leads with what has happened to it", () => {
-    expect(entryHeading(lineFor("Site rebuild"), 1)).toBe(
+    expect(entryHeading(fixtureLine("Site rebuild"), 1)).toBe(
       "1. Newly flagged — Site rebuild · Harbour Co",
     );
   });
 
   it("numbers from whatever position it is given", () => {
-    expect(entryHeading(lineFor("Data migration"), 12).startsWith("12. ")).toBe(
-      true,
-    );
+    expect(
+      entryHeading(fixtureLine("Data migration"), 12).startsWith("12. "),
+    ).toBe(true);
   });
 });
 
 describe("entryText", () => {
-  const BLOCK = entryText(lineFor("Site rebuild"), 1);
+  const BLOCK = entryText(fixtureLine("Site rebuild"), 1);
   const LINES = BLOCK.split("\n");
 
   it("leads with the heading, unindented", () => {
@@ -140,14 +131,14 @@ describe("entryText", () => {
   });
 
   it("carries the record and the caveat where there are any", () => {
-    const unreadable = entryText(lineFor("Security audit"), 5);
+    const unreadable = entryText(fixtureLine("Security audit"), 5);
 
     expect(unreadable).toContain("No contract value is set");
     expect(unreadable).not.toContain("The warning on record was");
   });
 
   it("says what a recovered project came back from", () => {
-    const recovered = entryText(lineFor("Newsletter build"), 6);
+    const recovered = entryText(fixtureLine("Newsletter build"), 6);
 
     expect(recovered).toContain("On track.");
     expect(recovered).toContain("The warning on record was worth watching");
@@ -163,11 +154,13 @@ describe("entryText", () => {
   it("puts the caveat below everything the verdict did say", () => {
     // It is a statement about the verdict rather than about the project, and
     // above the history it reads as the reason the project is flagged.
-    const lines = entryText(lineFor("Security audit"), 5).split("\n");
+    const lines = entryText(fixtureLine("Security audit"), 5).split("\n");
     const caveat = lines.findIndex((line) =>
       line.includes("No contract value is set"),
     );
-    const history = lines.findIndex((line) => line.includes("Reported 3 times"));
+    const history = lines.findIndex((line) =>
+      line.includes("Reported 3 times"),
+    );
 
     expect(history).toBeGreaterThan(0);
     expect(caveat).toBeGreaterThan(history);
@@ -276,9 +269,7 @@ describe("digestText", () => {
   });
 
   it("puts the cap's sentence under the list rather than over it", () => {
-    const capped = digestReading(
-      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 2),
-    );
+    const capped = digestReading(fixtureDigest(2));
     const text = digestText(capped);
     const omitted = paragraph(capped.omitted ?? "");
 
@@ -306,7 +297,7 @@ describe("the width of the whole message", () => {
   });
 
   it("indents a wrapped clause further than the clause it continues", () => {
-    const lines = entryText(lineFor("Security audit"), 4).split("\n");
+    const lines = entryText(fixtureLine("Security audit"), 4).split("\n");
     const wrapped = lines.findIndex((line) =>
       line.trim().startsWith("nothing checked it."),
     );
@@ -320,8 +311,7 @@ describe("a studio whose names are long", () => {
   /** A project and a client nobody would shorten for a message. */
   const SPRAWLING = digestEntryReading(
     fixtureEntry({
-      projectName:
-        "Replatforming the customer portal and the partner extranet",
+      projectName: "Replatforming the customer portal and the partner extranet",
       clientName: "Harbour Maritime Engineering & Logistics Group",
     }),
   );
@@ -366,9 +356,7 @@ describe("a studio whose names are long", () => {
       expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
     }
     // Broken across lines, but every character of it still in the message.
-    expect(lines.map((line) => line.trim()).join("")).toContain(
-      "x".repeat(90),
-    );
+    expect(lines.map((line) => line.trim()).join("")).toContain("x".repeat(90));
   });
 
   it("leaves the link whole even where it is the line that overruns", () => {
@@ -398,9 +386,7 @@ describe("a name that tries to forge an entry", () => {
       ),
       1,
     );
-    const numbered = forged
-      .split("\n")
-      .filter((line) => /^\d+\. /.test(line));
+    const numbered = forged.split("\n").filter((line) => /^\d+\. /.test(line));
 
     expect(numbered).toHaveLength(1);
     expect(forged).toContain("7. Recovered");
