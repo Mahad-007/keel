@@ -1707,16 +1707,22 @@ than offering a function per format. A mail message is two parts and a subject
 useful. Today both readings would be identical because everything below is
 pure; what they would not survive is the first figure that came off a clock.
 
-Two sentences sit in `reading.ts` rather than in either renderer, and the line
-is worth stating because it will come up again. `verdictSentence` joins the
-band label to the reason clause; `historySentence` joins the count-and-dates to
-the "first reported during the week above" mark. Both are decisions about
-*prose*, and a decision about prose made twice is one the two renderings can
-come to make differently. What stays in a renderer is layout only: the HTML
-puts all six figures on one wrapping line and the text puts three to a line,
-the HTML numbers the entries with `<ol>` and the text numbers them by hand, and
-the HTML makes the project name the link where the text writes the address out
-underneath. Those are properties of the medium, not of the message.
+Two of the sentences are *joins*, and where they happen is the line worth
+stating because it will come up again. `verdictSentence` puts the band label
+in front of the reason clause; `historySentence` puts the "first reported
+during the week above" mark after the count and the dates. Both are decisions
+about prose, so both are made in `digestEntryReading` and arrive on the
+reading as one field each. They were two fields and an exported helper apiece
+for most of the day, with both renderers calling the helper — which is the
+same decision made twice and dressed as one, and the review found what it
+offered: a renderer could print `line.verdict` and drop the reason under it
+with nothing in the type or the tests to object.
+
+What stays in a renderer is layout only: the HTML puts all six figures on one
+wrapping line and the text puts three to a line, the HTML numbers the entries
+with `<ol>` and the text numbers them by hand, and the HTML makes the project
+name the link where the text writes the address out underneath. Those are
+properties of the medium, not of the message.
 
 ## Why the preview is a route handler and not a page (Day 042)
 
