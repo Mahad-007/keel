@@ -191,7 +191,7 @@ function wrapped(
  * Through `wrapped` rather than through `wrapText` directly, so there is one
  * place in this file that knows the width and the break policy. It had two,
  * and they agreed; what they would not have survived is the next correction to
- * either — the deepest-prefix fix below landed in one of them and would have
+ * either — the deepest-prefix fix above landed in one of them and would have
  * had to be remembered in the other.
  */
 export function paragraph(text: string): string {
