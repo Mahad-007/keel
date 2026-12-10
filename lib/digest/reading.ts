@@ -249,18 +249,26 @@ export function digestCaveat(entry: DigestEntry): string | null {
 /**
  * One digest line, as a renderer reads it.
  *
- * Twelve fields, eleven of them strings already decided and one the movement,
+ * Ten fields, nine of them strings already decided and one the movement,
  * which is the only thing a renderer is allowed to branch on — and it branches
  * on it for weight rather than for words: a first warning has to be findable
  * in a message somebody is skimming, and that is a two-way distinction over
  * six movements.
  *
- * The three clause fields are three rather than one because they answer
- * different questions, and a line that joined them would be a paragraph. The
- * reason is why this project is where it is. The movement clause is what has
- * happened to it since anybody was told. The record says what was said before.
- * A reader scanning the headings reads none of them; one who has stopped at a
- * line reads them in that order and stops when they have what they came for.
+ * Four separate clause fields rather than one block of prose, because they
+ * answer different questions and a line that joined them would be a paragraph.
+ * The verdict is where this project is and which comparison put it there. The
+ * movement clause is what has happened to it since anybody was told. The
+ * record says what was said before. The history says how long it has been
+ * going on. A reader scanning the headings reads none of them; one who has
+ * stopped at a line reads them in that order and stops when they have what
+ * they came for.
+ *
+ * Each of the four is one *whole* clause, which is the correction worth
+ * naming. The verdict and the history were each two fields for a renderer to
+ * join, and both renderers joined them identically through a helper they had
+ * to remember to call. What a renderer gets now is the sentence; what it does
+ * with it is indentation or a `<p>`.
  *
  * `url` is absolute or relative according to the base the renderer was given,
  * and it is on the reading rather than built in the markup because the plain-
