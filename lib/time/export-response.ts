@@ -10,6 +10,7 @@
 
 import { CSV_MEDIA_TYPE, UTF8_BOM } from "@/lib/csv";
 import { attachmentDisposition } from "@/lib/download";
+import { privateResponse } from "@/lib/http";
 
 import { timeLogCsv, type ExportableEntry } from "./export";
 import { timeLogFilename } from "./export-name";
@@ -23,17 +24,12 @@ import type { TimeLogQuery } from "./log-query";
  * bytes as UTF-8, and a formatter whose output started with an invisible
  * character would make every test of it skip one.
  *
- * `nosniff` because a note is free text and a browser that ignores the stated
- * type and guesses from the content is a browser that can decide a file of
- * commas is HTML. The attachment disposition makes that unlikely rather than
- * impossible, and the header costs one line.
- *
- * `no-store` rather than a short max-age. The file is one studio's ledger
- * narrowed to one question, the URL that produced it is a GET anybody can
- * replay, and a copy of it sitting in a shared cache is a copy nobody knows
- * is there. It also means pressing Export twice after changing a filter
- * downloads what was asked for the second time rather than what a cache kept
- * from the first.
+ * `privateResponse` carries `no-store` and `nosniff`, which were argued here
+ * and then argued again by the digest preview before they were stated once in
+ * `lib/http.ts`. Both matter to this endpoint for the ordinary reasons: the
+ * file is one studio's ledger narrowed to one question, and a note in it is
+ * free text a browser left guessing can read as markup. The disposition is
+ * what belongs to a download, so it is what stays here.
  *
  * The query comes along only to name the file. Nothing is re-filtered here —
  * the entries are what the route already asked the data layer for, and a
@@ -43,12 +39,7 @@ export function timeLogCsvResponse(
   entries: readonly ExportableEntry[],
   query: TimeLogQuery,
 ): Response {
-  return new Response(`${UTF8_BOM}${timeLogCsv(entries)}`, {
-    headers: {
-      "Content-Type": CSV_MEDIA_TYPE,
-      "Content-Disposition": attachmentDisposition(timeLogFilename(query)),
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
+  return privateResponse(`${UTF8_BOM}${timeLogCsv(entries)}`, CSV_MEDIA_TYPE, {
+    "Content-Disposition": attachmentDisposition(timeLogFilename(query)),
   });
 }
