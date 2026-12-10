@@ -220,6 +220,11 @@ export function clauseHtml(style: string, clause: string | null): string {
  * decided to care. Colour as emphasis rather than as meaning — the order says
  * the same thing to a reader who cannot see either.
  *
+ * `clauseHtml` only for the two that can be absent. The verdict, the movement
+ * clause and the history are on every line — their types say so — and putting
+ * them through the nullable path would be three call sites whose empty branch
+ * nothing can reach, which is three invitations to believe the opposite.
+ *
  * No link at the end. The project's name at the top is the link, which is
  * where a reader would click; the plain-text version writes the address out
  * because it has no other way.
@@ -231,7 +236,7 @@ export function entryHtml(line: DigestEntryReading): string {
     [
       entryHeadingHtml(line),
       paragraphHtml(DIGEST_HTML_STYLES.clause, escapeHtml(line.verdict)),
-      clauseHtml(DIGEST_HTML_STYLES.clause, line.clause),
+      paragraphHtml(DIGEST_HTML_STYLES.clause, escapeHtml(line.clause)),
       clauseHtml(DIGEST_HTML_STYLES.muted, line.record),
       paragraphHtml(DIGEST_HTML_STYLES.muted, escapeHtml(line.history)),
       clauseHtml(DIGEST_HTML_STYLES.muted, line.caveat),
