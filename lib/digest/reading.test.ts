@@ -350,8 +350,8 @@ describe("digestEntryReading", () => {
     const changed = digestEntryReading(entryFor(FIXTURE_IDS.changed));
     const standing = digestEntryReading(entryFor(FIXTURE_IDS.standing));
 
-    expect(changed.newThisWeek).toBe(FIRST_REPORTED_IN_WEEK);
-    expect(standing.newThisWeek).toBeNull();
+    expect(changed.history).toContain(FIRST_REPORTED_IN_WEEK);
+    expect(standing.history).not.toContain(FIRST_REPORTED_IN_WEEK);
   });
 
   it("carries the movement's own clause on every line", () => {
@@ -448,20 +448,24 @@ describe("verdictSentence", () => {
 
 describe("historySentence", () => {
   it("says what has been reported and when", () => {
-    expect(historySentence(fixtureLine("Data migration"))).toBe(
+    expect(fixtureLine("Data migration").history).toBe(
       "Reported 6 times, Sep 14 – Nov 30, 2026.",
     );
   });
 
   it("says nothing is on record for a first warning", () => {
-    expect(historySentence(fixtureLine("Site rebuild"))).toBe(
-      "Not reported before.",
-    );
+    expect(fixtureLine("Site rebuild").history).toBe("Not reported before.");
   });
 
   it("adds the week mark to the one record that began inside it", () => {
-    expect(historySentence(fixtureLine("Brand refresh"))).toBe(
+    expect(fixtureLine("Brand refresh").history).toBe(
       "Reported once, on Dec 2, 2026. First reported during the week above.",
+    );
+  });
+
+  it("leaves no trailing space where there is no mark to add", () => {
+    expect(historySentence("Not reported before.", null)).toBe(
+      "Not reported before.",
     );
   });
 });

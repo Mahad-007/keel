@@ -288,10 +288,8 @@ export type DigestEntryReading = {
   /** What the verdict could not see, or nothing. Usually nothing. */
   readonly caveat: string | null;
 
-  /** What has already been reported about it, and when. */
+  /** What has already been reported about it, when, and whether it is new. */
   readonly history: string;
-  /** The mark on a warning that began inside the week, or nothing. */
-  readonly newThisWeek: string | null;
 
   /** The six figures, each already written out. */
   readonly figures: readonly DigestFigure[];
@@ -348,8 +346,10 @@ export function digestEntryReading(
     record: digestRecordClause(entry),
     caveat: digestCaveat(entry),
 
-    history: describeDigestHistory(entry),
-    newThisWeek: entry.firstReportedInWeek ? FIRST_REPORTED_IN_WEEK : null,
+    history: historySentence(
+      describeDigestHistory(entry),
+      entry.firstReportedInWeek ? FIRST_REPORTED_IN_WEEK : null,
+    ),
 
     figures: digestFigures(entry),
   };
@@ -469,9 +469,10 @@ export function verdictSentence(
  * What has already been said about one project, and whether it started inside
  * the week.
  *
- * Here rather than in either renderer, for the reason `verdictSentence` is:
- * joining two sentences is a decision about the prose, and both renderings
- * make it the same way.
+ * Joined into the reading rather than left to the renderers, for the reason
+ * `verdictSentence` is: both of them printed this join and neither printed the
+ * halves, so the two fields were two ways for one renderer to say less than
+ * the other.
  *
  * One sentence rather than two, because they are one fact read at two
  * resolutions: the count and the dates say how long this has been going on,
@@ -479,9 +480,13 @@ export function verdictSentence(
  * A reader who has the first rarely needs the second, and a paragraph of its
  * own for a clause that is absent on eleven entries out of twelve would space
  * the message out around what is not there.
+ *
+ * The mark is the nullable half, and it is dropped rather than printed as an
+ * empty clause — which is why this is a join and not a template.
  */
-export function historySentence(line: DigestEntryReading): string {
-  return [line.history, line.newThisWeek]
-    .filter((part) => part !== null)
-    .join(" ");
+export function historySentence(
+  history: string,
+  newThisWeek: string | null,
+): string {
+  return [history, newThisWeek].filter((part) => part !== null).join(" ");
 }
