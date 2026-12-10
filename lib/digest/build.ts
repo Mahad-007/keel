@@ -24,6 +24,12 @@ import { buildWeeklyDigest, type WeeklyDigest } from "./digest";
  * data layer's own rather than anything shaped for a digest — which is the
  * point: whatever the queries return is what a message is built from, with no
  * translation step in between to go stale.
+ *
+ * No cap among them. `buildWeeklyDigest` has its own and nobody serving a
+ * digest has ever wanted another, so a pass-through parameter here would be a
+ * fifth argument whose only value is `undefined` — and an argument nothing
+ * passes is an argument the next caller has to work out the meaning of. A
+ * sender that needs a shorter message can take it when it exists.
  */
 export function weeklyDigestFrom(
   projects: readonly HealthProject[],
@@ -31,12 +37,10 @@ export function weeklyDigestFrom(
   lines: readonly ProjectScopeLine[],
   records: ReadonlyMap<string, StandingAlert>,
   today: string,
-  limit?: number,
 ): WeeklyDigest {
   return buildWeeklyDigest(
     buildPortfolio(projects, totals, lines),
     records,
     today,
-    limit,
   );
 }
