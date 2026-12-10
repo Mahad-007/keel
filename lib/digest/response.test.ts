@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildWeeklyDigest } from "./digest";
-import {
-  FIXTURE_RECORDS,
-  FIXTURE_ROWS,
-  FIXTURE_TODAY,
-} from "./fixtures";
+import { fixtureDigest } from "./fixtures";
 import { DIGEST_FORMATS } from "./format";
 import { renderDigest } from "./render";
 import {
@@ -15,9 +10,7 @@ import {
 } from "./response";
 
 /** The fixture studio's week, rendered both ways. */
-const RENDERED = renderDigest(
-  buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY),
-);
+const RENDERED = renderDigest(fixtureDigest());
 
 describe("digestPreviewBody", () => {
   it("serves the rendering that was asked for", () => {

@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { buildWeeklyDigest } from "./digest";
-import {
-  FIXTURE_RECORDS,
-  FIXTURE_ROWS,
-  FIXTURE_TODAY,
-} from "./fixtures";
-import {
-  HEADING_SEPARATOR_HTML,
-  INLINE_SEPARATOR_HTML,
-} from "./html";
+import { FIXTURE_TODAY, fixtureDigest } from "./fixtures";
+import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
 import { renderDigest } from "./render";
 import { HEADING_SEPARATOR, INLINE_SEPARATOR } from "./text";
 
 /** The fixture studio's week, rendered both ways. */
-const DIGEST = buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY);
+const DIGEST = fixtureDigest();
 const RENDERED = renderDigest(DIGEST);
 
 describe("renderDigest", () => {
@@ -61,9 +54,7 @@ describe("renderDigest", () => {
     expect(absolute.html).toContain(
       'href="https://keel.example/projects/prj_raised"',
     );
-    expect(absolute.text).toContain(
-      "https://keel.example/projects/prj_raised",
-    );
+    expect(absolute.text).toContain("https://keel.example/projects/prj_raised");
   });
 
   it("links relatively when it is given no origin", () => {
