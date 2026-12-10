@@ -11,10 +11,10 @@ import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_IDS,
-  FIXTURE_RECORDS,
-  FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureDigest,
   fixtureEntry,
+  fixtureLine,
 } from "./fixtures";
 import {
   describeRecordedWarning,
@@ -78,9 +78,9 @@ describe("digestContracted", () => {
   });
 
   it("prints a negative price, which is a row somebody should see", () => {
-    expect(
-      digestContracted(fixtureEntry({ contractValueCents: -100 })),
-    ).toBe("-$1.00");
+    expect(digestContracted(fixtureEntry({ contractValueCents: -100 }))).toBe(
+      "-$1.00",
+    );
   });
 });
 
@@ -164,9 +164,7 @@ describe("digestReasonClause", () => {
       recordedReason: "contract-nearly-spent",
     });
 
-    expect(digestReasonClause(entry)).toBe(
-      REASON_CLAUSE["contract-overspent"],
-    );
+    expect(digestReasonClause(entry)).toBe(REASON_CLAUSE["contract-overspent"]);
   });
 
   it("falls back to the record when the figures could not be read", () => {
@@ -178,9 +176,7 @@ describe("digestReasonClause", () => {
       recordedReason: "contract-overspent",
     });
 
-    expect(digestReasonClause(entry)).toBe(
-      REASON_CLAUSE["contract-overspent"],
-    );
+    expect(digestReasonClause(entry)).toBe(REASON_CLAUSE["contract-overspent"]);
   });
 
   it("names nothing on a recovery, whose verdict is not a finding", () => {
@@ -291,7 +287,7 @@ describe("digestCaveat", () => {
 });
 
 /** The fixture studio's digest, which the readings below are taken off. */
-const DIGEST = buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY);
+const DIGEST = fixtureDigest();
 
 /** One entry of it, by the project it is about. */
 function entryFor(projectId: string) {
@@ -420,9 +416,7 @@ describe("digestReading", () => {
   it("does not claim a quiet week when the cap emptied the list", () => {
     // Five projects are at risk. "No project is flagged" over them would be
     // the one outright lie this message could tell.
-    const capped = digestReading(
-      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 0),
-    );
+    const capped = digestReading(fixtureDigest(0));
 
     expect(capped.entries).toEqual([]);
     expect(capped.nothingToList).toBeNull();
@@ -430,29 +424,20 @@ describe("digestReading", () => {
   });
 });
 
-/** One read line of the fixture digest, by the project it is about. */
-function lineFor(projectName: string) {
-  const line = digestReading(DIGEST).entries.find(
-    (entry) => entry.project === projectName,
-  );
-  if (line === undefined) throw new Error(`no digest line for ${projectName}`);
-  return line;
-}
-
 describe("verdictSentence", () => {
   it("says where the project is and which comparison put it there", () => {
-    expect(verdictSentence(lineFor("Site rebuild"))).toBe(
+    expect(verdictSentence(fixtureLine("Site rebuild"))).toBe(
       "Over scope. Burn has passed the contract value.",
     );
   });
 
   it("ends the verdict in a full stop where there is no reason", () => {
     // A recovery, which reads as on track and has nothing left to explain.
-    expect(verdictSentence(lineFor("Newsletter build"))).toBe("On track.");
+    expect(verdictSentence(fixtureLine("Newsletter build"))).toBe("On track.");
   });
 
   it("gives an unreadable line the verdict its record carried", () => {
-    expect(verdictSentence(lineFor("Security audit"))).toBe(
+    expect(verdictSentence(fixtureLine("Security audit"))).toBe(
       "Over scope. Burn has passed the contract value.",
     );
   });
@@ -460,17 +445,19 @@ describe("verdictSentence", () => {
 
 describe("historySentence", () => {
   it("says what has been reported and when", () => {
-    expect(historySentence(lineFor("Data migration"))).toBe(
+    expect(historySentence(fixtureLine("Data migration"))).toBe(
       "Reported 6 times, Sep 14 – Nov 30, 2026.",
     );
   });
 
   it("says nothing is on record for a first warning", () => {
-    expect(historySentence(lineFor("Site rebuild"))).toBe("Not reported before.");
+    expect(historySentence(fixtureLine("Site rebuild"))).toBe(
+      "Not reported before.",
+    );
   });
 
   it("adds the week mark to the one record that began inside it", () => {
-    expect(historySentence(lineFor("Brand refresh"))).toBe(
+    expect(historySentence(fixtureLine("Brand refresh"))).toBe(
       "Reported once, on Dec 2, 2026. First reported during the week above.",
     );
   });
