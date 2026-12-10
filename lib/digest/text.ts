@@ -55,24 +55,6 @@ const DIGEST_TEXT_CONTINUATION = `${DIGEST_TEXT_INDENT}  `;
 export const DIGEST_TEXT_WIDTH = 78;
 
 /**
- * A paragraph, wrapped to the width of the message.
- *
- * The summary and the basis are the two sentences in this message long enough
- * to need it — both are a hundred-odd characters, and both sit flush against
- * the left margin where there is no indent to subtract.
- *
- * Breaking an over-long word, like `wrapped`. Nothing that reaches here holds
- * an address — `footerText` keeps `healthUrl` on its own line rather than
- * passing it through — and every sentence it does get is built from counts and
- * constants in `words.ts`. That is true today and this is what stops it being
- * load-bearing: the width holds whatever a sentence turns out to contain,
- * rather than for as long as none of them contains a long token.
- */
-export function paragraph(text: string): string {
-  return joinLines(wrapText(text, DIGEST_TEXT_WIDTH, { breakLongWords: true }));
-}
-
-/**
  * What separates two things sharing a line: a middot with air around it.
  *
  * The heading's project and client as well as two figures, which is why it is
@@ -197,6 +179,23 @@ function wrapped(
   return wrapText(line, room, { breakLongWords: true }).map(
     (part, index) => `${index === 0 ? firstPrefix : restPrefix}${part}`,
   );
+}
+
+/**
+ * A paragraph, wrapped to the width of the message.
+ *
+ * The summary and the basis are the two sentences in this message long enough
+ * to need it — both are a hundred-odd characters, and both sit flush against
+ * the left margin, which is what the two empty prefixes say.
+ *
+ * Through `wrapped` rather than through `wrapText` directly, so there is one
+ * place in this file that knows the width and the break policy. It had two,
+ * and they agreed; what they would not have survived is the next correction to
+ * either — the deepest-prefix fix below landed in one of them and would have
+ * had to be remembered in the other.
+ */
+export function paragraph(text: string): string {
+  return joinLines(wrapped(text, "", ""));
 }
 
 /**
