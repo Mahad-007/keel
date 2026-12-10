@@ -144,8 +144,23 @@ export function wrapText(
   return lines;
 }
 
-/** Any run of whitespace, including the line breaks a name should not hold. */
-const WHITESPACE_RUN = /\s+/g;
+/**
+ * Any run of whitespace or of control characters, which is more than `\s`
+ * matches.
+ *
+ * `\s` covers the line breaks and the exotic spaces — U+2028, the no-break
+ * space, the ideographic one — and stops there. What it leaves behind are the
+ * C0 and C1 controls: U+0085 is a line break to a terminal that honours it,
+ * U+001B starts an ANSI escape sequence, and both of them go into a text
+ * column as readily as a newline does, because a column is text and nothing
+ * between a form and the database looks at the bytes.
+ *
+ * They are collapsed to a space rather than deleted, which is the same
+ * treatment a newline gets and for the same reason: a name is being flattened
+ * onto a line, and a character that carried a break should leave the word
+ * boundary it was standing in for behind it.
+ */
+const WHITESPACE_RUN = /[\s\u0000-\u001f\u007f-\u009f]+/g;
 
 /**
  * A value flattened to one line: every run of whitespace collapsed to a single
@@ -163,6 +178,14 @@ const WHITESPACE_RUN = /\s+/g;
  * layout of a plain-text digest *is* its line breaks, and a project called
  * "Site rebuild\\n7. Recovered — Payments" renders as two entries, the second
  * of which says a flagged engagement came good.
+ *
+ * The control characters go with the whitespace for that same reason. Nothing
+ * in a browser treats U+0085 as a break and a terminal mail client may, which
+ * is the half of the audience this rendering exists for — and an escape
+ * sequence reaching a terminal is a name that can colour the message it sits
+ * in. Both are stripped here rather than guarded against downstream, because
+ * the thing being protected is one invariant: a value printed on a line
+ * occupies one line.
  *
  * So it is collapsed where a value enters a line, rather than where the line
  * is laid out: the two renderers would otherwise each have to remember, and
