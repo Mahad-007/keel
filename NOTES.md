@@ -1780,3 +1780,32 @@ anything in a browser, which is the only consumer today, and a terminal mail
 client is precisely the audience this rendering exists for. `WHITESPACE_RUN`
 now covers both control ranges. It is the cheap half of an invariant worth
 stating plainly: a value printed on a line occupies one line.
+
+## HTML built as a string, which nothing else in this app does (Day 042)
+
+Every other page here is a server component and none of it goes through
+`lib/html.ts`. The digest is built as a string, and the reason is that a mail
+client is not a browser: it strips `<head>` styles, ignores half of CSS, and in
+Outlook's case renders through Word. What survives is inline styles on simple
+elements, and what that needs is exact control of the markup — which a template
+produces and which JSX, with its whitespace rules and component boundaries,
+makes harder to see. It is also not a page: no interaction, no state, nothing
+to hydrate, and no second render.
+
+That trade has exactly one cost and it is the whole of `lib/html.ts`. React
+cannot interpolate an unescaped project name; a template literal can. So every
+value that reaches the markup goes through `escapeHtml`, which escapes all five
+characters in a single pass — so `&` cannot be double-encoded — and escapes
+both quote characters, so the same function is safe in attribute position as
+well as in text. One function safe in both beats two that are each safe in one,
+because the day they are mixed up is not the day anybody notices.
+
+`DIGEST_PREVIEW_CSP` is defence in depth rather than the defence. The escaping
+is the defence and it is tested against the names that would break it; the
+header costs a line and sits under a function that must never be wrong.
+`default-src 'none'` covers `script-src`, and `base-uri 'none'` is in it
+because `default-src` does not cover a `<base>` tag — which, injected into a
+document of relative links, repoints every one of them, and a relative-link
+document is exactly the shape of this message. `style-src 'unsafe-inline'` is
+the point of the styles rather than a weakening: a mail client strips a
+`<style>` block, so every rule is a `style` attribute.
