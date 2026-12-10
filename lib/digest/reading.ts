@@ -182,7 +182,14 @@ export function digestReasonClause(entry: DigestEntry): string | null {
  * Three movements need it and three do not, and the three that do not are the
  * reason this is a function rather than a field copied onto every line:
  *
- *   - **`raised`** has no record. Nothing to say.
+ *   - **`raised`** has no record. Nothing to say, and it is named in the
+ *     condition rather than left to the null fields: `classifyDigestMovement`
+ *     only answers `raised` for a project with no record, so the fields are
+ *     null today — but the type allows a movement and a record together, and
+ *     what that combination would print is "nobody has been told about this
+ *     yet" directly above what the warning on record said. A line that
+ *     contradicts itself is worse than a line missing a clause, so the
+ *     movement is asked rather than inferred.
  *   - **`standing`** is on record saying exactly this. `sameWarning` decided
  *     that, so repeating the record under the verdict would be the same
  *     sentence twice on one line.
@@ -202,7 +209,13 @@ export function digestReasonClause(entry: DigestEntry): string | null {
  */
 export function digestRecordClause(entry: DigestEntry): string | null {
   const { movement, recordedBand, recordedReason } = entry;
-  if (movement === "standing" || movement === "unreadable") return null;
+  if (
+    movement === "raised" ||
+    movement === "standing" ||
+    movement === "unreadable"
+  ) {
+    return null;
+  }
   if (recordedBand === null || recordedReason === null) return null;
 
   return describeRecordedWarning(recordedBand, recordedReason);
