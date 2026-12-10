@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { buildWeeklyDigest } from "./digest";
 import {
-  FIXTURE_RECORDS,
-  FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureDigest,
   fixtureEntry,
+  fixtureLine,
+  fixtureReading,
 } from "./fixtures";
 import {
   clauseHtml,
@@ -20,23 +21,10 @@ import {
   linkHtml,
   paragraphHtml,
 } from "./html";
-import {
-  digestEntryReading,
-  digestReading,
-  type DigestEntryReading,
-} from "./reading";
+import { digestEntryReading, digestReading } from "./reading";
 
 /** The fixture studio's digest, read, which the markup below is built from. */
-const READING = digestReading(
-  buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY),
-);
-
-/** One read line of it, by the project it is about. */
-function lineFor(projectName: string): DigestEntryReading {
-  const line = READING.entries.find((entry) => entry.project === projectName);
-  if (line === undefined) throw new Error(`no digest line for ${projectName}`);
-  return line;
-}
+const READING = fixtureReading();
 
 describe("paragraphHtml", () => {
   it("carries the style inline, where a mail client cannot strip it", () => {
@@ -65,7 +53,7 @@ describe("figureHtml", () => {
 });
 
 describe("figuresHtml", () => {
-  const MARKUP = figuresHtml(lineFor("Site rebuild").figures);
+  const MARKUP = figuresHtml(fixtureLine("Site rebuild").figures);
 
   it("puts all six on one wrapping line, for a client to break", () => {
     expect(MARKUP.match(/&middot;/g)).toHaveLength(5);
@@ -78,7 +66,7 @@ describe("figuresHtml", () => {
   });
 
   it("keeps the dash where a figure could not be read", () => {
-    expect(figuresHtml(lineFor("Security audit").figures)).toContain(
+    expect(figuresHtml(fixtureLine("Security audit").figures)).toContain(
       "Consumed –",
     );
   });
@@ -108,7 +96,7 @@ describe("linkHtml", () => {
 
 describe("entryHeadingHtml", () => {
   it("bolds the movement on a line that is news", () => {
-    const markup = entryHeadingHtml(lineFor("Site rebuild"));
+    const markup = entryHeadingHtml(fixtureLine("Site rebuild"));
 
     expect(markup).toContain("<strong>Newly flagged</strong>");
     expect(markup).toContain('href="/projects/prj_raised"');
@@ -118,20 +106,20 @@ describe("entryHeadingHtml", () => {
   it("leaves a standing warning in the ordinary weight", () => {
     // It is a finding and it is not news, and a message where everything is
     // bold is a message where nothing is.
-    const markup = entryHeadingHtml(lineFor("Data migration"));
+    const markup = entryHeadingHtml(fixtureLine("Data migration"));
 
     expect(markup).not.toContain("<strong>");
     expect(markup).toContain("Already reported");
   });
 
   it("leaves a recovery in the ordinary weight too", () => {
-    expect(entryHeadingHtml(lineFor("Newsletter build"))).not.toContain(
+    expect(entryHeadingHtml(fixtureLine("Newsletter build"))).not.toContain(
       "<strong>",
     );
   });
 
   it("uses weight rather than colour, which not every reader sees", () => {
-    const markup = entryHeadingHtml(lineFor("Site rebuild"));
+    const markup = entryHeadingHtml(fixtureLine("Site rebuild"));
 
     expect(markup).not.toContain("color:#dc");
     expect(markup).not.toContain("background");
@@ -140,7 +128,7 @@ describe("entryHeadingHtml", () => {
 
 describe("clauseHtml", () => {
   it("escapes the clause, which is prose rather than markup", () => {
-    expect(clauseHtml("", "a < b")).toBe("<p style=\"\">a &lt; b</p>");
+    expect(clauseHtml("", "a < b")).toBe('<p style="">a &lt; b</p>');
   });
 
   it("renders nothing at all where there is no clause", () => {
@@ -150,7 +138,7 @@ describe("clauseHtml", () => {
 });
 
 describe("entryHtml", () => {
-  const ITEM = entryHtml(lineFor("Site rebuild"));
+  const ITEM = entryHtml(fixtureLine("Site rebuild"));
 
   it("is one list item, so the list numbers it", () => {
     expect(ITEM.startsWith("<li ")).toBe(true);
@@ -176,8 +164,8 @@ describe("entryHtml", () => {
   });
 
   it("carries the record and the caveat where there are any", () => {
-    const unreadable = entryHtml(lineFor("Security audit"));
-    const recovered = entryHtml(lineFor("Newsletter build"));
+    const unreadable = entryHtml(fixtureLine("Security audit"));
+    const recovered = entryHtml(fixtureLine("Newsletter build"));
 
     expect(unreadable).toContain("No contract value is set");
     expect(recovered).toContain("The warning on record was worth watching");
@@ -189,7 +177,7 @@ describe("entryHtml", () => {
   });
 
   it("lays the clauses out in the order the text version does", () => {
-    const line = lineFor("Newsletter build");
+    const line = fixtureLine("Newsletter build");
 
     expect(ITEM.indexOf("Over scope")).toBeLessThan(ITEM.indexOf("Contracted"));
     expect(entryHtml(line).indexOf("On track.")).toBeLessThan(
@@ -251,9 +239,7 @@ describe("digestBodyHtml", () => {
   });
 
   it("says what the cap left out, under the list", () => {
-    const capped = digestReading(
-      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, 2),
-    );
+    const capped = digestReading(fixtureDigest(2));
     const body = digestBodyHtml(capped);
     const omitted = capped.omitted ?? "";
 
