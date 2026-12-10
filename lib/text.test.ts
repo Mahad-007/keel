@@ -135,6 +135,27 @@ describe("collapseWhitespace", () => {
     expect(collapseWhitespace("a \t\r\n  b")).toBe("a b");
   });
 
+  it("collapses a next-line character, which `\\s` does not match", () => {
+    // U+0085 is a line break to a terminal that honours it, and the
+    // plain-text rendering is the one read in a terminal.
+    expect(collapseWhitespace("Site rebuild\u00857. Recovered")).toBe(
+      "Site rebuild 7. Recovered",
+    );
+  });
+
+  it("collapses an escape sequence, which can colour a terminal", () => {
+    // The brackets and digits are left — they are printable, and a name is
+    // not being sanitised, only flattened. What goes is the escape itself,
+    // which is the character the sequence needs to mean anything.
+    expect(collapseWhitespace("Site \u001b[31mrebuild\u001b[0m")).toBe(
+      "Site [31mrebuild [0m",
+    );
+  });
+
+  it("collapses a run mixing whitespace and controls", () => {
+    expect(collapseWhitespace("a \u0000\n\u0085 b")).toBe("a b");
+  });
+
   it("takes whitespace off both ends", () => {
     expect(collapseWhitespace("  padded  ")).toBe("padded");
     expect(collapseWhitespace("\n")).toBe("");
