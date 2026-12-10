@@ -6,7 +6,13 @@ import type { ScopeLine } from "@/lib/scope";
 import { NO_THRESHOLD_OVERRIDES } from "@/lib/thresholds/resolve";
 import type { LoggedTotals } from "@/lib/time/rollup";
 
+import { buildWeeklyDigest, type WeeklyDigest } from "./digest";
 import type { DigestEntry } from "./entry";
+import {
+  digestReading,
+  type DigestEntryReading,
+  type DigestReading,
+} from "./reading";
 import { digestWeek } from "./week";
 
 /**
@@ -419,4 +425,49 @@ export function fixtureEntry(fields: Partial<DigestEntry> = {}): DigestEntry {
     firstReportedInWeek: false,
     ...fields,
   };
+}
+
+/**
+ * The fixture studio's digest, built the way the app builds one.
+ *
+ * Three test files had written this call and two had written it twice. Every
+ * copy was the same three arguments in the same order, which is exactly the
+ * sort of line that stays the same until one of them is updated — and a test
+ * asserting about a digest built from different rows than the test beside it
+ * is a test that passes for the wrong reason.
+ *
+ * Built per call rather than once at module load, because a frozen value
+ * shared across files is a value one of them can come to depend on having
+ * mutated. It is nine rows of pure arithmetic; nothing here is worth caching.
+ */
+export function fixtureDigest(limit?: number): WeeklyDigest {
+  return buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, limit);
+}
+
+/** The fixture studio's digest, read, which both renderers are tested on. */
+export function fixtureReading(): DigestReading {
+  return digestReading(fixtureDigest());
+}
+
+/**
+ * One read line of the fixture digest, by the project it is about.
+ *
+ * By name rather than by index, which is the point of it: the digest is ranked
+ * worst first, so an entry's position is a property of the ranking and a test
+ * that reached for `entries[2]` would be asserting about the order as well as
+ * about the line. The name is what the test actually means.
+ *
+ * It throws on a project the digest did not list, for the reason `fixtureRow`
+ * does: a test naming an absent project has a typo in it, and the alternative
+ * is an assertion against `undefined` that reads as a finding about the
+ * renderer.
+ */
+export function fixtureLine(projectName: string): DigestEntryReading {
+  const line = fixtureReading().entries.find(
+    (entry) => entry.project === projectName,
+  );
+  if (line === undefined) {
+    throw new Error(`no digest line for ${projectName}`);
+  }
+  return line;
 }
