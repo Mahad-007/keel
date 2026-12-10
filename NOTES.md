@@ -1815,3 +1815,59 @@ document of relative links, repoints every one of them, and a relative-link
 document is exactly the shape of this message. `style-src 'unsafe-inline'` is
 the point of the styles rather than a weakening: a mail client strips a
 `<style>` block, so every rule is a `style` attribute.
+
+## What the Day 042 reviews found
+
+`/code-review` at high effort over all 109 commits returned two findings, both
+nits, both fixed:
+
+- **A style attribute nothing escaped.** `htmlDocument` interpolated its
+  `bodyStyle` straight into `style="…"`, in the one module whose stated rule is
+  that every value reaching markup goes through `escapeHtml`. Only a module
+  constant is passed today, so nothing was wrong with the output — but a later
+  caller deriving a body style from stored data could have closed the attribute
+  and opened an event handler, in a same-origin document full of a studio's
+  names. Escaping it is free: CSS has no use for any of the five characters,
+  and the HTML parser decodes `&#39;` before the CSS parser sees it, so a
+  quoted font stack still renders.
+- **A doc that named three cases and guarded two.** `digestRecordClause`
+  explained why `raised`, `standing` and `unreadable` carry no record clause,
+  and its condition tested the latter two. `raised` was excluded only because
+  `classifyDigestMovement` never raises a first warning for a project that has
+  a record — true, and not a guarantee the nullable `DigestEntry` type makes.
+  What the combination would print is "nobody has been told about this yet"
+  directly above what the warning on record said: a line arguing with itself.
+  The movement is now asked rather than inferred.
+
+The security pass found nothing to report, which is roughly what the day's
+shape predicts — there is no authentication in this app until Phase 8, the
+route takes no id, and the four reads are the already-public health page's own,
+so the preview discloses nothing new. What it did check twice is the right
+thing: every interpolation in the HTML renderer goes through `escapeHtml`, the
+escaping is single-pass and safe in attribute position, project ids reach an
+`href` through `projectPath`'s `encodeURIComponent`, and `?format=` is narrowed
+to one of two literals before it is used as a key. Its one below-threshold
+note — the C0 controls and U+0085, which `\s` does not match — is fixed above.
+
+`/simplify` ran four passes over the same range. The efficiency pass found
+nothing to change: the four reads are already one `Promise.all`, every regex
+and record that matters is a module constant, and rendering both halves when
+one is served costs tens of microseconds for a guarantee worth far more. What
+the other three found, and what was applied:
+
+- `privateResponse` in `lib/http.ts`, so `no-store` and `nosniff` are stated
+  once rather than argued at each endpoint. Both existing callers go through
+  it, and it puts the two headers on *after* the caller's own, so they cannot
+  be replaced by passing the right key.
+- `fixtureDigest`, `fixtureReading` and `fixtureLine` in `lib/digest/fixtures.ts`.
+  Three test files had written the same lookup-or-throw and five had built the
+  same reading — which is the argument `fixtureRow` already makes in that file.
+- The verdict and the history joined in the reading rather than by each
+  renderer, which is the finding two passes reached independently and the one
+  that changed the most code.
+- `digestPreviewBody`'s record mapped `html` to `html` and `text` to `text`,
+  which is what indexing the rendering already does, with the same compile
+  error for a third format.
+- `paragraph` now wraps through the same `wrapped` call every other line uses,
+  rather than keeping a second copy of the width and the break policy.
+- `weeklyDigestFrom` lost the cap no caller passed.
