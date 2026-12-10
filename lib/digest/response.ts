@@ -1,3 +1,5 @@
+import { privateResponse } from "@/lib/http";
+
 import { DIGEST_MEDIA_TYPES, type DigestFormat } from "./format";
 import type { RenderedDigest } from "./render";
 
@@ -58,28 +60,20 @@ export const DIGEST_PREVIEW_CSP = [
 /**
  * One rendering of the digest, as a response.
  *
- * `no-store` rather than a short max-age. The preview is one studio's week,
- * the URL that produced it is a GET anybody can replay, and a copy of it in a
- * shared cache is a copy nobody knows is there. It also means that pressing
- * reload after logging an hour shows the figures that are now true rather than
- * the ones a cache kept — which for a page whose whole subject is what changed
- * is the difference between a preview and a screenshot.
- *
- * `nosniff` because the plain-text rendering is full of a studio's own prose,
- * and a browser that ignores the stated type and guesses from the content can
- * decide a wall of text is HTML. The type is stated correctly; the header is
- * what makes it binding.
+ * `privateResponse` for the two headers that are true of every response built
+ * from a studio's own data — not cached and not sniffed — which were argued
+ * here and again in `timeLogCsvResponse` before they were stated once. The
+ * policy stays, because it is the one header in this response that is about
+ * *this* body: a document of markup, with no script in it and nothing to
+ * fetch.
  */
 export function digestPreviewResponse(
   rendered: RenderedDigest,
   format: DigestFormat,
 ): Response {
-  return new Response(digestPreviewBody(rendered, format), {
-    headers: {
-      "Content-Type": DIGEST_MEDIA_TYPES[format],
-      "Cache-Control": "no-store",
-      "Content-Security-Policy": DIGEST_PREVIEW_CSP,
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  return privateResponse(
+    digestPreviewBody(rendered, format),
+    DIGEST_MEDIA_TYPES[format],
+    { "Content-Security-Policy": DIGEST_PREVIEW_CSP },
+  );
 }
