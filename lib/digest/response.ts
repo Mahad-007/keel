@@ -14,23 +14,6 @@ import type { RenderedDigest } from "./render";
  */
 
 /**
- * Which rendering goes in the body.
- *
- * A record over the formats rather than a condition, so a third rendering is a
- * compile error here rather than a response that quietly serves the HTML.
- */
-export function digestPreviewBody(
-  rendered: RenderedDigest,
-  format: DigestFormat,
-): string {
-  const bodies: Record<DigestFormat, string> = {
-    html: rendered.html,
-    text: rendered.text,
-  };
-  return bodies[format];
-}
-
-/**
  * What a preview may load: nothing.
  *
  * The digest's markup has no scripts, no images and no stylesheets — it is
@@ -66,14 +49,18 @@ export const DIGEST_PREVIEW_CSP = [
  * policy stays, because it is the one header in this response that is about
  * *this* body: a document of markup, with no script in it and nothing to
  * fetch.
+ *
+ * `rendered[format]` picks the body, which works because `RenderedDigest` is
+ * keyed by the formats themselves — and it is as exhaustive as a record over
+ * them would be: a third rendering is a compile error here until the type
+ * carries it, rather than a response that quietly serves the HTML. The record
+ * this replaced said the same thing by mapping each key onto itself.
  */
 export function digestPreviewResponse(
   rendered: RenderedDigest,
   format: DigestFormat,
 ): Response {
-  return privateResponse(
-    digestPreviewBody(rendered, format),
-    DIGEST_MEDIA_TYPES[format],
-    { "Content-Security-Policy": DIGEST_PREVIEW_CSP },
-  );
+  return privateResponse(rendered[format], DIGEST_MEDIA_TYPES[format], {
+    "Content-Security-Policy": DIGEST_PREVIEW_CSP,
+  });
 }

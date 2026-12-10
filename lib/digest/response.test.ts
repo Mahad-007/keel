@@ -3,21 +3,10 @@ import { describe, expect, it } from "vitest";
 import { fixtureDigest } from "./fixtures";
 import { DIGEST_FORMATS } from "./format";
 import { renderDigest } from "./render";
-import {
-  digestPreviewBody,
-  digestPreviewResponse,
-  DIGEST_PREVIEW_CSP,
-} from "./response";
+import { digestPreviewResponse, DIGEST_PREVIEW_CSP } from "./response";
 
 /** The fixture studio's week, rendered both ways. */
 const RENDERED = renderDigest(fixtureDigest());
-
-describe("digestPreviewBody", () => {
-  it("serves the rendering that was asked for", () => {
-    expect(digestPreviewBody(RENDERED, "html")).toBe(RENDERED.html);
-    expect(digestPreviewBody(RENDERED, "text")).toBe(RENDERED.text);
-  });
-});
 
 describe("digestPreviewResponse", () => {
   it("answers the HTML rendering as HTML", async () => {
