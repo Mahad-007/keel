@@ -214,6 +214,30 @@ export function wrapLines(
 }
 
 /**
+ * The bidi controls that re-order the line around a value rather than the
+ * value: the embeddings, the overrides and the isolates.
+ *
+ * A right-to-left name does not need any of them. The bidi algorithm takes the
+ * direction from the letters, so a client written in Hebrew renders right to
+ * left because of what it is made of — these characters are instructions about
+ * the *paragraph*, and the paragraph here is a line of somebody else's
+ * message. An unterminated U+202E in a project name reverses everything after
+ * it, which on a digest heading is the client's name and the separator between
+ * them: a line that reads as something nobody wrote.
+ *
+ * So they go, for the same reason a newline goes — a value printed on a line
+ * must not change the line around it. The marks that only state a direction
+ * without opening a scope are left alone: U+200E and U+200F are a hint about
+ * the character beside them and cannot run past it.
+ *
+ * Deleted rather than collapsed to a space, which is the one difference from
+ * the whitespace below. A control with no width stood for nothing, and a
+ * replacement space would invent a word boundary in the middle of a name that
+ * never had one.
+ */
+const LINE_DIRECTION_RUN = /[\u202a-\u202e\u2066-\u2069]+/g;
+
+/**
  * Any run of whitespace or of control characters, which is more than `\s`
  * matches.
  *
@@ -256,10 +280,18 @@ const WHITESPACE_RUN = /[\s\u0000-\u001f\u007f-\u009f]+/g;
  * the thing being protected is one invariant: a value printed on a line
  * occupies one line.
  *
+ * The bidi controls go with them, and they are the third way a value can
+ * reach past the position it was printed in: not by taking two lines, but by
+ * reversing the rest of the one it is on. `LINE_DIRECTION_RUN` says which, and
+ * why none of them is needed by a name that is simply right to left.
+ *
  * So it is collapsed where a value enters a line, rather than where the line
  * is laid out: the two renderers would otherwise each have to remember, and
  * the one that forgot is the one that matters.
  */
 export function collapseWhitespace(value: string): string {
-  return value.replace(WHITESPACE_RUN, " ").trim();
+  return value
+    .replace(LINE_DIRECTION_RUN, "")
+    .replace(WHITESPACE_RUN, " ")
+    .trim();
 }
