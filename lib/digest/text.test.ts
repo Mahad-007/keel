@@ -13,6 +13,7 @@ import {
   digestReading,
   type DigestFigure,
 } from "./reading";
+import { UNNAMED_CLIENT, UNNAMED_PROJECT } from "./words";
 import {
   DIGEST_TEXT_INDENT,
   DIGEST_TEXT_WIDTH,
@@ -399,6 +400,26 @@ describe("a studio whose names are long", () => {
     expect(link[0].trim()).toBe(
       `https://keel.example/${"q".repeat(90)}/projects/prj_1`,
     );
+  });
+});
+
+describe("a name that is nothing a line can print", () => {
+  it("names both sides of the separator, whatever the column held", () => {
+    // `requiredText` trims and insists on something, and `trim` leaves U+0085
+    // and the C0 controls where they are — so a name of one escape character
+    // is in the column and is nothing on a line. The heading would read
+    // "Already reported —  · Harbour Co".
+    const heading = entryHeading(
+      digestEntryReading(
+        fixtureEntry({ projectName: "\u0085", clientName: "\u001b" }),
+      ),
+      1,
+    );
+
+    expect(heading).toBe(
+      `1. Already reported — ${UNNAMED_PROJECT} · ${UNNAMED_CLIENT}`,
+    );
+    expect(heading).not.toContain("  ");
   });
 });
 
