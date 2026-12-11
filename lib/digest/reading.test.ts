@@ -312,6 +312,24 @@ describe("digestName", () => {
     ).toBe("Site rebuild 7. Recovered");
   });
 
+  it("falls back where a name is characters nobody can see", () => {
+    // The empty string is only the simplest way a name amounts to nothing. A
+    // zero-width space survives the collapse — `\s` reaches U+200A and stops
+    // — and prints as a gap with a link wrapped round it.
+    expect(digestName("\u200b", UNNAMED_PROJECT)).toBe(UNNAMED_PROJECT);
+    expect(digestName("\u2060\u00ad\ufeff", UNNAMED_CLIENT)).toBe(
+      UNNAMED_CLIENT,
+    );
+  });
+
+  it("keeps a name whose zero-width characters hold it together", () => {
+    // The joiner is grammatical in Persian and holds an emoji sequence
+    // together, so the question is asked rather than the character removed.
+    expect(digestName("mi\u200cshavad", UNNAMED_PROJECT)).toBe(
+      "mi\u200cshavad",
+    );
+  });
+
   it("falls back where a name collapses to nothing at all", () => {
     // `requiredText` trims and then insists on something, and `trim` does not
     // remove U+0085 or the C0 controls — so a name of one escape character is
