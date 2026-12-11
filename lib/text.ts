@@ -62,15 +62,25 @@ export function joinBlocks(
 }
 
 /**
- * What a caller may ask of a wrap, beyond the width.
+ * What a caller asks of a wrap, beyond the width.
  *
- * One option today and it is named rather than written inline because two
- * functions take it: the plain wrap and the prefixed one, which must offer the
- * same policy under the same name. Spelled out twice, the day one of them grew
- * a second option is the day they stopped being the same contract — and the
- * caller reading the one without it would have no way to tell.
+ * The two prefixes and the break policy in one bag, all optional, because the
+ * two callers want different halves of it: a paragraph flush with the margin
+ * passes only the break policy, and an indented clause passes all three. A
+ * positional signature would make the common case pass two empty strings to
+ * reach the third argument.
+ *
+ * Two prefixes rather than one because a continued line has to be
+ * distinguishable from a new one. Indentation is the only grouping device
+ * plain text has, and with a single prefix a wrapped sentence and the sentence
+ * after it start in the same column — a block of six clauses reads as a block
+ * of nine.
  */
 export type WrapOptions = {
+  /** What goes in front of the first line. */
+  readonly firstPrefix?: string;
+  /** What goes in front of every line after it. */
+  readonly restPrefix?: string;
   /**
    * Whether a word wider than the line may be broken across two.
    *
@@ -80,21 +90,6 @@ export type WrapOptions = {
    * holds no address asks for the break and keeps the width.
    */
   readonly breakLongWords?: boolean;
-};
-
-/**
- * What a prefixed wrap needs on top of the width: the two prefixes.
- *
- * Two rather than one because a continued line has to be distinguishable from
- * a new one. Indentation is the only grouping device plain text has, and with
- * a single prefix a wrapped sentence and the sentence after it start in the
- * same column — a block of six clauses reads as a block of nine.
- */
-export type PrefixedWrapOptions = WrapOptions & {
-  /** What goes in front of the first line. */
-  readonly firstPrefix?: string;
-  /** What goes in front of every line after it. */
-  readonly restPrefix?: string;
 };
 
 /**
@@ -168,7 +163,7 @@ export function wrapLines(
     firstPrefix = "",
     restPrefix = "",
     breakLongWords = false,
-  }: PrefixedWrapOptions = {},
+  }: WrapOptions = {},
 ): readonly string[] {
   const lines: string[] = [];
   let current = "";
