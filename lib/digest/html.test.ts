@@ -6,7 +6,7 @@ import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
   fixtureDigest,
-  fixtureEntry,
+  fixtureEntryReading,
   fixtureLine,
   fixtureReading,
 } from "./fixtures";
@@ -23,7 +23,7 @@ import {
   linkHtml,
   paragraphHtml,
 } from "./html";
-import { digestEntryReading, digestReading } from "./reading";
+import { digestReading } from "./reading";
 import { UNNAMED_CLIENT, UNNAMED_PROJECT } from "./words";
 
 /** The fixture studio's digest, read, which the markup below is built from. */
@@ -317,13 +317,11 @@ describe("every style in the message", () => {
 
 describe("a studio whose names are markup", () => {
   /** A client and a project named by somebody who meant it. */
-  const HOSTILE = digestEntryReading(
-    fixtureEntry({
-      projectId: "prj_<x>",
-      projectName: "<script>alert(1)</script>",
-      clientName: 'Castle" onmouseover="alert(2)',
-    }),
-  );
+  const HOSTILE = fixtureEntryReading({
+    projectId: "prj_<x>",
+    projectName: "<script>alert(1)</script>",
+    clientName: 'Castle" onmouseover="alert(2)',
+  });
 
   it("renders the project name as text rather than as a tag", () => {
     const markup = entryHtml(HOSTILE);
@@ -346,9 +344,10 @@ describe("a studio whose names are markup", () => {
 
 describe("a studio whose names are nothing", () => {
   /** A project and a client named with characters `trim` does not remove. */
-  const BLANK = digestEntryReading(
-    fixtureEntry({ projectName: "\u0085", clientName: "\u001b" }),
-  );
+  const BLANK = fixtureEntryReading({
+    projectName: "\u0085",
+    clientName: "\u001b",
+  });
 
   it("never renders a link with no words between its tags", () => {
     // A link announced as its own address, and nothing for a mouse to hit.

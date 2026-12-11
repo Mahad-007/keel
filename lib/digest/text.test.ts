@@ -4,15 +4,11 @@ import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
   fixtureDigest,
-  fixtureEntry,
+  fixtureEntryReading,
   fixtureLine,
   fixtureReading,
 } from "./fixtures";
-import {
-  digestEntryReading,
-  digestReading,
-  type DigestFigure,
-} from "./reading";
+import { digestReading, type DigestFigure } from "./reading";
 import { UNNAMED_CLIENT, UNNAMED_PROJECT } from "./words";
 import {
   DIGEST_TEXT_INDENT,
@@ -312,8 +308,7 @@ describe("the width of the whole message", () => {
     // The heading sits flush with the margin, so it has all seventy-eight
     // columns. Wrapped against the deeper of its two prefixes it had
     // seventy-four, and broke four characters early on every entry.
-    const lineFor = (clientName: string) =>
-      digestEntryReading(fixtureEntry({ clientName }));
+    const lineFor = (clientName: string) => fixtureEntryReading({ clientName });
     const widthOf = (clientName: string) =>
       entryHeading(lineFor(clientName), 1).length;
 
@@ -329,8 +324,7 @@ describe("the width of the whole message", () => {
   it("wraps a heading one character past the width", () => {
     // The boundary the line above is about, broken at a space rather than
     // through a word: a client of two words, the heading one column too wide.
-    const lineFor = (clientName: string) =>
-      digestEntryReading(fixtureEntry({ clientName }));
+    const lineFor = (clientName: string) => fixtureEntryReading({ clientName });
     const widthOf = (clientName: string) =>
       entryHeading(lineFor(clientName), 1).length;
 
@@ -345,9 +339,7 @@ describe("the width of the whole message", () => {
   });
 
   it("breaks a heading's name where no space in it can", () => {
-    const over = digestEntryReading(
-      fixtureEntry({ clientName: "c".repeat(200) }),
-    );
+    const over = fixtureEntryReading({ clientName: "c".repeat(200) });
     const lines = entryText(over, 1).split("\n");
 
     for (const line of lines.slice(0, -1)) {
@@ -369,12 +361,10 @@ describe("the width of the whole message", () => {
 
 describe("a studio whose names are long", () => {
   /** A project and a client nobody would shorten for a message. */
-  const SPRAWLING = digestEntryReading(
-    fixtureEntry({
-      projectName: "Replatforming the customer portal and the partner extranet",
-      clientName: "Harbour Maritime Engineering & Logistics Group",
-    }),
-  );
+  const SPRAWLING = fixtureEntryReading({
+    projectName: "Replatforming the customer portal and the partner extranet",
+    clientName: "Harbour Maritime Engineering & Logistics Group",
+  });
 
   it("wraps the heading, which carries the two longest names", () => {
     const lines = entryText(SPRAWLING, 1).split("\n");
@@ -393,13 +383,11 @@ describe("a studio whose names are long", () => {
   });
 
   it("keeps a continuation inside the width, not two past it", () => {
-    const long = digestEntryReading(
-      fixtureEntry({
-        projectName: "a".repeat(40),
-        clientName: "b".repeat(40),
-        blindSpot: "scope-delivery-unsized",
-      }),
-    );
+    const long = fixtureEntryReading({
+      projectName: "a".repeat(40),
+      clientName: "b".repeat(40),
+      blindSpot: "scope-delivery-unsized",
+    });
 
     for (const line of entryText(long, 12).split("\n")) {
       expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
@@ -407,9 +395,9 @@ describe("a studio whose names are long", () => {
   });
 
   it("breaks a name no space in it can break", () => {
-    const unbroken = digestEntryReading(
-      fixtureEntry({ projectName: `Portal${"x".repeat(90)}` }),
-    );
+    const unbroken = fixtureEntryReading({
+      projectName: `Portal${"x".repeat(90)}`,
+    });
     const lines = entryText(unbroken, 1).split("\n");
 
     for (const line of lines) {
@@ -420,8 +408,8 @@ describe("a studio whose names are long", () => {
   });
 
   it("leaves the link whole even where it is the line that overruns", () => {
-    const unbroken = digestEntryReading(
-      fixtureEntry({ projectName: "z".repeat(120) }),
+    const unbroken = fixtureEntryReading(
+      { projectName: "z".repeat(120) },
       `https://keel.example/${"q".repeat(90)}`,
     );
     const lines = entryText(unbroken, 1).split("\n");
@@ -441,9 +429,7 @@ describe("a name that is nothing a line can print", () => {
     // is in the column and is nothing on a line. The heading would read
     // "Already reported —  · Harbour Co".
     const heading = entryHeading(
-      digestEntryReading(
-        fixtureEntry({ projectName: "\u0085", clientName: "\u001b" }),
-      ),
+      fixtureEntryReading({ projectName: "\u0085", clientName: "\u001b" }),
       1,
     );
 
@@ -459,11 +445,9 @@ describe("a name that tries to forge an entry", () => {
     // The layout of a plain-text digest is its line breaks, so a name holding
     // one could otherwise add a line claiming a flagged project came good.
     const forged = entryText(
-      digestEntryReading(
-        fixtureEntry({
-          projectName: "Site rebuild\n7. Recovered — Payments · Harbour Co",
-        }),
-      ),
+      fixtureEntryReading({
+        projectName: "Site rebuild\n7. Recovered — Payments · Harbour Co",
+      }),
       1,
     );
     const numbered = forged.split("\n").filter((line) => /^\d+\. /.test(line));
