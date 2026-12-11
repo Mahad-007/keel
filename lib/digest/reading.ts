@@ -33,6 +33,8 @@ import {
   digestSubject,
   FIRST_REPORTED_IN_WEEK,
   NOTHING_TO_LIST,
+  UNNAMED_CLIENT,
+  UNNAMED_PROJECT,
 } from "./words";
 
 /**
@@ -49,6 +51,28 @@ import {
  * renderer lays strings out in markup, the text renderer lays the same strings
  * out in columns, and the one thing they cannot do is disagree.
  */
+
+/**
+ * A name as it goes onto a line: flattened, and never nothing.
+ *
+ * The two names are the only free text in the message, and both failures they
+ * can carry are failures of the line rather than of the name. A newline in one
+ * forges an entry — the layout of a plain-text digest *is* its line breaks, so
+ * "Site rebuild\n7. Recovered — Payments" renders as two lines, the second
+ * saying a flagged engagement came good. And a name that was nothing but
+ * whitespace or controls collapses to the empty string, which leaves a heading
+ * with a separator either side of nothing and an HTML link with no words in
+ * it.
+ *
+ * Both are handled here, where a name enters a line, rather than in the
+ * renderers: there are two of those and it is the one that forgot that anybody
+ * would read. `UNNAMED_PROJECT` and `UNNAMED_CLIENT` are the fallbacks, so the
+ * sentence still parses and the link still has something to click.
+ */
+export function digestName(value: string, fallback: string): string {
+  const collapsed = collapseWhitespace(value);
+  return collapsed === "" ? fallback : collapsed;
+}
 
 /**
  * What the hours have cost, as a digest line reads it, or a dash.

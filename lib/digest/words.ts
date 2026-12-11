@@ -498,3 +498,26 @@ export const NOTHING_TO_LIST =
  */
 export const DIGEST_FOOTER =
   "The health page has every active project, ranked the same way.";
+
+/**
+ * What a project with nothing readable for a name is called in the message.
+ *
+ * A name is `requiredText` at the column, which trims and then insists on
+ * something — and `trim` removes the whitespace the standard names, not
+ * U+0085 or the C0 controls. A project called one escape character satisfies
+ * the column, and `collapseWhitespace` quite rightly reduces it to nothing
+ * before it reaches a line. What is left is a heading reading "Already
+ * reported —  · Harbour Co" and, in the HTML, `<a href="…"></a>`: a link with
+ * no words in it, which a screen reader announces as its address and a mouse
+ * cannot hit at all.
+ *
+ * So the digest says what it has rather than printing the gap. "Untitled"
+ * rather than the project's id, because the id is already in the link beside
+ * it and a reader who needs it has it; what they need from this position is a
+ * word where a name should be, so the line still parses as a sentence and the
+ * link still has something to click.
+ */
+export const UNNAMED_PROJECT = "Untitled project";
+
+/** The same, for a client whose name reaches a line as nothing. */
+export const UNNAMED_CLIENT = "Untitled client";
