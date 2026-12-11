@@ -5,6 +5,7 @@ import {
   joinBlocks,
   joinLines,
   PLAIN_TEXT_MEDIA_TYPE,
+  wrapLines,
   wrapText,
 } from "./text";
 
@@ -116,6 +117,26 @@ describe("wrapText", () => {
   it("treats a width below one as no wrapping at all", () => {
     expect(wrapText("one two", 0)).toEqual(["one two"]);
     expect(wrapText("one two", Number.NaN)).toEqual(["one two"]);
+  });
+});
+
+describe("wrapLines", () => {
+  it("prefixes the first line one way and every line after it another", () => {
+    // Indentation is the only grouping device plain text has, and with one
+    // prefix a wrapped sentence and the sentence after it start in the same
+    // column.
+    expect(
+      wrapLines("one two three four", 10, {
+        firstPrefix: "- ",
+        restPrefix: "  ",
+      }),
+    ).toEqual(["- one two", "  three", "  four"]);
+  });
+
+  it("leaves a blank line bare, rather than as a line of indentation", () => {
+    expect(wrapLines("", 10, { firstPrefix: "  ", restPrefix: "  " })).toEqual([
+      "",
+    ]);
   });
 });
 
