@@ -204,10 +204,16 @@ export const HEADING_SEPARATOR_HTML = " &mdash; ";
  * the attribute and start an `onclick` beside it. The addresses this app
  * builds are paths and ids, and the ids are escaped again by `projectPath`;
  * this is the layer that holds whatever the base URL turns out to be.
+ *
+ * The anchor is built here rather than through `element`, because it is the
+ * one element in the message carrying an attribute besides its style. That
+ * leaves its `style` outside the narrowing every other one gets, so the
+ * annotation is written out: a local with a declared type, which a later
+ * change deriving the value from anything else cannot satisfy.
  */
 export function linkHtml(href: string, text: string): string {
   const address = escapeHtml(href);
-  const style = DIGEST_HTML_STYLES.link;
+  const style: DigestHtmlStyle = DIGEST_HTML_STYLES.link;
   return `<a href="${address}" style="${style}">${escapeHtml(text)}</a>`;
 }
 
