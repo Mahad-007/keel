@@ -1,4 +1,4 @@
-import { joinBlocks, joinLines, wrapText } from "@/lib/text";
+import { joinBlocks, joinLines, wrapLines } from "@/lib/text";
 
 import {
   type DigestEntryReading,
@@ -44,8 +44,8 @@ const DIGEST_TEXT_CONTINUATION = `${DIGEST_TEXT_INDENT}  `;
  * characters, so eighty wraps on the first reply and seventy-eight survives
  * one — and the figure lines are built to fit inside it for the same reason.
  *
- * It is not a limit the links obey. A project URL is one word and `wrapText`
- * will not break one, which is deliberate: a line that overruns is a line
+ * It is not a limit the links obey. A project URL is one word and `wrapLines`
+ * will not break one unless it is asked to, which is deliberate: a line that overruns is a line
  * somebody's client wraps for them, and a URL split across two is a link that
  * does not work. Every other line holds to the width, names included — the
  * link lines are the exception and they are the only one.
@@ -153,11 +153,20 @@ export function entryHeading(
  * continuation another.
  *
  * Two prefixes because a continued line has to be distinguishable from a new
- * one, and the width is taken off the deeper of them so that no line can
- * overrun whichever it gets. Indentation is the only grouping device plain
- * text has: without it twelve entries of six lines each is seventy-two lines
- * of undifferentiated text, and with only one prefix a wrapped sentence and
- * the sentence after it start in the same column.
+ * one. Indentation is the only grouping device plain text has: without it
+ * twelve entries of six lines each is seventy-two lines of undifferentiated
+ * text, and with only one prefix a wrapped sentence and the sentence after it
+ * start in the same column.
+ *
+ * Both prefixes go to `wrapLines`, which is the correction worth naming
+ * because this file had the arithmetic itself and could only be conservative
+ * with it: wrapping to the width less the first indent and then printing a
+ * continuation two characters deeper overruns by two, so it wrapped to the
+ * width less the *deeper* of the two. That is safe and it is paid for by every
+ * line — an entry heading sits flush with the margin and was wrapped four
+ * columns short to protect the continuations under it. The wrapper owning the
+ * prefixes takes each line's room from the prefix that line will carry, so the
+ * heading gets all seventy-eight and only its continuations pay.
  *
  * Over-long words are broken, which is what makes "no line can overrun" true
  * rather than nearly true. Nothing that reaches here holds an address — the
@@ -171,12 +180,11 @@ function wrapped(
   firstPrefix: string,
   restPrefix: string,
 ): readonly string[] {
-  const room =
-    DIGEST_TEXT_WIDTH - Math.max(firstPrefix.length, restPrefix.length);
-
-  return wrapText(line, room, { breakLongWords: true }).map(
-    (part, index) => `${index === 0 ? firstPrefix : restPrefix}${part}`,
-  );
+  return wrapLines(line, DIGEST_TEXT_WIDTH, {
+    firstPrefix,
+    restPrefix,
+    breakLongWords: true,
+  });
 }
 
 /**
@@ -186,11 +194,11 @@ function wrapped(
  * to need it — both are a hundred-odd characters, and both sit flush against
  * the left margin, which is what the two empty prefixes say.
  *
- * Through `wrapped` rather than through `wrapText` directly, so there is one
+ * Through `wrapped` rather than through `wrapLines` directly, so there is one
  * place in this file that knows the width and the break policy. It had two,
  * and they agreed; what they would not have survived is the next correction to
- * either — the deepest-prefix fix above landed in one of them and would have
- * had to be remembered in the other.
+ * either — the prefix fix above landed in one of them and would have had to be
+ * remembered in the other.
  */
 export function paragraph(text: string): string {
   return joinLines(wrapped(text, "", ""));
@@ -204,12 +212,10 @@ export function paragraph(text: string): string {
  * discard it there made the wrap signature say it handled something it did
  * not.
  *
- * `wrapped` against the deeper of the two prefixes, which is the correction
- * worth naming: wrapping to the width less the first indent and then printing
- * a continuation two characters further in produces a line two characters past
- * the budget. No clause the digest writes today lands in that window, which is
- * exactly why it was worth fixing — a latent two-character overrun is found by
- * the first studio with a long client name, in a message nobody can check.
+ * `wrapped` with both prefixes, so each line is measured against the one it
+ * will actually carry. A clause's first line has two columns of indent in
+ * front of it and its continuations four, and a wrap told only the deeper
+ * figure would hold every line to the narrower one.
  */
 function indented(lines: readonly (string | null)[]): string {
   return joinLines(
