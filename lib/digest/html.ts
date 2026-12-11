@@ -93,6 +93,15 @@ export const DIGEST_HTML_STYLES = {
  * and a mail client that reads style attributes with a regular expression may
  * not. The attribute is safe because of where its contents come from, and this
  * is that fact written down where the compiler can hold it.
+ *
+ * `htmlDocument` makes the opposite choice about the one style it takes, and
+ * both are right for where they sit. That function is shared and takes a
+ * string from any caller, so escaping is the only guarantee available to it;
+ * this module owns a closed record of nine constants, so the stronger
+ * guarantee is available and costs no bytes. The seam between them is
+ * `styles.page`, which is passed through `htmlDocument` and therefore escaped
+ * — a test holds it to characters escaping does not touch, so one message
+ * cannot end up with one style encoded and the rest raw.
  */
 export type DigestHtmlStyle =
   (typeof DIGEST_HTML_STYLES)[keyof typeof DIGEST_HTML_STYLES];

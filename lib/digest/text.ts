@@ -44,10 +44,11 @@ const DIGEST_TEXT_CONTINUATION = `${DIGEST_TEXT_INDENT}  `;
  * characters, so eighty wraps on the first reply and seventy-eight survives
  * one — and the figure lines are built to fit inside it for the same reason.
  *
- * It is not a limit the links obey. A project URL is one word and `wrapLines`
- * will not break one unless it is asked to, which is deliberate: a line that overruns is a line
- * somebody's client wraps for them, and a URL split across two is a link that
- * does not work. Every other line holds to the width, names included — the
+ * It is not a limit the links obey. A project URL is one word, and the one
+ * line that carries an address is wrapped without the break policy, which is
+ * deliberate: a line that overruns is a line somebody's client wraps for them,
+ * and a URL split across two is a link that does not work and that nobody can
+ * see is broken. Every other line holds to the width, names included — the
  * link lines are the exception and they are the only one.
  */
 export const DIGEST_TEXT_WIDTH = 78;

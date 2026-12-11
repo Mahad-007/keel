@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { escapeHtml } from "@/lib/html";
+
 import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
@@ -285,6 +287,15 @@ describe("digestHtml", () => {
   it("carries no script of any kind", () => {
     expect(MARKUP.toLowerCase()).not.toContain("<script");
     expect(MARKUP.toLowerCase()).not.toContain("onclick");
+  });
+});
+
+describe("the one style served through htmlDocument", () => {
+  it("holds nothing escaping would rewrite, so the document agrees", () => {
+    // `htmlDocument` escapes the body style it is given, because it is shared
+    // and takes a string from anybody. Every other style here goes out raw, so
+    // a quote in this one would be the single encoded style in the message.
+    expect(escapeHtml(DIGEST_HTML_STYLES.page)).toBe(DIGEST_HTML_STYLES.page);
   });
 });
 
