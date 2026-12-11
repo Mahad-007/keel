@@ -219,23 +219,6 @@ export function wrapLines(
 }
 
 /**
- * A paragraph broken into lines no wider than a given number of characters,
- * with nothing in front of any of them.
- *
- * `wrapLines` with no prefixes, which is the case where every line has the
- * whole width and there is nothing for the wrapper to own. Kept as its own
- * name because most callers are that case and an options object of two empty
- * strings says nothing.
- */
-export function wrapText(
-  text: string,
-  width: number,
-  options: WrapOptions = {},
-): readonly string[] {
-  return wrapLines(text, width, options);
-}
-
-/**
  * Any run of whitespace or of control characters, which is more than `\s`
  * matches.
  *

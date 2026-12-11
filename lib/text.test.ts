@@ -6,7 +6,6 @@ import {
   joinLines,
   PLAIN_TEXT_MEDIA_TYPE,
   wrapLines,
-  wrapText,
 } from "./text";
 
 describe("joinLines", () => {
@@ -54,13 +53,13 @@ describe("joinBlocks", () => {
   });
 });
 
-describe("wrapText", () => {
+describe("wrapLines without prefixes", () => {
   it("leaves a line that already fits alone", () => {
-    expect(wrapText("short enough", 20)).toEqual(["short enough"]);
+    expect(wrapLines("short enough", 20)).toEqual(["short enough"]);
   });
 
   it("breaks on spaces, filling each line as far as it goes", () => {
-    expect(wrapText("one two three four five", 9)).toEqual([
+    expect(wrapLines("one two three four five", 9)).toEqual([
       "one two",
       "three",
       "four five",
@@ -68,29 +67,29 @@ describe("wrapText", () => {
   });
 
   it("breaks exactly at the width rather than one short of it", () => {
-    expect(wrapText("abc def", 7)).toEqual(["abc def"]);
-    expect(wrapText("abc def", 6)).toEqual(["abc", "def"]);
+    expect(wrapLines("abc def", 7)).toEqual(["abc def"]);
+    expect(wrapLines("abc def", 6)).toEqual(["abc", "def"]);
   });
 
   it("overruns rather than breaking a word, because words are URLs", () => {
-    expect(wrapText("see https://keel.example/projects/prj_1 now", 10)).toEqual(
+    expect(wrapLines("see https://keel.example/projects/prj_1 now", 10)).toEqual(
       ["see", "https://keel.example/projects/prj_1", "now"],
     );
   });
 
   it("keeps a blank line a blank line", () => {
-    expect(wrapText("", 10)).toEqual([""]);
-    expect(wrapText("", 10, { breakLongWords: true })).toEqual([""]);
+    expect(wrapLines("", 10)).toEqual([""]);
+    expect(wrapLines("", 10, { breakLongWords: true })).toEqual([""]);
   });
 
   it("breaks an over-long word where it is asked to", () => {
     expect(
-      wrapText("Rebuild aaaaaaaaaaaaaaa end", 10, { breakLongWords: true }),
+      wrapLines("Rebuild aaaaaaaaaaaaaaa end", 10, { breakLongWords: true }),
     ).toEqual(["Rebuild", "aaaaaaaaaa", "aaaaa end"]);
   });
 
   it("holds the width over a word of nothing but one long token", () => {
-    const lines = wrapText("x".repeat(95), 12, { breakLongWords: true });
+    const lines = wrapLines("x".repeat(95), 12, { breakLongWords: true });
 
     expect(lines).toHaveLength(8);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(12);
@@ -98,29 +97,29 @@ describe("wrapText", () => {
   });
 
   it("leaves a word that already fits untouched when breaking", () => {
-    expect(wrapText("one two three", 10, { breakLongWords: true })).toEqual(
-      wrapText("one two three", 10),
+    expect(wrapLines("one two three", 10, { breakLongWords: true })).toEqual(
+      wrapLines("one two three", 10),
     );
   });
 
   it("splits a broken word between characters, never through one", () => {
-    const lines = wrapText("🚢".repeat(6), 5, { breakLongWords: true });
+    const lines = wrapLines("🚢".repeat(6), 5, { breakLongWords: true });
 
     expect(lines.join("")).toBe("🚢".repeat(6));
     for (const line of lines) expect(line).not.toContain("\ufffd");
   });
 
   it("leaves a character wider than the width whole and overrunning", () => {
-    expect(wrapText("🚢", 1, { breakLongWords: true })).toEqual(["🚢"]);
+    expect(wrapLines("🚢", 1, { breakLongWords: true })).toEqual(["🚢"]);
   });
 
   it("treats a width below one as no wrapping at all", () => {
-    expect(wrapText("one two", 0)).toEqual(["one two"]);
-    expect(wrapText("one two", Number.NaN)).toEqual(["one two"]);
+    expect(wrapLines("one two", 0)).toEqual(["one two"]);
+    expect(wrapLines("one two", Number.NaN)).toEqual(["one two"]);
   });
 });
 
-describe("wrapLines", () => {
+describe("wrapLines with prefixes", () => {
   it("prefixes the first line one way and every line after it another", () => {
     // Indentation is the only grouping device plain text has, and with one
     // prefix a wrapped sentence and the sentence after it start in the same
@@ -144,7 +143,7 @@ describe("wrapLines", () => {
 
     // What wrapping to the deepest prefix would have produced instead: four
     // columns short on the one line that was never going to carry it.
-    expect(wrapText("aaaa bbbb cc", 6)).toEqual(["aaaa", "bbbb", "cc"]);
+    expect(wrapLines("aaaa bbbb cc", 6)).toEqual(["aaaa", "bbbb", "cc"]);
   });
 
   it("breaks an over-long word against the room of the line it lands on", () => {
