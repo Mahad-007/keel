@@ -1742,28 +1742,42 @@ for a later change to get wrong silently.
 `requiredText` trims and then insists on something, and `String.prototype.trim`
 removes the whitespace the standard names — not U+0085, not the C0 controls,
 not the zero-width formatting characters. So a project named with one escape
-character satisfies the column, and `collapseWhitespace` quite rightly reduces
-it to nothing before it reaches a line. What came out was a text heading
+character satisfies the column, and flattening it onto a line quite rightly
+reduces it to nothing. What came out was a text heading
 reading `Already reported —  · Harbour Co` and, in the HTML,
 `<a href="/projects/prj_1" style="…"></a>`: a link with no words in it, which a
 screen reader announces as its address and a mouse cannot hit at all.
 
-`digestName(value, fallback)` is the fix, called where the two names enter the
-reading, with `UNNAMED_PROJECT` and `UNNAMED_CLIENT` as the words. Two details
-in it are the interesting part:
+`lineText(value)` in `lib/text.ts` is the fix — "a value as the text of one
+line, or nothing where it would have no text" — and `digestName(value,
+fallback)` is the two lines above it that choose the word, `UNNAMED_PROJECT` or
+`UNNAMED_CLIENT`. The split is deliberate: whether there is a line here is a
+fact about text, and what stands in for a missing name is a decision about the
+message, so the first lives beside the character classes and the second beside
+the rest of the digest's vocabulary. `collapseWhitespace` is gone; `lineText`
+is what it became, and the name now says what the function does.
 
-- **The fallback is chosen on whether anything is left that takes up room**,
-  not on an empty string. The empty string is only the simplest way a name can
-  amount to nothing: a name of one zero-width space survives the collapse —
-  `\s` reaches U+200A and stops, and the zero-width characters are formatting
-  rather than space — so the value is a character long and the line is still
-  blank. `SOMETHING_VISIBLE` is `/[^\s\p{Cf}]/u`, and it is a *test* rather
-  than a strip on purpose: the zero-width non-joiner is grammatical in Persian
-  and the joiner holds an emoji sequence together, so a name holding one
-  between two letters has two letters and passes, while a name holding only the
-  joiner has nothing and does not.
-- **The bidi controls are stripped in `collapseWhitespace`**, which is the
-  third way a value can reach past the position it was printed in — not by
+Three details in it are the interesting part:
+
+- **The answer is null rather than an empty string**, and it is decided on
+  whether anything is left that takes up room rather than on the length. The
+  empty string is only the simplest way a name can amount to nothing: a name of
+  one zero-width space survives the collapse — `\s` reaches U+200A and stops,
+  and the zero-width characters are formatting rather than space — so the value
+  is a character long and the line is still blank. `SOMETHING_VISIBLE` is
+  `/[^\s\p{Cf}]/u`, and it is a *test* rather than a strip on purpose: the
+  zero-width non-joiner is grammatical in Persian and the joiner holds an emoji
+  sequence together, so a name holding one between two letters has two letters
+  and passes, while a name holding only the joiner has nothing and does not.
+- **The flatten and the test are one function**, which is the correction the
+  reviews converged on. They were two, in two directories, and the predicate is
+  only correct downstream of the flatten: `SOMETHING_VISIBLE.test("\u0085")` is
+  true, because U+0085 is in neither `\s` nor `\p{Cf}`, so asked of a raw
+  column value it answers wrongly about the exact character this all started
+  with. Split across two exports, the next caller gets to ask them in the wrong
+  order.
+- **The bidi controls are stripped too**, which is the third way a value can
+  reach past the position it was printed in — not by
   taking two lines, but by reversing the rest of the one it is on. An
   unterminated U+202E in a project name reverses everything after it, which on
   a digest heading is the separator and the client's name. A right-to-left name
@@ -1869,10 +1883,11 @@ breakable ones for a later change to get wrong silently.
 **A line that was forged.** The layout of a plain-text digest *is* its line
 breaks, so a value carrying one can invent an entry. A project called
 `Site rebuild\n7. Recovered — Payments` would render as two lines, the second
-of which says a flagged engagement came good. `collapseWhitespace` is applied
-in `digestEntryReading`, where the two names — the only free text in the
-message — enter a line, rather than in the text renderer: the renderer that
-forgot would be the one anybody read.
+of which says a flagged engagement came good. The flattening is applied in
+`digestEntryReading`, where the two names — the only free text in the message —
+enter a line, rather than in the text renderer: the renderer that forgot would
+be the one anybody read. (`collapseWhitespace` then; `lineText` since
+2026-12-11, which answers nothing at all for a value with no line in it.)
 
 The security pass found nothing to report, and one thing below its threshold
 which is now fixed: `\s` does not match U+0085 or the C0 controls, so a next-
@@ -2044,8 +2059,8 @@ to Day 039's and Day 040's work with no behaviour of its own, and a day that
 touches the portfolio's inputs — rates, thresholds, a fifth table — is the
 right one to do it in. Whoever reads this on that day: this is the duplication.
 
-**`collapseWhitespace` is called on two fields of one reading, not inside the
-layout.** `wrapText` splits on spaces only, so a function whose contract is
+**The flattening is called on two fields of one reading, not inside the
+layout.** `wrapLines` splits on spaces only, so a function whose contract is
 "lines" would return a string holding a newline if a caller handed it one.
 Collapsing inside it would make the guarantee unconditional for every caller,
 present and future. It was left because the invariant is already held one layer
