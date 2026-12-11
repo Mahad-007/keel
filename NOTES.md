@@ -2081,7 +2081,7 @@ What the other three found, and what was applied:
 
 ## Left alone deliberately (Day 042)
 
-Five things the reviews raised that were not changed, with the reason, so the
+Six things the reviews raised that were not changed, with the reason, so the
 next run does not have to rediscover the argument. The first of them was
 **done** on the fourth date and is kept here, struck through in substance, so
 that anybody who read the earlier version does not go looking for it.
@@ -2121,6 +2121,38 @@ wrap is a regex pass per line for a case the reading has already removed. If a
 third piece of free text ever reaches a digest line — a deliverable title, a
 note, a contact — the cheaper fix is to collapse it there and the deeper one is
 `requiredText` at the column, which only trims the ends today.
+
+**A name with nothing visible in it is still creatable, and two other surfaces
+still print it.** The digest now refuses to render a blank name, which is the
+renderer's own invariant and has to hold whatever the table contains — a column
+fix is forward-only, and a renderer that trusts the column prints a blank link
+the first time it is wrong. But the row can still be written, and the altitude
+pass traced every caller of the two validators and found the change bounded:
+
+- `lib/forms/text.ts`'s `requiredText` is the person-facing half, used by
+  `lib/{clients,projects,deliverables,templates}/form.ts` and
+  `lib/deliverables/import.ts`. That is the layer where a name of one escape
+  character should become "Name is required." rather than a stored row.
+- `lib/data/fields.ts`'s `isPresentText` has to move with it, because its own
+  doc says it "is the condition the guard throws on, so the two cannot drift".
+  Leaving the form stricter than the column is harmless; leaving the column
+  stricter than the form turns a field error into a thrown write.
+- Every other `requiredText` caller is an id, where "has one visible
+  character" is a no-op. The one interesting caller is
+  `lib/data/deliverables.ts`'s pre-write check on stored rows, which would
+  start *reporting* an invisibly-named row instead of copying it silently —
+  which is what that predicate is for.
+- Two surfaces print the same names into a `Link` today and have the same empty
+  anchor: `app/health/portfolio-table.tsx` for the project and
+  `components/client-link.tsx` for the client — and the second is shared, so it
+  is every page that lists a client, not only the health page.
+
+It was left because it is a change to every form in the app and to Day 002's
+and Day 039's work, with a new error message to phrase, on a day whose
+milestone is the digest. `lineText` is the predicate all of them should use,
+and it is in `lib/text.ts` rather than in `lib/digest/` for exactly that
+reason. Whoever picks this up: the wording is the only open question, and
+"Untitled project" is the digest's answer rather than a house style.
 
 **The separator is a character in one renderer and an entity in the other.**
 `text.ts` writes `" · "` and `html.ts` writes `" &middot; "`, bound together by
