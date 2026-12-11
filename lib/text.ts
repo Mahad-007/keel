@@ -168,46 +168,43 @@ export function wrapLines(
   const lines: string[] = [];
   let current = "";
 
-  /** What goes in front of the line at this position. */
-  const prefixFor = (index: number) => (index === 0 ? firstPrefix : restPrefix);
+  /** What goes in front of the line being filled: the first, or one after it. */
+  const prefix = () => (lines.length === 0 ? firstPrefix : restPrefix);
 
   /** One finished line, prefixed — unless there is nothing on it. */
-  const prefixed = (index: number, content: string) =>
-    content === "" ? "" : `${prefixFor(index)}${content}`;
+  const prefixed = (content: string) =>
+    content === "" ? "" : `${prefix()}${content}`;
 
-  if (!(Number.isFinite(width) && width >= 1)) return [prefixed(0, text)];
+  if (!(Number.isFinite(width) && width >= 1)) return [prefixed(text)];
 
   /** The room on the line being filled, which is the next one to be pushed. */
-  const room = () => lineRoom(width, prefixFor(lines.length));
+  const room = () => lineRoom(width, prefix());
 
   const flush = () => {
-    lines.push(prefixed(lines.length, current));
+    lines.push(prefixed(current));
     current = "";
   };
 
-  const place = (word: string): void => {
+  for (const word of text.split(" ")) {
     if (current !== "") {
       if (current.length + 1 + word.length <= room()) {
         current += ` ${word}`;
-        return;
+        continue;
       }
       flush();
-      place(word);
-      return;
     }
 
     if (word.length <= room() || !breakLongWords) {
       current = word;
-      return;
+      continue;
     }
 
     for (const character of word) {
       if (current !== "" && current.length + character.length > room()) flush();
       current += character;
     }
-  };
+  }
 
-  for (const word of text.split(" ")) place(word);
   flush();
 
   return lines;
