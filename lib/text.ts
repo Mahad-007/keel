@@ -62,6 +62,27 @@ export function joinBlocks(
 }
 
 /**
+ * What a caller may ask of a wrap, beyond the width.
+ *
+ * One option today and it is named rather than written inline because two
+ * functions take it: the plain wrap and the prefixed one, which must offer the
+ * same policy under the same name. Spelled out twice, the day one of them grew
+ * a second option is the day they stopped being the same contract — and the
+ * caller reading the one without it would have no way to tell.
+ */
+export type WrapOptions = {
+  /**
+   * Whether a word wider than the line may be broken across two.
+   *
+   * False by default, and the default is the safe one: the long words in this
+   * app are addresses, and a URL broken across two lines is a link that does
+   * not work and that nobody can see is broken. A caller that knows its text
+   * holds no address asks for the break and keeps the width.
+   */
+  readonly breakLongWords?: boolean;
+};
+
+/**
  * One word as pieces no wider than the width, split where it has to be.
  *
  * By character rather than by `slice`, so a name holding anything outside the
@@ -122,7 +143,7 @@ function breakWord(word: string, width: number): readonly string[] {
 export function wrapText(
   text: string,
   width: number,
-  { breakLongWords = false }: { breakLongWords?: boolean } = {},
+  { breakLongWords = false }: WrapOptions = {},
 ): readonly string[] {
   if (!(Number.isFinite(width) && width >= 1)) return [text];
 
