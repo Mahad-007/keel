@@ -35,7 +35,9 @@ describe("paragraphHtml", () => {
   });
 
   it("takes markup, so a paragraph can hold a link", () => {
-    expect(paragraphHtml("", '<a href="/x">x</a>')).toContain("<a href=");
+    expect(
+      paragraphHtml(DIGEST_HTML_STYLES.clause, '<a href="/x">x</a>'),
+    ).toContain("<a href=");
   });
 });
 
@@ -129,12 +131,14 @@ describe("entryHeadingHtml", () => {
 
 describe("clauseHtml", () => {
   it("escapes the clause, which is prose rather than markup", () => {
-    expect(clauseHtml("", "a < b")).toBe('<p style="">a &lt; b</p>');
+    expect(clauseHtml(DIGEST_HTML_STYLES.clause, "a < b")).toBe(
+      `<p style="${DIGEST_HTML_STYLES.clause}">a &lt; b</p>`,
+    );
   });
 
   it("renders nothing at all where there is no clause", () => {
     // An empty paragraph is a margin in a mail client, not nothing.
-    expect(clauseHtml("", null)).toBe("");
+    expect(clauseHtml(DIGEST_HTML_STYLES.clause, null)).toBe("");
   });
 });
 

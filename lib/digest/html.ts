@@ -76,8 +76,33 @@ export const DIGEST_HTML_STYLES = {
   link: "color:#18181b;",
 } as const;
 
+/**
+ * One of the house styles, and nothing else.
+ *
+ * The one value in this file that reaches an attribute without going through
+ * `escapeHtml`, which is the rule the rest of the module keeps without
+ * exception — so it is held to the record instead. Every style in the message
+ * is a constant written in this file, and the type says so: a caller cannot
+ * derive one from a project name, a stored setting or a search param, which is
+ * the only way a `style="…"` could be closed early and an event handler opened
+ * beside it in a same-origin document full of a studio's own names.
+ *
+ * Narrowing the type rather than escaping the value, because escaping it would
+ * change what lands in an inbox. `font:…'Segoe UI'…` would go out as
+ * `&#39;Segoe UI&#39;`, which a browser decodes before the CSS parser sees it
+ * and a mail client that reads style attributes with a regular expression may
+ * not. The attribute is safe because of where its contents come from, and this
+ * is that fact written down where the compiler can hold it.
+ */
+export type DigestHtmlStyle =
+  (typeof DIGEST_HTML_STYLES)[keyof typeof DIGEST_HTML_STYLES];
+
 /** One element, with a style and markup already built, on one line. */
-function element(name: string, style: string, content: string): string {
+function element(
+  name: string,
+  style: DigestHtmlStyle,
+  content: string,
+): string {
   return `<${name} style="${style}">${content}</${name}>`;
 }
 
@@ -88,7 +113,10 @@ function element(name: string, style: string, content: string): string {
  * a bold run — so it is not escaped here. Everything that goes into one is
  * escaped where it is interpolated, which is the rule the whole file keeps.
  */
-export function paragraphHtml(style: string, content: string): string {
+export function paragraphHtml(
+  style: DigestHtmlStyle,
+  content: string,
+): string {
   return element("p", style, content);
 }
 
@@ -201,7 +229,10 @@ export function entryHeadingHtml(line: DigestEntryReading): string {
  * filtering — and so an absent caveat leaves no empty paragraph behind it,
  * which in a mail client is a margin rather than nothing.
  */
-export function clauseHtml(style: string, clause: string | null): string {
+export function clauseHtml(
+  style: DigestHtmlStyle,
+  clause: string | null,
+): string {
   return clause === null ? "" : paragraphHtml(style, escapeHtml(clause));
 }
 
