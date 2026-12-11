@@ -83,37 +83,40 @@ export type WrapOptions = {
 };
 
 /**
- * One word as pieces no wider than the width, split where it has to be.
+ * What a prefixed wrap needs on top of the width: the two prefixes.
  *
- * By character rather than by `slice`, so a name holding anything outside the
- * basic plane is not cut through the middle of a character and turned into two
- * replacement glyphs. A single character wider than the whole width is left
- * whole and overruns by whatever it is worth — mangling it would be the one
- * outcome worse than a long line.
- *
- * A word that already fits comes back as itself, so the caller's loop does not
- * have to know whether anything happened.
+ * Two rather than one because a continued line has to be distinguishable from
+ * a new one. Indentation is the only grouping device plain text has, and with
+ * a single prefix a wrapped sentence and the sentence after it start in the
+ * same column — a block of six clauses reads as a block of nine.
  */
-function breakWord(word: string, width: number): readonly string[] {
-  if (word.length <= width) return [word];
+export type PrefixedWrapOptions = WrapOptions & {
+  /** What goes in front of the first line. */
+  readonly firstPrefix?: string;
+  /** What goes in front of every line after it. */
+  readonly restPrefix?: string;
+};
 
-  const parts: string[] = [];
-  let part = "";
-
-  for (const character of word) {
-    if (part !== "" && part.length + character.length > width) {
-      parts.push(part);
-      part = "";
-    }
-    part += character;
-  }
-
-  if (part !== "") parts.push(part);
-  return parts;
+/**
+ * The columns a line has left once its prefix is in front of it, and never
+ * fewer than one.
+ *
+ * The clamp is not a tidy-up. A prefix as wide as the width leaves nothing to
+ * put a character in, and a greedy loop with no room never advances — so the
+ * floor is what keeps a caller's arithmetic from hanging the request. One
+ * column means a line per character, which is unreadable and finite, and the
+ * caller that asked for it has already made a worse decision than this one.
+ *
+ * It is deliberately not the same rule as a width below one, which the wrap
+ * reads as "do not wrap at all". That is a caller saying the width is unknown;
+ * this is a caller whose width is known and whose prefix has eaten it.
+ */
+function lineRoom(width: number, prefix: string): number {
+  return Math.max(1, width - prefix.length);
 }
 
 /**
- * A paragraph broken into lines no wider than a given number of characters.
+ * A paragraph broken into prefixed lines, each no wider than the width.
  *
  * Plain text has no reflow. A browser wraps a paragraph to the window it is in
  * and a mail client mostly does not — a long line arrives as a long line, and
@@ -123,7 +126,16 @@ function breakWord(word: string, width: number): readonly string[] {
  * the width is a decision somebody made rather than a property of a window
  * nobody can see.
  *
- * Greedy and on spaces only. A word longer than the width overruns the line it
+ * The prefixes are the wrapper's rather than the caller's, and that is the
+ * whole reason this function exists. A caller that indents afterwards has to
+ * wrap to the width less its *deepest* prefix, because it cannot know which
+ * line gets which — so a heading flush with the margin above clauses indented
+ * four is wrapped four columns short, every line of it, to protect the ones
+ * that are indented. Owning both prefixes, the wrap takes each line's room
+ * from the prefix that line will actually carry: the first line gets the whole
+ * width, the continuations get what is left.
+ *
+ * Greedy and on spaces only. A word longer than the room overruns the line it
  * is on rather than being broken, because the long words in this app are URLs
  * and a URL broken across two lines is a URL that does not work and that
  * nobody can see is broken.
@@ -132,37 +144,95 @@ function breakWord(word: string, width: number): readonly string[] {
  * this app are names somebody typed, and a project called ninety characters of
  * unbroken text is not a link anybody will click — it is one line pushed past
  * the width, taking the message's whole layout with it on a client that does
- * not reflow. A caller that knows a line carries no address asks for the break
- * and keeps the budget; the line with the address on it does not.
+ * not reflow. A broken word is broken against the room of whichever line each
+ * piece lands on, which is the other thing a caller could not do for itself:
+ * where a word breaks depends on how deep the line it breaks onto is indented,
+ * and that is not known until the piece before it has been placed. It breaks
+ * between characters rather than by `slice`, so a name holding anything
+ * outside the basic plane is not cut through the middle of a character and
+ * turned into two replacement glyphs; a single character wider than the room
+ * is left whole and overruns, mangling it being the one outcome worse than a
+ * long line.
  *
  * A width below one would loop forever or produce empty lines; it is treated
  * as no wrapping at all, which is the reading that loses nothing. The empty
  * string wraps to one empty line, so a blank line stays a blank line rather
- * than disappearing out of a block that asked for one.
+ * than disappearing out of a block that asked for one — and that line comes
+ * back bare rather than prefixed, because a line of nothing but indentation is
+ * trailing whitespace, which is what a mail client strips and a diff flags.
+ */
+export function wrapLines(
+  text: string,
+  width: number,
+  {
+    firstPrefix = "",
+    restPrefix = "",
+    breakLongWords = false,
+  }: PrefixedWrapOptions = {},
+): readonly string[] {
+  const lines: string[] = [];
+  let current = "";
+
+  /** What goes in front of the line at this position. */
+  const prefixFor = (index: number) => (index === 0 ? firstPrefix : restPrefix);
+
+  /** One finished line, prefixed — unless there is nothing on it. */
+  const prefixed = (index: number, content: string) =>
+    content === "" ? "" : `${prefixFor(index)}${content}`;
+
+  if (!(Number.isFinite(width) && width >= 1)) return [prefixed(0, text)];
+
+  /** The room on the line being filled, which is the next one to be pushed. */
+  const room = () => lineRoom(width, prefixFor(lines.length));
+
+  const flush = () => {
+    lines.push(prefixed(lines.length, current));
+    current = "";
+  };
+
+  const place = (word: string): void => {
+    if (current !== "") {
+      if (current.length + 1 + word.length <= room()) {
+        current += ` ${word}`;
+        return;
+      }
+      flush();
+      place(word);
+      return;
+    }
+
+    if (word.length <= room() || !breakLongWords) {
+      current = word;
+      return;
+    }
+
+    for (const character of word) {
+      if (current !== "" && current.length + character.length > room()) flush();
+      current += character;
+    }
+  };
+
+  for (const word of text.split(" ")) place(word);
+  flush();
+
+  return lines;
+}
+
+/**
+ * A paragraph broken into lines no wider than a given number of characters,
+ * with nothing in front of any of them.
+ *
+ * `wrapLines` with no prefixes, which is the case where every line has the
+ * whole width and there is nothing for the wrapper to own. Kept as its own
+ * name because most callers are that case and an options object of two empty
+ * strings says nothing.
  */
 export function wrapText(
   text: string,
   width: number,
-  { breakLongWords = false }: WrapOptions = {},
+  options: WrapOptions = {},
 ): readonly string[] {
-  if (!(Number.isFinite(width) && width >= 1)) return [text];
-
-  const lines: string[] = [];
-  let current = "";
-
-  for (const word of text.split(" ")) {
-    for (const part of breakLongWords ? breakWord(word, width) : [word]) {
-      if (current === "") current = part;
-      else if (current.length + 1 + part.length <= width) current += ` ${part}`;
-      else {
-        lines.push(current);
-        current = part;
-      }
-    }
-  }
-
-  lines.push(current);
-  return lines;
+  return wrapLines(text, width, options);
 }
 
 /**
