@@ -288,6 +288,22 @@ describe("digestHtml", () => {
   });
 });
 
+describe("every style in the message", () => {
+  it("is one of the house styles, none of them written at a call site", () => {
+    // The one value in the file that reaches an attribute unescaped, so the
+    // type says it can only be a constant from the record and this says the
+    // output agrees. A rule inlined beside its markup would pass the compiler
+    // as a literal and fail here.
+    const house = Object.values(DIGEST_HTML_STYLES) as string[];
+    const used = [...digestHtml(READING).matchAll(/ style="([^"]*)"/g)].map(
+      (match) => match[1],
+    );
+
+    expect(used.length).toBeGreaterThan(20);
+    for (const style of used) expect(house).toContain(style);
+  });
+});
+
 describe("a studio whose names are markup", () => {
   /** A client and a project named by somebody who meant it. */
   const HOSTILE = digestEntryReading(
