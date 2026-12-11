@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeHtml } from "@/lib/html";
-
 import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
@@ -275,6 +273,10 @@ describe("digestHtml", () => {
   });
 
   it("takes the browser's margin off the body, so the background reaches", () => {
+    // This is also what pins the one style `htmlDocument` escapes. Every other
+    // style in the message goes out raw, so a quote character in this one
+    // would make it the single encoded style a mail client has to decode —
+    // and the assertion below is against the document, so it fails first.
     expect(MARKUP).toContain(`<body style="${DIGEST_HTML_STYLES.page}">`);
     expect(MARKUP).not.toContain("<body>");
   });
@@ -290,27 +292,20 @@ describe("digestHtml", () => {
   });
 });
 
-describe("the one style served through htmlDocument", () => {
-  it("holds nothing escaping would rewrite, so the document agrees", () => {
-    // `htmlDocument` escapes the body style it is given, because it is shared
-    // and takes a string from anybody. Every other style here goes out raw, so
-    // a quote in this one would be the single encoded style in the message.
-    expect(escapeHtml(DIGEST_HTML_STYLES.page)).toBe(DIGEST_HTML_STYLES.page);
-  });
-});
-
 describe("every style in the message", () => {
   it("is one of the house styles, none of them written at a call site", () => {
-    // The one value in the file that reaches an attribute unescaped, so the
-    // type says it can only be a constant from the record and this says the
-    // output agrees. A rule inlined beside its markup would pass the compiler
-    // as a literal and fail here.
+    // `DigestHtmlStyle` makes a literal at an `element` call a type error, so
+    // what this still guards is the markup the type cannot see: `linkHtml`
+    // builds its anchor as a raw template rather than through `element`, and
+    // the `matchAll` is over the whole document rather than one function's
+    // output. The length assertion is only there so a regex that matched
+    // nothing cannot pass by making the loop vacuous.
     const house = Object.values(DIGEST_HTML_STYLES) as string[];
     const used = [...digestHtml(READING).matchAll(/ style="([^"]*)"/g)].map(
       (match) => match[1],
     );
 
-    expect(used.length).toBeGreaterThan(20);
+    expect(used).not.toHaveLength(0);
     for (const style of used) expect(house).toContain(style);
   });
 });
