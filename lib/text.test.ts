@@ -147,6 +147,30 @@ describe("wrapLines", () => {
     expect(wrapText("aaaa bbbb cc", 6)).toEqual(["aaaa", "bbbb", "cc"]);
   });
 
+  it("breaks an over-long word against the room of the line it lands on", () => {
+    // Where a word breaks depends on how deep the line it breaks onto is, and
+    // that is not known until the piece before it has been placed.
+    expect(
+      wrapLines("x".repeat(14), 10, {
+        restPrefix: "    ",
+        breakLongWords: true,
+      }),
+    ).toEqual(["xxxxxxxxxx", "    xxxx"]);
+  });
+
+  it("keeps every piece of a broken word, in order", () => {
+    const lines = wrapLines("z".repeat(50), 12, {
+      firstPrefix: "> ",
+      restPrefix: "  > ",
+      breakLongWords: true,
+    });
+
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(12);
+    expect(lines.map((line) => line.replace(/[ >]/g, "")).join("")).toBe(
+      "z".repeat(50),
+    );
+  });
+
   it("leaves a blank line bare, rather than as a line of indentation", () => {
     expect(wrapLines("", 10, { firstPrefix: "  ", restPrefix: "  " })).toEqual([
       "",
