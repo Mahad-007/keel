@@ -231,12 +231,14 @@ function indented(lines: readonly (string | null)[]): string {
  *
  * The link is last and on its own line, because that is where a mail client
  * can find it and a reader can copy it without taking a full stop with them.
- * It is indented by hand rather than passed through `indented`, which is the
- * one thing here worth explaining: everything in that block may be broken at
- * the width if it has to be, and an address may not. Wrapping it changed
- * nothing — a URL is one word — but it put the one unbreakable line in the
- * list of breakable ones, which is the sort of thing a later change gets
- * wrong silently.
+ * It is kept out of `indented` — everything in that block may be broken at the
+ * width if it has to be, and an address may not — but it goes through
+ * `wrapped` with the break policy turned off rather than being concatenated by
+ * hand. Both spellings produce the same bytes today, because a URL is one word
+ * and there is nothing to wrap. The difference is what the file says about
+ * itself: with the line built by hand, the one place that knew the width did
+ * not know about the one line that must not obey it, and the next change to
+ * the wrap would have looked like it covered this and would not.
  */
 export function entryText(line: DigestEntryReading, position: number): string {
   return joinLines([
@@ -251,7 +253,10 @@ export function entryText(line: DigestEntryReading, position: number): string {
       line.caveat,
       ...figuresLines(line.figures),
     ]),
-    `${DIGEST_TEXT_INDENT}${line.url}`,
+    ...wrapped(line.url, {
+      firstPrefix: DIGEST_TEXT_INDENT,
+      breakLongWords: false,
+    }),
   ]);
 }
 
@@ -285,12 +290,17 @@ export function headerText(reading: DigestReading): string {
  *
  * The link under the sentence that names it rather than inside it, for the
  * reason every entry's link is on its own line: a URL inside a sentence takes
- * the full stop with it when somebody copies it.
+ * the full stop with it when somebody copies it. Through `wrapped` with the
+ * break policy off, like the entries' addresses, so no line in the message is
+ * laid out anywhere but there.
  */
 export function footerText(reading: DigestReading): string {
   return joinBlocks([
     paragraph(reading.basis),
-    joinLines([paragraph(reading.footer), reading.healthUrl]),
+    joinLines([
+      paragraph(reading.footer),
+      ...wrapped(reading.healthUrl, { breakLongWords: false }),
+    ]),
   ]);
 }
 
