@@ -9,6 +9,7 @@ import type { LoggedTotals } from "@/lib/time/rollup";
 import { buildWeeklyDigest, type WeeklyDigest } from "./digest";
 import type { DigestEntry } from "./entry";
 import {
+  digestEntryReading,
   digestReading,
   type DigestEntryReading,
   type DigestReading,
@@ -444,9 +445,35 @@ export function fixtureDigest(limit?: number): WeeklyDigest {
   return buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY, limit);
 }
 
-/** The fixture studio's digest, read, which both renderers are tested on. */
-export function fixtureReading(): DigestReading {
-  return digestReading(fixtureDigest());
+/**
+ * The fixture studio's digest, read, which both renderers are tested on.
+ *
+ * The base URL is a parameter because the links are the one thing in a reading
+ * that depends on something outside the digest, and the two cases a test wants
+ * are the preview's relative paths and a sending caller's absolute addresses.
+ * Empty by default, which is the preview's case and what nearly every test
+ * asserts against.
+ */
+export function fixtureReading(baseUrl = ""): DigestReading {
+  return digestReading(fixtureDigest(), baseUrl);
+}
+
+/**
+ * One line of the fixture digest, read from fields given by name.
+ *
+ * `fixtureLine` looks a line up out of the built digest, which is right for a
+ * test about a studio the fixtures describe and no use to one that needs a
+ * line the fixtures do not have — a project with no contract value, a name
+ * nobody can see, a client called ninety characters of one letter. Thirteen
+ * tests across three files had written `digestEntryReading(fixtureEntry({…}))`
+ * for that, which is the same two calls in the same order every time and the
+ * same argument `fixtureDigest` already makes about three.
+ */
+export function fixtureEntryReading(
+  fields: Partial<DigestEntry> = {},
+  baseUrl = "",
+): DigestEntryReading {
+  return digestEntryReading(fixtureEntry(fields), baseUrl);
 }
 
 /**
