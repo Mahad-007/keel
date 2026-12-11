@@ -106,9 +106,24 @@ export const DIGEST_HTML_STYLES = {
 export type DigestHtmlStyle =
   (typeof DIGEST_HTML_STYLES)[keyof typeof DIGEST_HTML_STYLES];
 
+/**
+ * The five elements this message is made of.
+ *
+ * The other half of the template `element` builds, and the other position in
+ * it that no value reaches. Narrowed for the same reason the style is: a tag
+ * name is written in this file or it is a mistake, and a parameter typed
+ * `string` says the opposite to whoever reads the signature next.
+ *
+ * Five rather than a list of what a mail client supports. The message is a
+ * heading, paragraphs and a numbered list inside two frames, which is as much
+ * markup as survives Outlook — a sixth element is a decision about the
+ * message, and it belongs in a diff that can be read as one.
+ */
+type DigestHtmlTag = "div" | "h1" | "li" | "ol" | "p";
+
 /** One element, with a style and markup already built, on one line. */
 function element(
-  name: string,
+  name: DigestHtmlTag,
   style: DigestHtmlStyle,
   content: string,
 ): string {
