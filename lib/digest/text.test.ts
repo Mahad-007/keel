@@ -209,6 +209,17 @@ describe("footerText", () => {
     expect(READING.footer).not.toContain(READING.healthUrl);
   });
 
+  it("leaves the footer's address whole, however long the origin", () => {
+    // It goes through the same wrap every other line does, with the break
+    // policy off. A URL split across two lines is a link that does not work
+    // and that nobody can see is broken.
+    const far = fixtureReading(`https://${"studio".repeat(20)}.example`);
+    const lines = footerText(far).split("\n");
+
+    expect(lines[lines.length - 1]).toBe(far.healthUrl);
+    expect(far.healthUrl.length).toBeGreaterThan(DIGEST_TEXT_WIDTH);
+  });
+
   it("says the figures are as of the day it was generated", () => {
     expect(FOOTER).toContain("as of Dec 7, 2026");
   });
