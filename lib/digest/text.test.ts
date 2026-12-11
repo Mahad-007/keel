@@ -296,6 +296,34 @@ describe("the width of the whole message", () => {
     expect(overlong).toEqual([]);
   });
 
+  it("fills the whole width before it wraps a heading", () => {
+    // The heading sits flush with the margin, so it has all seventy-eight
+    // columns. Wrapped against the deeper of its two prefixes it had
+    // seventy-four, and broke four characters early on every entry.
+    const lineFor = (clientName: string) =>
+      digestEntryReading(fixtureEntry({ clientName }));
+    const widthOf = (clientName: string) =>
+      entryHeading(lineFor(clientName), 1).length;
+
+    const room = DIGEST_TEXT_WIDTH - (widthOf("c") - 1);
+    const exact = "c".repeat(room);
+
+    expect(widthOf(exact)).toBe(DIGEST_TEXT_WIDTH);
+    expect(entryText(lineFor(exact), 1).split("\n")[0]).toBe(
+      entryHeading(lineFor(exact), 1),
+    );
+  });
+
+  it("wraps a heading one character past the width", () => {
+    const over = digestEntryReading(
+      fixtureEntry({ clientName: "c".repeat(200) }),
+    );
+    const lines = entryText(over, 1).split("\n");
+
+    expect(lines[0].length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    expect(lines[1].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
+  });
+
   it("indents a wrapped clause further than the clause it continues", () => {
     const lines = entryText(fixtureLine("Security audit"), 4).split("\n");
     const wrapped = lines.findIndex((line) =>
