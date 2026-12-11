@@ -28,10 +28,13 @@ import {
   FIRST_REPORTED_IN_WEEK,
   NOT_REPORTED_BEFORE,
   NOTHING_TO_LIST,
+  UNNAMED_CLIENT,
+  UNNAMED_PROJECT,
 } from "./words";
 import {
   digestBurned,
   digestCaveat,
+  digestName,
   digestContracted,
   digestFigures,
   digestEntryReading,
@@ -295,6 +298,29 @@ function entryFor(projectId: string) {
   if (entry === undefined) throw new Error(`no digest entry for ${projectId}`);
   return entry;
 }
+
+describe("digestName", () => {
+  it("leaves a name that reads as one line alone", () => {
+    expect(digestName("Site rebuild", UNNAMED_PROJECT)).toBe("Site rebuild");
+  });
+
+  it("flattens a name holding a break onto the line it prints on", () => {
+    // Otherwise it forges an entry: the layout of a plain-text digest is its
+    // line breaks.
+    expect(
+      digestName("Site rebuild\n7. Recovered", UNNAMED_PROJECT),
+    ).toBe("Site rebuild 7. Recovered");
+  });
+
+  it("falls back where a name collapses to nothing at all", () => {
+    // `requiredText` trims and then insists on something, and `trim` does not
+    // remove U+0085 or the C0 controls — so a name of one escape character is
+    // in the column and is nothing on a line.
+    expect(digestName("\u0085", UNNAMED_PROJECT)).toBe(UNNAMED_PROJECT);
+    expect(digestName("   ", UNNAMED_CLIENT)).toBe(UNNAMED_CLIENT);
+    expect(digestName("", UNNAMED_CLIENT)).toBe(UNNAMED_CLIENT);
+  });
+});
 
 describe("digestEntryReading", () => {
   it("reads a first warning as the news it is", () => {
