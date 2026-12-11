@@ -1967,6 +1967,51 @@ the other three found, and what was applied:
   rather than keeping a second copy of the width and the break policy.
 - `weeklyDigestFrom` lost the cap no caller passed.
 
+## What the fourth date's reviews found (Day 042)
+
+`/code-review` at high effort over the date's 17 commits found no correctness
+bugs and two nits, both fixed. It is worth recording *how* it checked, because
+it is more than reading the hunks: it replayed every intermediate commit in a
+throwaway worktree to confirm none of them was red, and it fuzzed the new
+wrapper against a verbatim reimplementation of the deleted one — 20,000 random
+inputs, byte-identical in the no-prefix case, which is what proves `paragraph`
+renders the same message it did yesterday. The two nits:
+
+- A test named for the one-character-past-the-width boundary used a
+  200-character name, so it took the word-breaking path and never tested the
+  boundary. There are now two tests: one that breaks at a space, and one named
+  for what it actually does.
+- One comment line left at 96 columns by a rename.
+
+`/security-review` found nothing to report, and the reasoning is the same as
+the third date's: no authentication yet, the route takes no id, the four reads
+are the already-public health page's own. What it checked properly was the
+escaping — every value position in `lib/digest/html.ts` goes through
+`escapeHtml`, the only raw positions are the tag name and the style attribute,
+and both are now literal unions — and the forged-line attack, empirically:
+U+000B, U+000C, U+0085, U+2028, U+2029, U+001B and U+009B are all matched by
+`WHITESPACE_RUN`, so no stored string carries a break into the text digest.
+
+Two of its sub-threshold notes were real gaps in the date's own new code, and
+both are fixed above: the zero-width characters that survive the collapse and
+so never reached the fallback, and the bidi controls. A third note — that
+`element`'s tag name was still typed `string` while the style beside it had
+just been narrowed — is fixed too. The asymmetry was the finding; the tag is
+`DigestHtmlTag` now.
+
+The escaping question the reviews kept circling is worth settling in writing,
+because the two modules make opposite choices. `htmlDocument` **escapes** the
+body style it is handed; `lib/digest/html.ts` **types** the styles it writes.
+Both are right where they sit: `htmlDocument` is shared and takes a string from
+any caller, so escaping is the only guarantee available to it, while this
+module owns a closed record of constants, where the stronger guarantee is
+available and costs no bytes — which matters, because escaping `'Segoe UI'`
+into `&#39;Segoe UI&#39;` is a change to what lands in an inbox, and a mail
+client that reads style attributes with a regular expression may not decode it.
+The seam between the two is `styles.page`, which is the one style that *does*
+pass through `htmlDocument`; a test now holds it to characters escaping does
+not touch, so a message cannot end up with one style encoded and the rest raw.
+
 ## Left alone deliberately (Day 042)
 
 Five things the reviews raised that were not changed, with the reason, so the
