@@ -2015,19 +2015,16 @@ not touch, so a message cannot end up with one style encoded and the rest raw.
 ## Left alone deliberately (Day 042)
 
 Five things the reviews raised that were not changed, with the reason, so the
-next run does not have to rediscover the argument.
+next run does not have to rediscover the argument. The first of them was
+**done** on the fourth date and is kept here, struck through in substance, so
+that anybody who read the earlier version does not go looking for it.
 
-**`wrapText` does not know the line it will become.** `wrapped` takes the
-width off the *deeper* of its two prefixes, so an entry heading gets 74 columns
-of the 78 available and an indented clause gets 76. That is conservative in the
-right direction — no line can overrun — but it means a long name breaks a few
-characters earlier than it has to. The general fix is to let the wrapper own
-the prefixes and compute the room per line, which also makes `breakLongWords`
-unnecessary. It is a rewrite of the greedy loop rather than a parameter change:
-when a word has to be broken, the room it is broken to depends on which line it
-lands on, which the loop does not know until it has placed it. Worth a day that
-owns `lib/text.ts`; not worth risking the one guarantee this module exists for
-at the end of a day that is already green.
+**~~`wrapText` does not know the line it will become.~~** Done on 2026-12-11:
+see **The wrapper now owns its prefixes** above. The one part of the old
+paragraph that turned out to be wrong is worth keeping: owning the prefixes
+does *not* make `breakLongWords` unnecessary, because the break policy is about
+whether the text holds an address, which is a fact about the caller's string
+and not about the line it lands on. The option stayed, for the reason below.
 
 **`breakLongWords` stays an option even though both production callers pass
 `true`.** Dropping it would make breaking the default, and the default is the
