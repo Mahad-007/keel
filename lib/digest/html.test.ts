@@ -22,6 +22,7 @@ import {
   paragraphHtml,
 } from "./html";
 import { digestEntryReading, digestReading } from "./reading";
+import { UNNAMED_CLIENT, UNNAMED_PROJECT } from "./words";
 
 /** The fixture studio's digest, read, which the markup below is built from. */
 const READING = fixtureReading();
@@ -309,5 +310,24 @@ describe("a studio whose names are markup", () => {
 
   it("escapes an id on its way into the href", () => {
     expect(entryHtml(HOSTILE)).toContain('href="/projects/prj_%3Cx%3E"');
+  });
+});
+
+describe("a studio whose names are nothing", () => {
+  /** A project and a client named with characters `trim` does not remove. */
+  const BLANK = digestEntryReading(
+    fixtureEntry({ projectName: "\u0085", clientName: "\u001b" }),
+  );
+
+  it("never renders a link with no words between its tags", () => {
+    // A link announced as its own address, and nothing for a mouse to hit.
+    const markup = entryHeadingHtml(BLANK);
+
+    expect(markup).not.toContain("></a>");
+    expect(markup).toContain(`>${UNNAMED_PROJECT}</a>`);
+  });
+
+  it("names the client rather than leaving the separator bare", () => {
+    expect(entryHeadingHtml(BLANK)).toContain(UNNAMED_CLIENT);
   });
 });
