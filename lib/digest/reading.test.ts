@@ -304,39 +304,11 @@ describe("digestName", () => {
     expect(digestName("Site rebuild", UNNAMED_PROJECT)).toBe("Site rebuild");
   });
 
-  it("flattens a name holding a break onto the line it prints on", () => {
-    // Otherwise it forges an entry: the layout of a plain-text digest is its
-    // line breaks.
-    expect(
-      digestName("Site rebuild\n7. Recovered", UNNAMED_PROJECT),
-    ).toBe("Site rebuild 7. Recovered");
-  });
-
-  it("falls back where a name is characters nobody can see", () => {
-    // The empty string is only the simplest way a name amounts to nothing. A
-    // zero-width space survives the collapse — `\s` reaches U+200A and stops
-    // — and prints as a gap with a link wrapped round it.
-    expect(digestName("\u200b", UNNAMED_PROJECT)).toBe(UNNAMED_PROJECT);
-    expect(digestName("\u2060\u00ad\ufeff", UNNAMED_CLIENT)).toBe(
-      UNNAMED_CLIENT,
-    );
-  });
-
-  it("keeps a name whose zero-width characters hold it together", () => {
-    // The joiner is grammatical in Persian and holds an emoji sequence
-    // together, so the question is asked rather than the character removed.
-    expect(digestName("mi\u200cshavad", UNNAMED_PROJECT)).toBe(
-      "mi\u200cshavad",
-    );
-  });
-
-  it("falls back where a name collapses to nothing at all", () => {
-    // `requiredText` trims and then insists on something, and `trim` does not
-    // remove U+0085 or the C0 controls — so a name of one escape character is
-    // in the column and is nothing on a line.
+  it("falls back to the word it was given, whichever name is blank", () => {
+    // `lineText` decides whether there is a line here at all and is tested on
+    // that; what this adds is which word stands in for which name.
     expect(digestName("\u0085", UNNAMED_PROJECT)).toBe(UNNAMED_PROJECT);
-    expect(digestName("   ", UNNAMED_CLIENT)).toBe(UNNAMED_CLIENT);
-    expect(digestName("", UNNAMED_CLIENT)).toBe(UNNAMED_CLIENT);
+    expect(digestName("\u200b", UNNAMED_CLIENT)).toBe(UNNAMED_CLIENT);
   });
 });
 
