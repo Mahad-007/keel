@@ -1697,6 +1697,93 @@ once before the fast one works. That is not a Day 042 problem and it is not
 new; it is worth knowing before anybody reads the first red typecheck of a run
 as a broken tree.
 
+## The wrapper now owns its prefixes (Day 042, fourth date)
+
+The third date's note said this, under "left alone deliberately":
+
+> **`wrapText` does not know the line it will become.** `wrapped` takes the
+> width off the *deeper* of its two prefixes, so an entry heading gets 74
+> columns of the 78 available and an indented clause gets 76. … Worth a day
+> that owns `lib/text.ts`; not worth risking the one guarantee this module
+> exists for at the end of a day that is already green.
+
+So: `wrapLines(text, width, { firstPrefix, restPrefix, breakLongWords })`
+replaces `wrapText`, and `lib/digest/text.ts` no longer does the arithmetic.
+The wrapper prefixes each line itself, which is what lets it take each line's
+room from the prefix *that* line carries — the first line of a heading gets all
+78 columns and only its continuations pay for the hanging indent. The same
+change fixes the breaking case the old shape could not: when a word has to be
+broken, the room it is broken to depends on which line it lands on, and the
+caller could not know that because the caller had not placed it yet.
+
+`lineRoom` clamps the room to one column, which is the degenerate case the
+prefixes introduce: a prefix as wide as the width leaves nothing to put a
+character in, and a greedy loop with no room never advances. One column per
+line is unreadable and finite, which is the better of the two outcomes. It is
+deliberately *not* the same rule as a width below one, which the wrap still
+reads as "do not wrap at all" — that is a caller saying the width is unknown,
+and this is a caller whose prefix has eaten a width it knows.
+
+`wrapText` is gone rather than kept as the no-prefix convenience. Nothing in
+production called it once `wrapped` moved, and a function kept alive by its own
+tests is worse than one name with two optional prefixes. `WrapOptions` is the
+one options type; `PrefixedWrapOptions` existed for about ten minutes.
+
+Two things did *not* change and both were considered. `breakLongWords` stays an
+option, defaulting to false, for the reason the third date gave: the `false`
+path is the safe one, so it is the one that stays the default, and the line
+carrying an entry's address is still wrapped without it. And the link line in
+`entryText` is still indented by hand, outside the breakable block, so the one
+unbreakable line in the message is not sitting in the list of breakable ones
+for a later change to get wrong silently.
+
+## A name that renders as nothing (Day 042, fourth date)
+
+`requiredText` trims and then insists on something, and `String.prototype.trim`
+removes the whitespace the standard names — not U+0085, not the C0 controls,
+not the zero-width formatting characters. So a project named with one escape
+character satisfies the column, and `collapseWhitespace` quite rightly reduces
+it to nothing before it reaches a line. What came out was a text heading
+reading `Already reported —  · Harbour Co` and, in the HTML,
+`<a href="/projects/prj_1" style="…"></a>`: a link with no words in it, which a
+screen reader announces as its address and a mouse cannot hit at all.
+
+`digestName(value, fallback)` is the fix, called where the two names enter the
+reading, with `UNNAMED_PROJECT` and `UNNAMED_CLIENT` as the words. Two details
+in it are the interesting part:
+
+- **The fallback is chosen on whether anything is left that takes up room**,
+  not on an empty string. The empty string is only the simplest way a name can
+  amount to nothing: a name of one zero-width space survives the collapse —
+  `\s` reaches U+200A and stops, and the zero-width characters are formatting
+  rather than space — so the value is a character long and the line is still
+  blank. `SOMETHING_VISIBLE` is `/[^\s\p{Cf}]/u`, and it is a *test* rather
+  than a strip on purpose: the zero-width non-joiner is grammatical in Persian
+  and the joiner holds an emoji sequence together, so a name holding one
+  between two letters has two letters and passes, while a name holding only the
+  joiner has nothing and does not.
+- **The bidi controls are stripped in `collapseWhitespace`**, which is the
+  third way a value can reach past the position it was printed in — not by
+  taking two lines, but by reversing the rest of the one it is on. An
+  unterminated U+202E in a project name reverses everything after it, which on
+  a digest heading is the separator and the client's name. A right-to-left name
+  needs none of them: the bidi algorithm takes the direction from the letters,
+  and these characters are instructions about a paragraph that belongs to
+  somebody else's message. U+200E and U+200F are left alone, because a mark
+  that only states a direction cannot run past the character beside it. They
+  are deleted rather than collapsed to a space, which is the one difference
+  from the whitespace rule — a control with no width stood for nothing, and a
+  replacement space would invent a word boundary in the middle of a name.
+
+The depth of this fix is the honest question and the answer is that the column
+is the root cause and the digest is the right place to fix it today. Tightening
+`isPresentText` to reject a name with nothing visible is a change to every form
+and every write in the app, with a new error message to phrase and Phase 8's
+own validation still ahead of it; and the health page renders the same names in
+React and has the same blank-link problem, which this milestone does not own.
+What the digest can promise is the invariant it needs: a value printed on a
+line occupies one line, and that line has something on it.
+
 ## One reading, two layouts (Day 042)
 
 The decision the whole day turns on is that neither renderer chooses a word.
