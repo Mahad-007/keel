@@ -316,12 +316,32 @@ describe("the width of the whole message", () => {
   });
 
   it("wraps a heading one character past the width", () => {
+    // The boundary the line above is about, broken at a space rather than
+    // through a word: a client of two words, the heading one column too wide.
+    const lineFor = (clientName: string) =>
+      digestEntryReading(fixtureEntry({ clientName }));
+    const widthOf = (clientName: string) =>
+      entryHeading(lineFor(clientName), 1).length;
+
+    const room = DIGEST_TEXT_WIDTH - (widthOf("c d") - 3);
+    const over = `${"c".repeat(room - 1)} d`;
+    expect(widthOf(over)).toBe(DIGEST_TEXT_WIDTH + 1);
+
+    const lines = entryText(lineFor(over), 1).split("\n");
+
+    expect(lines[0].length).toBe(DIGEST_TEXT_WIDTH - 1);
+    expect(lines[1]).toBe(`${DIGEST_TEXT_INDENT}  d`);
+  });
+
+  it("breaks a heading's name where no space in it can", () => {
     const over = digestEntryReading(
       fixtureEntry({ clientName: "c".repeat(200) }),
     );
     const lines = entryText(over, 1).split("\n");
 
-    expect(lines[0].length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    for (const line of lines.slice(0, -1)) {
+      expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
     expect(lines[1].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
   });
 
