@@ -1,4 +1,4 @@
-import { joinBlocks, joinLines, wrapLines } from "@/lib/text";
+import { joinBlocks, joinLines, wrapLines, type WrapOptions } from "@/lib/text";
 
 import {
   type DigestEntryReading,
@@ -150,41 +150,32 @@ export function entryHeading(
 }
 
 /**
- * One line, wrapped to the width and prefixed — the first line one way, every
- * continuation another.
+ * One line of the message, wrapped and prefixed.
  *
- * Two prefixes because a continued line has to be distinguishable from a new
- * one. Indentation is the only grouping device plain text has: without it
- * twelve entries of six lines each is seventy-two lines of undifferentiated
- * text, and with only one prefix a wrapped sentence and the sentence after it
- * start in the same column.
+ * The single place in this file that knows how wide the message is and whether
+ * a word in it may be broken. Everything a reader receives goes through it —
+ * the paragraphs, the headings, the indented clauses and the two addresses —
+ * so a correction to either decision lands once. It had the width in two
+ * places once and they agreed; what they would not have survived is the next
+ * correction to one of them.
  *
- * Both prefixes go to `wrapLines`, which is the correction worth naming
- * because this file had the arithmetic itself and could only be conservative
- * with it: wrapping to the width less the first indent and then printing a
- * continuation two characters deeper overruns by two, so it wrapped to the
- * width less the *deeper* of the two. That is safe and it is paid for by every
- * line — an entry heading sits flush with the margin and was wrapped four
- * columns short to protect the continuations under it. The wrapper owning the
- * prefixes takes each line's room from the prefix that line will carry, so the
- * heading gets all seventy-eight and only its continuations pay.
+ * `wrapLines` owns the prefixes, which is why this is a pass-through rather
+ * than arithmetic: a line's room comes from the prefix that line carries,
+ * which a caller indenting afterwards cannot know. See `WrapOptions`.
  *
- * Over-long words are broken, which is what makes "no line can overrun" true
- * rather than nearly true. Nothing that reaches here holds an address — the
- * entry's link is indented on its own, outside this — so the only word long
- * enough to need it is a project or client name, and a studio that names an
- * engagement in seventy-five unbroken characters gets a name over two lines
- * instead of a message whose every entry starts in a different column.
+ * Breaking an over-long word is the default here and the reason is the text
+ * this file wraps: almost all of it is a clause the digest wrote plus a name
+ * somebody typed, and a studio that names an engagement in seventy-five
+ * unbroken characters would otherwise push one line past the width and take
+ * the message's layout with it. The exception is the line holding an address,
+ * which asks for `breakLongWords: false` at the call site — written there, in
+ * one word, rather than left to be inferred from a line that bypassed this
+ * function.
  */
-function wrapped(
-  line: string,
-  firstPrefix: string,
-  restPrefix: string,
-): readonly string[] {
+function wrapped(line: string, options: WrapOptions = {}): readonly string[] {
   return wrapLines(line, DIGEST_TEXT_WIDTH, {
-    firstPrefix,
-    restPrefix,
     breakLongWords: true,
+    ...options,
   });
 }
 
@@ -193,16 +184,10 @@ function wrapped(
  *
  * The summary and the basis are the two sentences in this message long enough
  * to need it — both are a hundred-odd characters, and both sit flush against
- * the left margin, which is what the two empty prefixes say.
- *
- * Through `wrapped` rather than through `wrapLines` directly, so there is one
- * place in this file that knows the width and the break policy. It had two,
- * and they agreed; what they would not have survived is the next correction to
- * either — the prefix fix above landed in one of them and would have had to be
- * remembered in the other.
+ * the left margin, which is what passing no prefixes says.
  */
 export function paragraph(text: string): string {
-  return joinLines(wrapped(text, "", ""));
+  return joinLines(wrapped(text));
 }
 
 /**
@@ -213,17 +198,18 @@ export function paragraph(text: string): string {
  * discard it there made the wrap signature say it handled something it did
  * not.
  *
- * `wrapped` with both prefixes, so each line is measured against the one it
- * will actually carry. A clause's first line has two columns of indent in
- * front of it and its continuations four, and a wrap told only the deeper
- * figure would hold every line to the narrower one.
+ * Both prefixes, so a clause's first line is measured against the two columns
+ * it carries and its continuations against the four theirs do.
  */
 function indented(lines: readonly (string | null)[]): string {
   return joinLines(
     lines
       .filter((line) => line !== null)
       .flatMap((line) =>
-        wrapped(line, DIGEST_TEXT_INDENT, DIGEST_TEXT_CONTINUATION),
+        wrapped(line, {
+          firstPrefix: DIGEST_TEXT_INDENT,
+          restPrefix: DIGEST_TEXT_CONTINUATION,
+        }),
       ),
   );
 }
@@ -254,7 +240,9 @@ function indented(lines: readonly (string | null)[]): string {
  */
 export function entryText(line: DigestEntryReading, position: number): string {
   return joinLines([
-    ...wrapped(entryHeading(line, position), "", DIGEST_TEXT_CONTINUATION),
+    ...wrapped(entryHeading(line, position), {
+      restPrefix: DIGEST_TEXT_CONTINUATION,
+    }),
     indented([
       line.verdict,
       line.clause,
