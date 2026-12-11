@@ -64,17 +64,16 @@ export function joinBlocks(
 /**
  * What a caller asks of a wrap, beyond the width.
  *
- * The two prefixes and the break policy in one bag, all optional, because the
- * two callers want different halves of it: a paragraph flush with the margin
- * passes only the break policy, and an indented clause passes all three. A
- * positional signature would make the common case pass two empty strings to
- * reach the third argument.
+ * The two prefixes and the break policy in one bag, all optional, because what
+ * a caller wants is usually one of the three: a paragraph flush with the
+ * margin asks only about breaking, an address asks only not to be broken, and
+ * an indented clause names both its prefixes. Positionally, every one of those
+ * would pass two empty strings to reach the argument it came for.
  *
  * Two prefixes rather than one because a continued line has to be
- * distinguishable from a new one. Indentation is the only grouping device
- * plain text has, and with a single prefix a wrapped sentence and the sentence
- * after it start in the same column — a block of six clauses reads as a block
- * of nine.
+ * distinguishable from a new one. What that looks like is the caller's — see
+ * `DIGEST_TEXT_CONTINUATION` for the one this app makes — and the wrapper's
+ * share of it is that it cannot be done afterwards without losing the width.
  */
 export type WrapOptions = {
   /** What goes in front of the first line. */

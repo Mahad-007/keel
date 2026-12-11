@@ -136,14 +136,12 @@ describe("wrapLines with prefixes", () => {
     // The thing a caller indenting afterwards cannot do for itself: a heading
     // flush with the margin gets the whole width, and only the continuations
     // under it pay for the hanging indent.
+    // Wrapped to the deepest prefix this would have been three lines, four
+    // columns short on the one line that was never going to carry the indent.
     expect(wrapLines("aaaa bbbb cc", 10, { restPrefix: "    " })).toEqual([
       "aaaa bbbb",
       "    cc",
     ]);
-
-    // What wrapping to the deepest prefix would have produced instead: four
-    // columns short on the one line that was never going to carry it.
-    expect(wrapLines("aaaa bbbb cc", 6)).toEqual(["aaaa", "bbbb", "cc"]);
   });
 
   it("breaks an over-long word against the room of the line it lands on", () => {
