@@ -233,6 +233,24 @@ describe("collapseWhitespace", () => {
     expect(collapseWhitespace("a \u0000\n\u0085 b")).toBe("a b");
   });
 
+  it("drops an override, which would reverse the rest of the line", () => {
+    // Unterminated, U+202E reverses everything printed after the name — on a
+    // digest heading, the separator and the client.
+    expect(collapseWhitespace("Site rebuild\u202e")).toBe("Site rebuild");
+    expect(collapseWhitespace("\u2066Harbour\u2069 Co")).toBe("Harbour Co");
+  });
+
+  it("joins what an override stood between, rather than spacing it", () => {
+    // The control has no width, so a replacement space would invent a word
+    // boundary the name never had.
+    expect(collapseWhitespace("Site\u202erebuild")).toBe("Siterebuild");
+  });
+
+  it("keeps the marks that cannot open a scope to reverse", () => {
+    // U+200E is a hint about the character beside it and runs no further.
+    expect(collapseWhitespace("Harbour\u200e Co")).toBe("Harbour\u200e Co");
+  });
+
   it("takes whitespace off both ends", () => {
     expect(collapseWhitespace("  padded  ")).toBe("padded");
     expect(collapseWhitespace("\n")).toBe("");
