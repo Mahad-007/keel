@@ -1661,7 +1661,7 @@ Every string the new column renders is a React text node from a module
 constant or `formatDate`. The two id-keyed lookups are `Map`s rather than
 objects, so a project id cannot reach `__proto__`.
 
-## Day 042 ran across three dates, for the reason Days 037–040 did
+## Day 042 ran across four dates, for the reason Days 037–040 did
 
 Day 042 — the digest rendered as HTML and as plain text, with a preview route
 — was built on 2026-12-05 in 63 commits (`8f66e4a..729ee4b`) and pushed. The
@@ -1669,7 +1669,15 @@ box in `ROADMAP.md` was never ticked, so the workflow picked Day 042 again on
 2026-12-09, which added 18 commits (`c2ebf01..ef73c3a`) — the wrapping
 corrections, the accessible names on the two links, and the body margin the
 preview was rendering a dark frame around. The box was still unticked, so the
-same milestone came up a third time on 2026-12-10.
+same milestone came up a third time on 2026-12-10, and a fourth time on
+2026-12-11.
+
+The fourth date is the one worth reading about, because it did the two things
+the third date had written down as deferred rather than done. See **The
+wrapper now owns its prefixes** and **A name that renders as nothing** below;
+the short version is that the third date's "left alone deliberately" list set
+a condition — *worth a day that owns `lib/text.ts`* — and the fourth date was
+that day, at the start of it rather than at the end.
 
 `npm run verify` was green on arrival — 223 files, 5755 tests — and the
 milestone was whole: `lib/text.ts` and `lib/html.ts`, the reading both
