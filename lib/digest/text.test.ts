@@ -294,6 +294,13 @@ describe("digestText", () => {
 });
 
 describe("the width of the whole message", () => {
+  /** One line of the fixture studio, with the client renamed. */
+  const lineFor = (clientName: string) => fixtureEntryReading({ clientName });
+
+  /** How wide that line's heading comes out. */
+  const widthOf = (clientName: string) =>
+    entryHeading(lineFor(clientName), 1).length;
+
   it("keeps every line inside the width, except the links", () => {
     // A URL is one word, and a link broken across two lines is a link that
     // does not work and that nobody can see is broken.
@@ -308,10 +315,6 @@ describe("the width of the whole message", () => {
     // The heading sits flush with the margin, so it has all seventy-eight
     // columns. Wrapped against the deeper of its two prefixes it had
     // seventy-four, and broke four characters early on every entry.
-    const lineFor = (clientName: string) => fixtureEntryReading({ clientName });
-    const widthOf = (clientName: string) =>
-      entryHeading(lineFor(clientName), 1).length;
-
     const room = DIGEST_TEXT_WIDTH - (widthOf("c") - 1);
     const exact = "c".repeat(room);
 
@@ -324,10 +327,6 @@ describe("the width of the whole message", () => {
   it("wraps a heading one character past the width", () => {
     // The boundary the line above is about, broken at a space rather than
     // through a word: a client of two words, the heading one column too wide.
-    const lineFor = (clientName: string) => fixtureEntryReading({ clientName });
-    const widthOf = (clientName: string) =>
-      entryHeading(lineFor(clientName), 1).length;
-
     const room = DIGEST_TEXT_WIDTH - (widthOf("c d") - 3);
     const over = `${"c".repeat(room - 1)} d`;
     expect(widthOf(over)).toBe(DIGEST_TEXT_WIDTH + 1);
@@ -336,16 +335,6 @@ describe("the width of the whole message", () => {
 
     expect(lines[0].length).toBe(DIGEST_TEXT_WIDTH - 1);
     expect(lines[1]).toBe(`${DIGEST_TEXT_INDENT}  d`);
-  });
-
-  it("breaks a heading's name where no space in it can", () => {
-    const over = fixtureEntryReading({ clientName: "c".repeat(200) });
-    const lines = entryText(over, 1).split("\n");
-
-    for (const line of lines.slice(0, -1)) {
-      expect(line.length).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
-    }
-    expect(lines[1].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
   });
 
   it("indents a wrapped clause further than the clause it continues", () => {
@@ -405,6 +394,8 @@ describe("a studio whose names are long", () => {
     }
     // Broken across lines, but every character of it still in the message.
     expect(lines.map((line) => line.trim()).join("")).toContain("x".repeat(90));
+    // And the half that was broken off reads as a continuation, not a verdict.
+    expect(lines[1].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
   });
 
   it("leaves the link whole even where it is the line that overruns", () => {
