@@ -171,6 +171,25 @@ describe("wrapLines", () => {
     );
   });
 
+  it("still finishes where the prefix leaves no room at all", () => {
+    // A prefix as wide as the width leaves nothing to put a character in, and
+    // a greedy loop with no room never advances. One column per line is
+    // unreadable and finite, which is the better of the two.
+    expect(
+      wrapLines("ab cd", 4, {
+        firstPrefix: "....",
+        restPrefix: "....",
+        breakLongWords: true,
+      }),
+    ).toEqual(["....a", "....b", "....c", "....d"]);
+  });
+
+  it("treats a width below one as no wrapping, prefix still in front", () => {
+    expect(wrapLines("one two", 0, { firstPrefix: "> " })).toEqual([
+      "> one two",
+    ]);
+  });
+
   it("leaves a blank line bare, rather than as a line of indentation", () => {
     expect(wrapLines("", 10, { firstPrefix: "  ", restPrefix: "  " })).toEqual([
       "",
