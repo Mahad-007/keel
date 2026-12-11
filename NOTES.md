@@ -2027,6 +2027,58 @@ The seam between the two is `styles.page`, which is the one style that *does*
 pass through `htmlDocument`; a test now holds it to characters escaping does
 not touch, so a message cannot end up with one style encoded and the rest raw.
 
+## What `/simplify` found on the fourth date (Day 042)
+
+Four passes — reuse, simplification, efficiency, altitude — over the date's own
+diff. The efficiency pass is the one worth reading as a verdict: nothing to
+change. It measured the available micro-optimisation rather than asserting it,
+and the number is the point. Hoisting `room()` into a variable refreshed inside
+`flush` saves 35µs per rendered digest and dropping the closures saves another
+22µs, against four libSQL round trips costing milliseconds each. The second
+regex pass `lineText` added costs 4µs per digest, about a thousandth of one
+database read. The wrap is fast enough by two orders of magnitude, and `room()`
+as a closure reads better than a mutable `available` that has to be remembered
+in `flush` — so it stays.
+
+What the other three found, and what was applied:
+
+- **The link lines were laid out by hand.** `entryText` built
+  `` `${INDENT}${url}` `` and `footerText` joined `healthUrl` raw, so the one
+  place that knew the width did not know about the two lines that must not obey
+  it — and the doc above it had just been reworded to claim they were wrapped
+  without the break policy, which they were not. Both now go through `wrapped`
+  with `breakLongWords: false`. Same bytes, because a URL is one word; the
+  difference is that the file's stated invariant is true again, and the next
+  change to the wrap cannot look like it covers these and not.
+- **`wrapped` takes the options rather than two positional prefixes**, which
+  is what let the break policy be stated at a call site in the first place.
+  `paragraph` is `wrapped(text)` again.
+- **The flatten and the visible-text test are one function in one file.**
+  Three of the four passes reached this independently and it is written up
+  above: the predicate was in `lib/digest/` and the two regexes it depends on
+  were in `lib/text.ts`, and the predicate is only correct downstream of them.
+- **`place` is a loop rather than a recursive closure.** The recursive call was
+  only ever reached with the current line empty, so it was "flush, then fall
+  through" written as a self-call — a reader had to prove it bottoms out before
+  they could read the wrap. Checked against the recursive version over 300,000
+  random inputs across eleven widths and seven prefixes: no differences.
+- **`fixtureEntryReading` in `lib/digest/fixtures.ts`.** Eleven tests across
+  two files had written `digestEntryReading(fixtureEntry({…}))`, which is the
+  same argument `fixtureDigest` already makes about three. `reading.test.ts`
+  keeps writing it out on purpose: `digestEntryReading` is the function under
+  test there, and hiding it behind a fixture would hide the call.
+  `fixtureReading` grew an optional base URL for the same reason.
+- **`linkHtml`'s style is annotated**, being the one attribute outside
+  `element`'s narrowing; `element`'s tag name is a union too, that asymmetry
+  having been the security pass's note.
+- **Three test duplications**, all of them the date's own: a weaker restatement
+  of the body-style assertion, a third copy of the unbroken-name wrap, and two
+  verbatim copies of the heading-width helpers. The one idea the deleted test
+  had — that a character-broken heading still gets the continuation prefix — is
+  one line in the test that already covered the rest.
+- **The hanging-indent argument is made once**, where the indent is chosen,
+  rather than in `WrapOptions` as well.
+
 ## Left alone deliberately (Day 042)
 
 Five things the reviews raised that were not changed, with the reason, so the
