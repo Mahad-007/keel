@@ -505,7 +505,7 @@ export const DIGEST_FOOTER =
  * A name is `requiredText` at the column, which trims and then insists on
  * something — and `trim` removes the whitespace the standard names, not
  * U+0085 or the C0 controls. A project called one escape character satisfies
- * the column, and `collapseWhitespace` quite rightly reduces it to nothing
+ * the column, and `lineText` quite rightly reduces it to nothing
  * before it reaches a line. What is left is a heading reading "Already
  * reported —  · Harbour Co" and, in the HTML, `<a href="…"></a>`: a link with
  * no words in it, which a screen reader announces as its address and a mouse

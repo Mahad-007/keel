@@ -12,7 +12,7 @@ import {
   hasContractValue,
   NO_CONTRACT_VALUE_LABEL,
 } from "@/lib/projects/detail";
-import { collapseWhitespace } from "@/lib/text";
+import { lineText } from "@/lib/text";
 import { describeWeek } from "@/lib/time/week";
 
 import type { WeeklyDigest } from "./digest";
@@ -53,27 +53,6 @@ import {
  */
 
 /**
- * One character that occupies room on a line: not space, not formatting.
- *
- * `\p{Cf}` is the format category — the zero-width space and joiners, the
- * bidi marks, the word joiner, the byte-order mark, the soft hyphen. Every one
- * of them is a character with no width, and a name made of nothing else is a
- * name that renders as a gap.
- *
- * It is a *test* rather than a strip, which is the distinction that keeps it
- * safe. Several of these characters are load-bearing inside a real name: the
- * zero-width non-joiner is grammatical in Persian, the joiner holds an emoji
- * sequence together, and removing either would mangle a name somebody chose.
- * Asked as a question, a name holding a joiner between two letters has two
- * letters and passes; a name holding only the joiner has nothing and does not.
- *
- * The control characters are not in it because they cannot reach it: by the
- * time this is asked, `collapseWhitespace` has turned every one of them into a
- * space and trimmed the ends.
- */
-const SOMETHING_VISIBLE = /[^\s\p{Cf}]/u;
-
-/**
  * A name as it goes onto a line: flattened, and never nothing.
  *
  * The two names are the only free text in the message, and both failures they
@@ -85,23 +64,18 @@ const SOMETHING_VISIBLE = /[^\s\p{Cf}]/u;
  * with a separator either side of nothing and an HTML link with no words in
  * it.
  *
- * Both are handled here, where a name enters a line, rather than in the
- * renderers: there are two of those and it is the one that forgot that anybody
- * would read. `UNNAMED_PROJECT` and `UNNAMED_CLIENT` are the fallbacks, so the
- * sentence still parses and the link still has something to click.
+ * Both are `lineText`'s to answer, and it answers them in one call because the
+ * second depends on the first: whether anything is left to see is a question
+ * about the flattened value, not the stored one. What is left for this
+ * function is the word — `UNNAMED_PROJECT` or `UNNAMED_CLIENT` — which is a
+ * decision about the message rather than about text, and belongs beside the
+ * rest of the message's vocabulary.
  *
- * The fallback is chosen on whether anything is left that takes up room,
- * rather than on an empty string, because the empty string is only the
- * simplest way a name can amount to nothing. A name of one zero-width space
- * survives the collapse — `\s` reaches U+200A and stops, and the zero-width
- * characters are formatting rather than space — so the string is a character
- * long and the line it prints on is still blank. Asking the question the
- * fallback is actually about costs one regular expression and means the test
- * cannot be passed by a character nobody can see.
+ * Asked here, where a name enters a line, rather than in the renderers: there
+ * are two of those and it is the one that forgot that anybody would read.
  */
 export function digestName(value: string, fallback: string): string {
-  const collapsed = collapseWhitespace(value);
-  return SOMETHING_VISIBLE.test(collapsed) ? collapsed : fallback;
+  return lineText(value) ?? fallback;
 }
 
 /**

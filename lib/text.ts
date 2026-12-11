@@ -233,9 +233,11 @@ export function wrapLines(
  * Deleted rather than collapsed to a space, which is the one difference from
  * the whitespace below. A control with no width stood for nothing, and a
  * replacement space would invent a word boundary in the middle of a name that
- * never had one.
+ * never had one — and it is why this one matches a character rather than a
+ * run, as the whitespace does: a run matters when it collapses to one space,
+ * and nothing collapses to nothing.
  */
-const LINE_DIRECTION_RUN = /[\u202a-\u202e\u2066-\u2069]+/g;
+const LINE_DIRECTION_CONTROLS = /[\u202a-\u202e\u2066-\u2069]/g;
 
 /**
  * Any run of whitespace or of control characters, which is more than `\s`
@@ -256,8 +258,32 @@ const LINE_DIRECTION_RUN = /[\u202a-\u202e\u2066-\u2069]+/g;
 const WHITESPACE_RUN = /[\s\u0000-\u001f\u007f-\u009f]+/g;
 
 /**
- * A value flattened to one line: every run of whitespace collapsed to a single
- * space, and nothing left at either end.
+ * One character that occupies room on a line: not space, not formatting.
+ *
+ * `\p{Cf}` is the format category — the zero-width space and joiners, the bidi
+ * marks, the word joiner, the byte-order mark, the soft hyphen. Every one of
+ * them is a character with no width, and a value made of nothing else is a
+ * value that renders as a gap.
+ *
+ * It is a *test* rather than a strip, which is the distinction that keeps it
+ * safe. Several of these characters are load-bearing inside a real name: the
+ * zero-width non-joiner is grammatical in Persian, the joiner holds an emoji
+ * sequence together, and removing either would mangle a name somebody chose.
+ * Asked as a question, a value holding a joiner between two letters has two
+ * letters and passes; a value holding only the joiner has nothing and does not.
+ *
+ * The control characters are not in it, and they do not need to be: it is only
+ * ever asked of a string the collapse below has already been through, which is
+ * why the two live in one file. `SOMETHING_VISIBLE.test("\u0085")` is true —
+ * U+0085 is in neither `\s` nor `\p{Cf}` — so the predicate on its own is the
+ * wrong question about a raw column value, and there is nowhere to ask it from.
+ */
+const SOMETHING_VISIBLE = /[^\s\p{Cf}]/u;
+
+/**
+ * A value as the text of one line, or nothing where it would have no text:
+ * every run of whitespace collapsed to a single space, the controls and the
+ * direction marks gone, and nothing left at either end.
  *
  * For values that are printed as part of a line rather than as a block. A
  * project name is one of those, and a database will store a newline in one
@@ -269,7 +295,7 @@ const WHITESPACE_RUN = /[\s\u0000-\u001f\u007f-\u009f]+/g;
  * up. In plain text it is structure. A name holding a newline does not merely
  * break the indentation of a message — it can forge a line in it, because the
  * layout of a plain-text digest *is* its line breaks, and a project called
- * "Site rebuild\\n7. Recovered — Payments" renders as two entries, the second
+ * "Site rebuild\n7. Recovered — Payments" renders as two entries, the second
  * of which says a flagged engagement came good.
  *
  * The control characters go with the whitespace for that same reason. Nothing
@@ -280,18 +306,29 @@ const WHITESPACE_RUN = /[\s\u0000-\u001f\u007f-\u009f]+/g;
  * the thing being protected is one invariant: a value printed on a line
  * occupies one line.
  *
- * The bidi controls go with them, and they are the third way a value can
- * reach past the position it was printed in: not by taking two lines, but by
- * reversing the rest of the one it is on. `LINE_DIRECTION_RUN` says which, and
- * why none of them is needed by a name that is simply right to left.
+ * The bidi controls go with them, and they are the third way a value can reach
+ * past the position it was printed in: not by taking two lines, but by
+ * reversing the rest of the one it is on. `LINE_DIRECTION_CONTROLS` says which,
+ * and why none of them is needed by a value that is simply right to left.
  *
- * So it is collapsed where a value enters a line, rather than where the line
- * is laid out: the two renderers would otherwise each have to remember, and
- * the one that forgot is the one that matters.
+ * Null rather than the empty string for a value with nothing left, which is
+ * the fourth way and the quietest: a line of no characters is still a line, and
+ * a heading printing one reads `Already reported —  · Harbour Co` with an empty
+ * link in the markup beside it. The empty string is only the simplest case — a
+ * value of one zero-width space survives the collapse, because `\s` reaches
+ * U+200A and stops — so the answer is "is there anything to see", asked here
+ * rather than by each caller against a different idea of nothing.
+ *
+ * It is one function rather than a flatten and a predicate because the
+ * predicate is only correct downstream of the flatten. Split across two
+ * exports, the next caller gets to ask them in the wrong order, and the one
+ * character the question is about is the one it answers wrongly.
  */
-export function collapseWhitespace(value: string): string {
-  return value
-    .replace(LINE_DIRECTION_RUN, "")
+export function lineText(value: string): string | null {
+  const flattened = value
+    .replace(LINE_DIRECTION_CONTROLS, "")
     .replace(WHITESPACE_RUN, " ")
     .trim();
+
+  return SOMETHING_VISIBLE.test(flattened) ? flattened : null;
 }

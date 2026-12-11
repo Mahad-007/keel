@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  collapseWhitespace,
   joinBlocks,
   joinLines,
+  lineText,
   PLAIN_TEXT_MEDIA_TYPE,
   wrapLines,
 } from "./text";
@@ -196,26 +196,26 @@ describe("wrapLines with prefixes", () => {
   });
 });
 
-describe("collapseWhitespace", () => {
+describe("lineText", () => {
   it("leaves an ordinary name alone", () => {
-    expect(collapseWhitespace("Site rebuild")).toBe("Site rebuild");
+    expect(lineText("Site rebuild")).toBe("Site rebuild");
   });
 
   it("collapses a line break, which is structure in plain text", () => {
     // A name holding a newline can forge a line in a plain-text digest.
-    expect(collapseWhitespace("Site rebuild\n7. Recovered — Payments")).toBe(
+    expect(lineText("Site rebuild\n7. Recovered — Payments")).toBe(
       "Site rebuild 7. Recovered — Payments",
     );
   });
 
   it("collapses every kind and length of run to one space", () => {
-    expect(collapseWhitespace("a \t\r\n  b")).toBe("a b");
+    expect(lineText("a \t\r\n  b")).toBe("a b");
   });
 
   it("collapses a next-line character, which `\\s` does not match", () => {
     // U+0085 is a line break to a terminal that honours it, and the
     // plain-text rendering is the one read in a terminal.
-    expect(collapseWhitespace("Site rebuild\u00857. Recovered")).toBe(
+    expect(lineText("Site rebuild\u00857. Recovered")).toBe(
       "Site rebuild 7. Recovered",
     );
   });
@@ -224,36 +224,57 @@ describe("collapseWhitespace", () => {
     // The brackets and digits are left — they are printable, and a name is
     // not being sanitised, only flattened. What goes is the escape itself,
     // which is the character the sequence needs to mean anything.
-    expect(collapseWhitespace("Site \u001b[31mrebuild\u001b[0m")).toBe(
+    expect(lineText("Site \u001b[31mrebuild\u001b[0m")).toBe(
       "Site [31mrebuild [0m",
     );
   });
 
   it("collapses a run mixing whitespace and controls", () => {
-    expect(collapseWhitespace("a \u0000\n\u0085 b")).toBe("a b");
+    expect(lineText("a \u0000\n\u0085 b")).toBe("a b");
   });
 
   it("drops an override, which would reverse the rest of the line", () => {
     // Unterminated, U+202E reverses everything printed after the name — on a
     // digest heading, the separator and the client.
-    expect(collapseWhitespace("Site rebuild\u202e")).toBe("Site rebuild");
-    expect(collapseWhitespace("\u2066Harbour\u2069 Co")).toBe("Harbour Co");
+    expect(lineText("Site rebuild\u202e")).toBe("Site rebuild");
+    expect(lineText("\u2066Harbour\u2069 Co")).toBe("Harbour Co");
   });
 
   it("joins what an override stood between, rather than spacing it", () => {
     // The control has no width, so a replacement space would invent a word
     // boundary the name never had.
-    expect(collapseWhitespace("Site\u202erebuild")).toBe("Siterebuild");
+    expect(lineText("Site\u202erebuild")).toBe("Siterebuild");
   });
 
   it("keeps the marks that cannot open a scope to reverse", () => {
     // U+200E is a hint about the character beside it and runs no further.
-    expect(collapseWhitespace("Harbour\u200e Co")).toBe("Harbour\u200e Co");
+    expect(lineText("Harbour\u200e Co")).toBe("Harbour\u200e Co");
   });
 
   it("takes whitespace off both ends", () => {
-    expect(collapseWhitespace("  padded  ")).toBe("padded");
-    expect(collapseWhitespace("\n")).toBe("");
+    expect(lineText("  padded  ")).toBe("padded");
+  });
+
+  it("answers nothing where nothing would be printed", () => {
+    // A line of no characters is still a line, and a heading printing one
+    // reads with a separator either side of a gap.
+    expect(lineText("\n")).toBe(null);
+    expect(lineText("   ")).toBe(null);
+    expect(lineText("")).toBe(null);
+    expect(lineText("\u0085")).toBe(null);
+  });
+
+  it("answers nothing for a value of characters nobody can see", () => {
+    // The empty string is only the simplest case: a zero-width space survives
+    // the collapse, because `\s` reaches U+200A and stops.
+    expect(lineText("\u200b")).toBe(null);
+    expect(lineText("\u2060\u00ad\ufeff")).toBe(null);
+  });
+
+  it("keeps a value whose zero-width characters hold it together", () => {
+    // The joiner is grammatical in Persian and holds an emoji sequence
+    // together, so the question is asked rather than the character removed.
+    expect(lineText("mi\u200cshavad")).toBe("mi\u200cshavad");
   });
 });
 
