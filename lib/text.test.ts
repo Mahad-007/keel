@@ -133,6 +133,20 @@ describe("wrapLines", () => {
     ).toEqual(["- one two", "  three", "  four"]);
   });
 
+  it("gives the first line the room its own prefix leaves, not the deepest", () => {
+    // The thing a caller indenting afterwards cannot do for itself: a heading
+    // flush with the margin gets the whole width, and only the continuations
+    // under it pay for the hanging indent.
+    expect(wrapLines("aaaa bbbb cc", 10, { restPrefix: "    " })).toEqual([
+      "aaaa bbbb",
+      "    cc",
+    ]);
+
+    // What wrapping to the deepest prefix would have produced instead: four
+    // columns short on the one line that was never going to carry it.
+    expect(wrapText("aaaa bbbb cc", 6)).toEqual(["aaaa", "bbbb", "cc"]);
+  });
+
   it("leaves a blank line bare, rather than as a line of indentation", () => {
     expect(wrapLines("", 10, { firstPrefix: "  ", restPrefix: "  " })).toEqual([
       "",
