@@ -192,6 +192,22 @@ describe("every claim a line makes", () => {
     for (const caveat of caveats) bothParts(caveat);
   });
 
+  it("frames both parts with the same headings and sentences", () => {
+    // Everything around the list, which is what a reader of a quiet week
+    // receives in full: what the message is, which week it is about, what it
+    // adds up to, the caveat about what the figures are a reading of, and
+    // where to go for the rest. The caveat is the one worth pinning — it is
+    // what stops a reader subtracting two digests to get a week's burn, and
+    // it is the sort of small print a layout loses quietly.
+    const reading = fixtureReading();
+
+    bothParts(reading.title);
+    bothParts(reading.week);
+    bothParts(reading.summary);
+    bothParts(reading.basis);
+    bothParts(reading.footer);
+  });
+
   it("puts each figure beside its own label in both parts", () => {
     // The parity test above names the six labels, which a renderer printing
     // a header row of them would satisfy. What a reader acts on is the pair:
