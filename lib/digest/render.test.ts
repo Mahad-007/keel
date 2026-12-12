@@ -19,7 +19,11 @@ describe("renderDigest", () => {
   });
 
   it("produces a whole HTML document and a whole text file", () => {
+    // Both parts are files: one opens with a doctype and both end in a
+    // newline, which is the convention a reader saving either to disk or
+    // printing it in a terminal is relying on without knowing it.
     expect(RENDERED.html.startsWith("<!doctype html>")).toBe(true);
+    expect(RENDERED.html.endsWith("\n")).toBe(true);
     expect(RENDERED.text.endsWith("\n")).toBe(true);
   });
 
