@@ -98,6 +98,41 @@ describe("htmlDocument", () => {
     ).toContain('<body style="font-family:&#39;Segoe UI&#39;,sans-serif;">');
   });
 
+  it("declares no colour scheme where the caller named none", () => {
+    expect(document).not.toContain("color-scheme");
+  });
+
+  it("declares a named scheme under both names a client may read", () => {
+    const light = htmlDocument("Keel", "", { colorScheme: "light" });
+
+    expect(light).toContain('<meta name="color-scheme" content="light">');
+    expect(light).toContain(
+      '<meta name="supported-color-schemes" content="light">',
+    );
+  });
+
+  it("declares the scheme in the head, where a style cannot be stripped", () => {
+    const light = htmlDocument("Keel", "<p>Hello</p>", {
+      colorScheme: "light",
+    });
+
+    expect(light.indexOf("color-scheme")).toBeLessThan(
+      light.indexOf("</head>"),
+    );
+  });
+
+  it("escapes the scheme, so it cannot end the attribute either", () => {
+    // The same rule the body style follows, for the same reason: a value
+    // reaching an attribute in a document full of a studio's own names must
+    // not be able to close the quote and open an event handler beside it.
+    const forged = htmlDocument("Keel", "", {
+      colorScheme: 'light" onload="alert(1)',
+    });
+
+    expect(forged).not.toContain('" onload="');
+    expect(forged).toContain("&quot; onload=&quot;alert(1)");
+  });
+
   it("closes what it opened", () => {
     expect(document.endsWith("</html>")).toBe(true);
     expect(document).toContain("</body>");
