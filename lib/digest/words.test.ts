@@ -12,7 +12,9 @@ import {
   FIXTURE_RECORDS,
   FIXTURE_ROWS,
   FIXTURE_TODAY,
+  fixtureEmptyDigest,
   fixtureEntry,
+  fixtureQuietDigest,
 } from "./fixtures";
 import { DIGEST_MOVEMENTS } from "./movement";
 import {
@@ -236,6 +238,20 @@ describe("digestBasis", () => {
       "not the end of the week above",
     );
     expect(digestBasis(FIXTURE_DIGEST)).toContain("changes are measured over");
+  });
+
+  it("says nothing to a studio with no figures to caveat", () => {
+    // The same judgement `describeDigest` makes about its counts: a message
+    // whose whole body is "No active projects." has nothing for small print
+    // about when the figures were taken to be about.
+    expect(digestBasis(fixtureEmptyDigest())).toBeNull();
+  });
+
+  it("still caveats a quiet week, whose summary carries a count", () => {
+    // "1 active projects: nothing at risk" is a figure read on a particular
+    // morning, and the next Monday it can differ without anything having
+    // gone wrong — which is exactly what the sentence is for.
+    expect(digestBasis(fixtureQuietDigest())).toContain("as of Dec 7, 2026");
   });
 
   it("moves with the day rather than with the week", () => {
