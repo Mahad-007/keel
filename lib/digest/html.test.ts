@@ -310,6 +310,30 @@ describe("every style in the message", () => {
   });
 });
 
+describe("the units the styles are written in", () => {
+  it("measures no length in rem, which a mail client need not resolve", () => {
+    // `rem` is the root element's font size, and a message is not a document
+    // with a root an author chose — Word's CSS support is a list of
+    // properties and absolute units, so a declaration carrying one is
+    // dropped whole rather than approximated. The column width was the one
+    // that mattered and this is what stops the next one being added back
+    // from a Tailwind class.
+    for (const style of Object.values(DIGEST_HTML_STYLES)) {
+      expect(style).not.toMatch(/\d\s*rem\b/);
+    }
+  });
+
+  it("leaves the one em alone, where being dropped costs a hairline", () => {
+    // `letter-spacing:-0.01em` on the title is the exception, and it is the
+    // exception because of what losing it does: a heading tracked at its
+    // natural width, which is a difference nobody will see. The rule is
+    // about what a dropped declaration costs, not about the unit — and a
+    // test that banned every relative length would have had to be argued
+    // down on the one declaration that does not matter.
+    expect(DIGEST_HTML_STYLES.title).toContain("letter-spacing:-0.01em");
+  });
+});
+
 describe("a studio whose names are markup", () => {
   /** A client and a project named by somebody who meant it. */
   const HOSTILE = fixtureEntryReading({
