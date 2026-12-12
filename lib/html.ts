@@ -78,7 +78,52 @@ export type HtmlDocumentOptions = {
    * margin on `<body>` matters to its markup.
    */
   readonly bodyStyle?: string;
+
+  /**
+   * Which colour schemes the markup is written for — `light`, `dark`, or both
+   * — or nothing to say nothing.
+   *
+   * A declaration about the document rather than a style, which is why it is
+   * the caller's and not this module's: whether a piece of markup works in a
+   * dark scheme is a fact about the colours in it, and only whoever wrote
+   * them knows.
+   *
+   * What it buys is the client *not* intervening. A mail client or a browser
+   * asked to show a light document in a dark interface will otherwise do its
+   * own transform on the colours — inverting a background, or darkening one
+   * and leaving the text colour where the author set it — and the failure is
+   * the one nobody tests for, because it only happens on somebody else's
+   * machine. A document that says which schemes it supports is left alone in
+   * those it does.
+   */
+  readonly colorScheme?: string;
 };
+
+/**
+ * The schemes a document declares support for, as the two metas that say so,
+ * or no lines at all where the caller named none.
+ *
+ * Two spellings of one fact, which is not redundancy. `color-scheme` is the
+ * standard name, honoured by browsers and by the clients that follow them;
+ * `supported-color-schemes` is the name Apple shipped first and Apple Mail
+ * still reads. A document declaring one and not the other is a document whose
+ * colours are left alone in some of the clients that would otherwise rewrite
+ * them, which is the worst of the three outcomes available.
+ *
+ * In the head rather than as a `color-scheme` declaration in the body style,
+ * because a mail client that strips a style attribute would take the
+ * declaration with it — and because this is a statement about the document
+ * rather than a property of an element.
+ */
+function colorSchemeMeta(colorScheme: string): readonly string[] {
+  if (colorScheme === "") return [];
+
+  const content = escapeHtml(colorScheme);
+  return [
+    `<meta name="color-scheme" content="${content}">`,
+    `<meta name="supported-color-schemes" content="${content}">`,
+  ];
+}
 
 /**
  * The document a standalone piece of markup needs around it.
@@ -95,12 +140,18 @@ export type HtmlDocumentOptions = {
  * function. The digest brings its own, inline, where a mail client will not
  * strip it.
  *
- * `bodyStyle` is the one exception, and it is an option rather than a default
- * for that reason. A browser gives `<body>` an 8px margin, and the caller is
- * the only one who knows whether that matters — for a message whose own markup
- * paints a background, it is a strip of the browser's canvas around the whole
- * thing, which in dark mode is a frame nobody designed. Left out, the element
- * comes out bare and nothing is decided on the caller's behalf.
+ * The two options are the exceptions, and both are options rather than
+ * defaults for the same reason: each is a fact about the caller's markup that
+ * the caller alone knows. Left out, neither is emitted and nothing is decided
+ * on anybody's behalf.
+ *
+ * A browser gives `<body>` an 8px margin, and the caller is the only one who
+ * knows whether that matters — for a message whose own markup paints a
+ * background, it is a strip of the browser's canvas around the whole thing,
+ * which in dark mode is a frame nobody designed. And whether markup works in
+ * a dark scheme is a fact about the colours in it, which is `colorScheme`'s
+ * half of the same argument: see `colorSchemeMeta` for what declaring it
+ * prevents a client from doing.
  *
  * The title is escaped and the body is not, which is the asymmetry to be
  * careful about: a title is a value, and a body is markup that has already
@@ -125,7 +176,7 @@ export type HtmlDocumentOptions = {
 export function htmlDocument(
   title: string,
   body: string,
-  { bodyStyle = "" }: HtmlDocumentOptions = {},
+  { bodyStyle = "", colorScheme = "" }: HtmlDocumentOptions = {},
 ): string {
   return [
     "<!doctype html>",
@@ -133,6 +184,7 @@ export function htmlDocument(
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    ...colorSchemeMeta(colorScheme),
     `<title>${escapeHtml(title)}</title>`,
     "</head>",
     bodyStyle === "" ? "<body>" : `<body style="${escapeHtml(bodyStyle)}">`,
