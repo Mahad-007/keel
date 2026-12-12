@@ -2292,10 +2292,12 @@ untouched by this range, and Phase 8's.
 
 ## Left alone deliberately (Day 042)
 
-Six things the reviews raised that were not changed, with the reason, so the
+Eight things the reviews raised that were not changed, with the reason, so the
 next run does not have to rediscover the argument. The first of them was
 **done** on the fourth date and is kept here, struck through in substance, so
-that anybody who read the earlier version does not go looking for it.
+that anybody who read the earlier version does not go looking for it; the last
+two were raised on the fifth date, about the HTML part, and both are questions
+for whoever first sends this message to a real inbox.
 
 **~~`wrapText` does not know the line it will become.~~** Done on 2026-12-11:
 see **The wrapper now owns its prefixes** above. The one part of the old
@@ -2374,6 +2376,34 @@ anyway — which means the entity is protecting two strings that need it least.
 Both spellings are deliberate, documented and pinned by the parity test, and
 changing either is a change to what lands in an inbox rather than a cleanup. It
 is the right question for the day that sends the digest, against a real client.
+
+**The typography is declared on a parent and inherited by the paragraphs.**
+Every text style in `DIGEST_HTML_STYLES` carries margins and sometimes a
+colour; the family, the size and the line height are declared once, on the
+`body` div, and the `<p>`, `<li>`, `<h1>` and `<a>` elements under it inherit
+them. Word-based Outlook is documented as resetting font properties on block
+elements rather than inheriting them, which is why email developers put font
+declarations on every `<td>` — and if that is true here, the message arrives in
+that one client as the reader's default serif with the app's margins. The three
+rules the fifth date did fix are ones where the mechanism is certain: a unit
+that cannot be resolved, a shorthand that is not in the supported list, a
+missing declaration. This one is a claim about inheritance that could not be
+established without the client in front of it, and getting it wrong costs the
+family, size and line height repeated on eleven styles in a record whose point
+is that the house style is one object to read. The way to settle it is to send
+the message to an Outlook account and look, which is the day that sends it.
+
+**The inbox preview line repeats the subject.** A mail client's message list
+shows the subject and then the first text in the body, and the first text in
+this body is `DIGEST_TITLE` — the same words the subject opens with. So the
+one line a reader sees before deciding to open is spent saying the name of the
+message twice, when the sentence worth putting there is the summary: "5 at
+risk, 1 newly flagged, 1 recovered". The standard answer is a preheader, a
+block of text at the top of the body hidden with `display:none;max-height:0`,
+and the reason it was not done is that hidden text is the one thing in this
+message a screen reader would read twice — the summary is already a paragraph
+three lines down. It is a real improvement with a real cost and no way to
+judge either without a client, so it belongs with the one above it.
 
 Also noted and out of scope: `formatCents` builds a fresh `Intl.NumberFormat`
 on every call, which is about a millisecond per digest and the dominant CPU
