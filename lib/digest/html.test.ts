@@ -314,7 +314,7 @@ describe("every style in the message", () => {
   });
 });
 
-describe("the units the styles are written in", () => {
+describe("how the house styles are written", () => {
   it("measures no length in rem, which a mail client need not resolve", () => {
     // `rem` is the root element's font size, and a message is not a document
     // with a root an author chose — Word's CSS support is a list of
@@ -324,6 +324,18 @@ describe("the units the styles are written in", () => {
     // from a Tailwind class.
     for (const style of Object.values(DIGEST_HTML_STYLES)) {
       expect(style).not.toMatch(/\d\s*rem\b/);
+    }
+  });
+
+  it("bundles no font property into the shorthand that carries three", () => {
+    // The rule the body style follows, kept over the whole record so the
+    // next style needing type cannot bring it back. The other shorthands
+    // here — margin, padding, border — carry one idea each; this is the only
+    // declaration in the message where a single parse failure costs three
+    // properties, and they are the three that decide whether the message
+    // looks designed or looks broken.
+    for (const style of Object.values(DIGEST_HTML_STYLES)) {
+      expect(style).not.toMatch(/(^|;)\s*font\s*:/);
     }
   });
 
