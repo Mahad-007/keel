@@ -299,8 +299,22 @@ export function describeOmitted(digest: WeeklyDigest): string | null {
  *
  * `formatDate` for the day, so the date in this clause is shaped like every
  * other date in the app rather than like the ISO string it came from.
+ *
+ * Null for a studio with no active projects, which is the same judgement
+ * `describeDigest` makes two paragraphs up: a digest about nothing has no
+ * counts worth printing, and it has no figures for a caveat to be about
+ * either. On the day somebody installs this, the whole message would
+ * otherwise be "No active projects." followed by small print explaining when
+ * the figures were taken.
+ *
+ * It is the only condition. A quiet week at a studio with engagements still
+ * gets the sentence, because its summary carries a count — "4 active
+ * projects: nothing at risk" is a figure read on a particular morning, and
+ * the next Monday it can differ without anything having gone wrong.
  */
-export function digestBasis(digest: WeeklyDigest): string {
+export function digestBasis(digest: WeeklyDigest): string | null {
+  if (digest.projectsConsidered === 0) return null;
+
   return [
     `Figures are as of ${formatDate(digest.generatedOn)}, not the end of the week above.`,
     "The week is the period the changes are measured over.",

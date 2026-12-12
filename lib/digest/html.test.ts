@@ -215,12 +215,17 @@ describe("digestBodyHtml", () => {
   const BODY = digestBodyHtml(READING);
 
   it("reads title, week, summary, list, basis, link, in that order", () => {
+    // The fixture studio has figures, so it has the caveat about them —
+    // asserted, because `indexOf("")` is 0 and would make the order below
+    // pass by accident on a reading that had dropped it.
+    expect(READING.basis).not.toBeNull();
+
     const order = [
       "Keel weekly digest",
       "Nov 30 – Dec 6, 2026",
       READING.summary,
       "<ol ",
-      READING.basis,
+      READING.basis ?? "",
       READING.footer,
     ].map((part) => BODY.indexOf(part));
 

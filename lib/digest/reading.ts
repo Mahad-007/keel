@@ -420,8 +420,11 @@ export type DigestReading = {
   /** What the cap left out, or nothing where it left nothing out. */
   readonly omitted: string | null;
 
-  /** What the figures are, and are not, a reading of. */
-  readonly basis: string;
+  /**
+   * What the figures are, and are not, a reading of — or nothing, for a
+   * studio with no figures in its message at all.
+   */
+  readonly basis: string | null;
   /** Where to go for the whole studio. */
   readonly footer: string;
   /** The link under that sentence. */

@@ -286,7 +286,9 @@ export function headerText(reading: DigestReading): string {
  * The basis first, because it is a caveat about what has just been read rather
  * than an invitation to read more. A reader who stops at the end of the list
  * has had the figures; this is the sentence that stops them subtracting two
- * digests to get a week's burn.
+ * digests to get a week's burn. It is absent for a studio with no figures to
+ * caveat, and `joinBlocks` closes the gap above the link rather than leaving
+ * a blank line where the small print was.
  *
  * The link under the sentence that names it rather than inside it, for the
  * reason every entry's link is on its own line: a URL inside a sentence takes
@@ -296,7 +298,7 @@ export function headerText(reading: DigestReading): string {
  */
 export function footerText(reading: DigestReading): string {
   return joinBlocks([
-    paragraph(reading.basis),
+    reading.basis === null ? null : paragraph(reading.basis),
     joinLines([
       paragraph(reading.footer),
       ...wrapped(reading.healthUrl, { breakLongWords: false }),

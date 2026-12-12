@@ -195,7 +195,8 @@ describe("footerText", () => {
   it("caveats the figures before it offers anywhere to go", () => {
     const lines = FOOTER.split("\n");
 
-    expect(FOOTER.startsWith(paragraph(READING.basis))).toBe(true);
+    expect(READING.basis).not.toBeNull();
+    expect(FOOTER.startsWith(paragraph(READING.basis ?? ""))).toBe(true);
     expect(lines).toContain(READING.footer);
   });
 
@@ -282,8 +283,9 @@ describe("digestText", () => {
 
     expect(omitted).toContain("4 more projects");
     expect(text.indexOf(omitted)).toBeGreaterThan(text.indexOf("2. "));
+    expect(capped.basis).not.toBeNull();
     expect(text.indexOf(omitted)).toBeLessThan(
-      text.indexOf(paragraph(capped.basis)),
+      text.indexOf(paragraph(capped.basis ?? "")),
     );
   });
 

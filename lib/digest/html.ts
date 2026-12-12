@@ -377,6 +377,13 @@ export function entriesHtml(reading: DigestReading): string {
  * because it is about what has just been read. Under the link it reads as
  * small print attached to the health page, which is the one page it is not
  * about.
+ *
+ * The rule and the space above it belong to the block under the list rather
+ * than to the caveat that usually opens it, so they go on whichever of the
+ * two paragraphs comes first. A studio with no figures has no caveat, and the
+ * `footer` style left where it was would take the rule out of the message
+ * along with the sentence — leaving the link 4px under the summary with
+ * nothing to separate them.
  */
 export function digestBodyHtml(reading: DigestReading): string {
   const body = [
@@ -386,9 +393,11 @@ export function digestBodyHtml(reading: DigestReading): string {
     clauseHtml(DIGEST_HTML_STYLES.note, reading.nothingToList),
     entriesHtml(reading),
     clauseHtml(DIGEST_HTML_STYLES.note, reading.omitted),
-    paragraphHtml(DIGEST_HTML_STYLES.footer, escapeHtml(reading.basis)),
+    clauseHtml(DIGEST_HTML_STYLES.footer, reading.basis),
     paragraphHtml(
-      DIGEST_HTML_STYLES.clause,
+      reading.basis === null
+        ? DIGEST_HTML_STYLES.footer
+        : DIGEST_HTML_STYLES.clause,
       linkHtml(reading.healthUrl, reading.footer),
     ),
   ].join("");

@@ -213,7 +213,8 @@ describe("every claim a line makes", () => {
     bothParts(reading.title);
     bothParts(reading.week);
     bothParts(reading.summary);
-    bothParts(reading.basis);
+    expect(reading.basis).not.toBeNull();
+    bothParts(reading.basis ?? "");
     bothParts(reading.footer);
   });
 
