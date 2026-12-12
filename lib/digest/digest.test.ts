@@ -192,9 +192,9 @@ describe("buildWeeklyDigest is reproducible", () => {
   it("produces the same digest twice from the same studio", () => {
     // A digest is a snapshot that gets mailed. A run that failed halfway and
     // was retried has to produce the message the first run would have.
-    expect(buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY)).toEqual(
-      DIGEST,
-    );
+    expect(
+      buildWeeklyDigest(FIXTURE_ROWS, FIXTURE_RECORDS, FIXTURE_TODAY),
+    ).toEqual(DIGEST);
   });
 
   it("does not depend on the order the rows were read in", () => {

@@ -18,7 +18,10 @@ describe("compareDigestEntries", () => {
 
   it("puts a deterioration above a warning that says the same thing", () => {
     expect(
-      compareDigestEntries(fixtureEntry({ movement: "worsened" }), fixtureEntry()),
+      compareDigestEntries(
+        fixtureEntry({ movement: "worsened" }),
+        fixtureEntry(),
+      ),
     ).toBeLessThan(0);
   });
 
@@ -63,8 +66,16 @@ describe("compareDigestEntries", () => {
   });
 
   it("falls back to hours where neither share can be read", () => {
-    const many = fixtureEntry({ consumedShare: null, gap: null, loggedMinutes: 4_800 });
-    const few = fixtureEntry({ consumedShare: null, gap: null, loggedMinutes: 600 });
+    const many = fixtureEntry({
+      consumedShare: null,
+      gap: null,
+      loggedMinutes: 4_800,
+    });
+    const few = fixtureEntry({
+      consumedShare: null,
+      gap: null,
+      loggedMinutes: 600,
+    });
     expect(compareDigestEntries(many, few)).toBeLessThan(0);
   });
 
@@ -92,7 +103,10 @@ describe("compareDigestEntries", () => {
 
 describe("rankDigestEntries", () => {
   it("does not rearrange the list it was given", () => {
-    const entries = [fixtureEntry({ projectId: "prj_b" }), fixtureEntry({ projectId: "prj_a" })];
+    const entries = [
+      fixtureEntry({ projectId: "prj_b" }),
+      fixtureEntry({ projectId: "prj_a" }),
+    ];
     const ranked = rankDigestEntries(entries);
 
     expect(ranked.map((one) => one.projectId)).toEqual(["prj_a", "prj_b"]);

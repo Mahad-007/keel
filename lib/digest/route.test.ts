@@ -18,7 +18,9 @@ describe("digestPreviewHref", () => {
   });
 
   it("names the other rendering in the query", () => {
-    expect(digestPreviewHref("text")).toBe(`${DIGEST_PREVIEW_PATH}?format=text`);
+    expect(digestPreviewHref("text")).toBe(
+      `${DIGEST_PREVIEW_PATH}?format=text`,
+    );
   });
 
   it("builds an address for every rendering there is", () => {
@@ -34,9 +36,7 @@ describe("digestPreviewLinkName", () => {
   it("opens with the words the link shows, so voice control lands", () => {
     for (const format of DIGEST_FORMATS) {
       expect(
-        digestPreviewLinkName(format).startsWith(
-          DIGEST_FORMAT_LABELS[format],
-        ),
+        digestPreviewLinkName(format).startsWith(DIGEST_FORMAT_LABELS[format]),
       ).toBe(true);
     }
   });

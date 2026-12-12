@@ -6,6 +6,7 @@ import {
   fixtureDigest,
   fixtureEntryReading,
   fixtureLine,
+  fixtureQuietDigest,
   fixtureReading,
 } from "./fixtures";
 import { digestReading, type DigestFigure } from "./reading";
@@ -268,9 +269,7 @@ describe("digestText", () => {
   });
 
   it("says the studio has nothing to show rather than showing nothing", () => {
-    const silent = digestText(
-      digestReading(buildWeeklyDigest([], new Map(), FIXTURE_TODAY)),
-    );
+    const silent = digestText(digestReading(fixtureQuietDigest()));
 
     expect(silent).toContain("No project is flagged and none came off");
     expect(silent).not.toContain("1. ");

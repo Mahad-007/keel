@@ -150,9 +150,9 @@ describe("describeDigest", () => {
     const rows = FIXTURE_ROWS.filter(
       (row) => row.project.id === FIXTURE_IDS.healthy,
     );
-    expect(describeDigest(buildWeeklyDigest(rows, new Map(), FIXTURE_TODAY))).toBe(
-      `1 active project: ${NOTHING_AT_RISK}.`,
-    );
+    expect(
+      describeDigest(buildWeeklyDigest(rows, new Map(), FIXTURE_TODAY)),
+    ).toBe(`1 active project: ${NOTHING_AT_RISK}.`);
   });
 
   it("says a studio with no projects at all in the portfolio's words", () => {
@@ -167,9 +167,9 @@ describe("describeDigest", () => {
     const records = new Map([
       [FIXTURE_IDS.standing, FIXTURE_RECORDS.get(FIXTURE_IDS.standing)!],
     ]);
-    expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
-      `1 active project: 1 at risk, ${NOTHING_NEW}.`,
-    );
+    expect(
+      describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY)),
+    ).toBe(`1 active project: 1 at risk, ${NOTHING_NEW}.`);
   });
 
   it("does not count the warnings already reported, which are the remainder", () => {
@@ -189,9 +189,9 @@ describe("describeDigest", () => {
     const records = new Map([
       [FIXTURE_IDS.recovered, FIXTURE_RECORDS.get(FIXTURE_IDS.recovered)!],
     ]);
-    expect(describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY))).toBe(
-      `1 active project: ${NOTHING_AT_RISK}, 1 recovered.`,
-    );
+    expect(
+      describeDigest(buildWeeklyDigest(rows, records, FIXTURE_TODAY)),
+    ).toBe(`1 active project: ${NOTHING_AT_RISK}, 1 recovered.`);
   });
 });
 

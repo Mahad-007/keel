@@ -8,13 +8,13 @@ import {
 } from "@/lib/health/words";
 import { NO_CONTRACT_VALUE_LABEL } from "@/lib/projects/detail";
 
-import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_IDS,
-  FIXTURE_TODAY,
   fixtureDigest,
+  fixtureEmptyDigest,
   fixtureEntry,
   fixtureLine,
+  fixtureQuietDigest,
 } from "./fixtures";
 import {
   describeRecordedWarning,
@@ -423,12 +423,24 @@ describe("digestReading", () => {
   it("stands a sentence where a quiet week has no list", () => {
     // Otherwise a summary reading "nothing at risk" is followed by nothing at
     // all, which a reader cannot tell from a list that failed to render.
-    const silent = digestReading(
-      buildWeeklyDigest([], new Map(), FIXTURE_TODAY),
-    );
+    const silent = digestReading(fixtureQuietDigest());
 
     expect(silent.entries).toEqual([]);
     expect(silent.nothingToList).toBe(NOTHING_TO_LIST);
+  });
+
+  it("leaves it unsaid to a studio that has no projects to flag", () => {
+    // The summary has already said "No active projects.", which a reader
+    // cannot mistake for a list that failed to render — and there is no
+    // project that could have been dropped from a studio with none. What is
+    // left is a sentence about flags and recoveries addressed to somebody
+    // who has neither, which on the day this is installed is the first thing
+    // the preview shows them.
+    const nobody = digestReading(fixtureEmptyDigest());
+
+    expect(nobody.entries).toEqual([]);
+    expect(nobody.omitted).toBeNull();
+    expect(nobody.nothingToList).toBeNull();
   });
 
   it("does not claim a quiet week when the cap emptied the list", () => {

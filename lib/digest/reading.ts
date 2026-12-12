@@ -442,6 +442,15 @@ export type DigestReading = {
  * flagged" over a studio with five that are would be the one outright lie this
  * message could tell. So it is said only when there is nothing left out
  * either, and `describeOmitted` speaks for the other case.
+ *
+ * It is also not said to a studio with no active projects, which is the third
+ * way the list comes out empty and the only one where the summary has already
+ * spoken. `NOTHING_TO_LIST` exists for two reasons and neither holds here: a
+ * reader cannot mistake "No active projects." for a list that failed to
+ * render, and there is no project that could have been quietly dropped from a
+ * studio that has none. What is left is a sentence about flags and recoveries
+ * addressed to somebody with nothing to flag — which on the day somebody
+ * installs this is the first thing the preview shows them.
  */
 export function digestReading(
   digest: WeeklyDigest,
@@ -460,7 +469,9 @@ export function digestReading(
 
     entries,
     nothingToList:
-      entries.length === 0 && omitted === null ? NOTHING_TO_LIST : null,
+      digest.projectsConsidered > 0 && entries.length === 0 && omitted === null
+        ? NOTHING_TO_LIST
+        : null,
     omitted,
 
     basis: digestBasis(digest),

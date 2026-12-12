@@ -6,6 +6,7 @@ import {
   fixtureDigest,
   fixtureEntryReading,
   fixtureLine,
+  fixtureQuietDigest,
   fixtureReading,
 } from "./fixtures";
 import {
@@ -236,9 +237,7 @@ describe("digestBodyHtml", () => {
   });
 
   it("says nothing is to be shown rather than showing nothing", () => {
-    const silent = digestBodyHtml(
-      digestReading(buildWeeklyDigest([], new Map(), FIXTURE_TODAY)),
-    );
+    const silent = digestBodyHtml(digestReading(fixtureQuietDigest()));
 
     expect(silent).toContain("No project is flagged and none came off");
     expect(silent).not.toContain("<ol ");

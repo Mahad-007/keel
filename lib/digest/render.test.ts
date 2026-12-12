@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { escapeHtml } from "@/lib/html";
 
-import { buildWeeklyDigest } from "./digest";
-import { FIXTURE_TODAY, fixtureDigest, fixtureReading } from "./fixtures";
+import { fixtureDigest, fixtureQuietDigest, fixtureReading } from "./fixtures";
 import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
 import { digestReading } from "./reading";
 import { renderDigest } from "./render";
@@ -70,7 +69,7 @@ describe("renderDigest", () => {
   });
 
   it("renders a studio with nothing to report in both parts", () => {
-    const quiet = renderDigest(buildWeeklyDigest([], new Map(), FIXTURE_TODAY));
+    const quiet = renderDigest(fixtureQuietDigest());
 
     expect(quiet.html).toContain("No project is flagged");
     expect(quiet.text).toContain("No project is flagged");
