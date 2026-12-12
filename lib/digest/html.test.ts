@@ -4,6 +4,7 @@ import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
   fixtureDigest,
+  fixtureEmptyDigest,
   fixtureEntryReading,
   fixtureLine,
   fixtureQuietDigest,
@@ -231,6 +232,28 @@ describe("digestBodyHtml", () => {
 
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("keeps the rule above the block when the caveat is absent", () => {
+    // The rule and the space belong to the block under the list, not to the
+    // sentence that usually opens it. Losing them with the caveat would put
+    // the link 4px under the summary with nothing between them.
+    const nobody = digestReading(fixtureEmptyDigest());
+    const body = digestBodyHtml(nobody);
+
+    expect(nobody.basis).toBeNull();
+    expect(body).not.toContain("Figures are as of");
+    expect(body).toContain(
+      `<p style="${DIGEST_HTML_STYLES.footer}"><a href="${nobody.healthUrl}"`,
+    );
+  });
+
+  it("gives the link its own style when the caveat carries the rule", () => {
+    // The other half of the same rule, so neither paragraph can end up with
+    // two top borders or with none.
+    expect(BODY).toContain(
+      `<p style="${DIGEST_HTML_STYLES.clause}"><a href="${READING.healthUrl}"`,
+    );
   });
 
   it("holds the column to a readable width", () => {
