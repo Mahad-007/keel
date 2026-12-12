@@ -10,6 +10,7 @@ import {
 } from "./fixtures";
 import {
   clauseHtml,
+  DIGEST_COLOR_SCHEME,
   DIGEST_HTML_STYLES,
   entryHeadingHtml,
   digestBodyHtml,
@@ -288,6 +289,25 @@ describe("digestHtml", () => {
     expect(DIGEST_HTML_STYLES.page).not.toContain("font");
     expect(DIGEST_HTML_STYLES.body).toContain("padding:24px");
     expect(DIGEST_HTML_STYLES.body).toContain("font-family:");
+  });
+
+  it("declares the one scheme its colours work in", () => {
+    // Under both names, which is `colorSchemeMeta`'s business — asserted
+    // here on the document a reader actually receives, because the failure
+    // this prevents is a client rewriting the colours and nothing in this
+    // repo ever seeing it.
+    expect(MARKUP).toContain('<meta name="color-scheme" content="light">');
+    expect(MARKUP).toContain(
+      '<meta name="supported-color-schemes" content="light">',
+    );
+  });
+
+  it("offers no scheme it has no styles for", () => {
+    // `light dark` would be the claim that this message has a dark variant,
+    // which needs a media query, which needs the style block this renderer
+    // does not use. The declaration has to stay as narrow as the markup.
+    expect(DIGEST_COLOR_SCHEME).toBe("light");
+    expect(MARKUP).not.toContain('content="light dark"');
   });
 
   it("carries no script of any kind", () => {
