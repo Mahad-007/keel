@@ -401,6 +401,32 @@ export function digestBodyHtml(reading: DigestReading): string {
 }
 
 /**
+ * The one scheme this message's colours work in: light.
+ *
+ * Declared rather than left unsaid, and what it buys is a client *not*
+ * intervening. Every colour above is written out — a white background, near
+ * black text, one grey for the clauses a reader skips — and a client showing
+ * that in a dark interface will otherwise do its own transform on it. The
+ * transforms differ and the bad one is common: a background darkened while a
+ * colour the author set stays where it is, which is this message's text at
+ * `#18181b` on something close to it.
+ *
+ * It says `light` rather than `light dark` because `light dark` is a claim
+ * this message cannot support. A dark variant needs a media query, which
+ * needs a `<style>` block, which is the one thing the top of this file says a
+ * client will strip — so there is no honest way to offer two schemes here,
+ * and offering one that does not exist is how a reader ends up with the
+ * client's own guess.
+ *
+ * That is a difference from the app's own pages, which do have a dark mode,
+ * and it is the right difference: a page is rendered by a browser this app
+ * sends CSS to, and a message is rendered by a client nobody chose. The
+ * preview inherits the message's answer rather than the app's, because what
+ * the preview is for is seeing what will arrive.
+ */
+export const DIGEST_COLOR_SCHEME = "light";
+
+/**
  * The digest as a whole HTML document.
  *
  * A document rather than a fragment, because what this produces is sent and
@@ -415,5 +441,6 @@ export function digestBodyHtml(reading: DigestReading): string {
 export function digestHtml(reading: DigestReading): string {
   return htmlDocument(reading.subject, digestBodyHtml(reading), {
     bodyStyle: DIGEST_HTML_STYLES.page,
+    colorScheme: DIGEST_COLOR_SCHEME,
   });
 }
