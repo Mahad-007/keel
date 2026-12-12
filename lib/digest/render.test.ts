@@ -5,6 +5,7 @@ import { escapeHtml } from "@/lib/html";
 import { buildWeeklyDigest } from "./digest";
 import { FIXTURE_TODAY, fixtureDigest, fixtureReading } from "./fixtures";
 import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
+import { digestReading } from "./reading";
 import { renderDigest } from "./render";
 import { HEADING_SEPARATOR, INLINE_SEPARATOR } from "./text";
 
@@ -141,13 +142,18 @@ describe("every claim a line makes", () => {
    * Both transformations are the renderer's own decisions read back — the
    * escaping through `escapeHtml` itself — so what is left being compared is
    * the claim, which is the thing the two parts must not disagree about.
+   *
+   * The rendering is an argument defaulting to the fixture studio's, so a
+   * test about a week the fixtures do not describe — a capped list, an empty
+   * one — asks the same question of its own message rather than a weaker one
+   * written out by hand.
    */
-  function bothParts(claim: string): void {
-    expect(RENDERED.html, `missing from the HTML part: ${claim}`).toContain(
+  function bothParts(claim: string, rendered = RENDERED): void {
+    expect(rendered.html, `missing from the HTML part: ${claim}`).toContain(
       escapeHtml(claim),
     );
     expect(
-      unwrapped(RENDERED.text),
+      unwrapped(rendered.text),
       `missing from the text part: ${claim}`,
     ).toContain(claim);
   }
@@ -229,5 +235,22 @@ describe("every claim a line makes", () => {
     // for a record that began inside the week. Both renderings print the
     // sentence the reading joined, so neither can punctuate it for itself.
     for (const line of LINES) bothParts(line.history);
+  });
+
+  it("says what a capped list left out in both parts", () => {
+    // The sentence that makes the cap honest, and the one claim in the
+    // message that is absent from almost every week — which is exactly why
+    // it is worth pinning in both parts rather than in whichever renderer's
+    // tests happened to build a capped digest. A studio with twenty
+    // engagements in trouble is the week it has to arrive, and a message
+    // that listed two and said nothing is the one outright lie this thing
+    // could tell.
+    const digest = fixtureDigest(2);
+    const { omitted } = digestReading(digest);
+
+    expect(omitted).toBe(
+      "4 more projects are not listed here. The health page ranks them all.",
+    );
+    bothParts(omitted ?? "", renderDigest(digest));
   });
 });
