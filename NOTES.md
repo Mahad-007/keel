@@ -2247,6 +2247,49 @@ What the other three found, and what was applied:
 - **The hanging-indent argument is made once**, where the indent is chosen,
   rather than in `WrapOptions` as well.
 
+## What the fifth date's reviews found (Day 042)
+
+`/code-review` at high effort over the date's own range returned one finding,
+a nit, and it was the one thing this date had considered and written down as
+deferred: with `nothingToList` suppressed for a studio with no projects, the
+unconditional `basis` sentence became the only line after "No active
+projects." — small print about figures in a message containing none. A second
+reader reaching it independently is the argument for doing it rather than
+recording it, so it was done. See **What a message with nothing in it says**.
+
+The review cleared, with the checks written out: the `htmlDocument` signature
+change against every call site, the trailing newline against anything that
+depended on the document ending at `</html>`, the `nothingToList` guard
+against `describeDigest`'s own branch on the same field, the empty-list
+rendering in both parts, `frame-ancestors` against every framing policy in the
+app (there is none), `colorSchemeMeta`'s escaping and placement, and the
+equivalence of `640px` to `40rem` and of the longhands to the shorthand.
+
+`/security-review` returned nothing at confidence 8 or above. What it checked
+is worth keeping, because the diff is almost entirely in the one module of
+this app that builds HTML from strings:
+
+- **The new `colorScheme` value** reaches two double-quoted `content="…"`
+  attributes and goes through `escapeHtml` first, so it cannot close the
+  attribute; a test pins that. Its only caller passes a module constant.
+- **The nullable `basis`** still goes through `escapeHtml` on the non-null
+  path — `clauseHtml` does it — and the null path emits the empty string
+  rather than the word `null`, in both renderers. The style chosen by the
+  ternary beside it comes from the frozen record and is constrained by
+  `DigestHtmlStyle`, so it cannot be derived from data.
+- **`frame-ancestors 'none'`** is additive and restrictive. It was added for
+  the reason `base-uri` and `form-action` are in the policy — `default-src`
+  does not cover it — and this app sets no framing policy anywhere else for
+  the response to inherit, so without it a whole page of one studio's project
+  names, client names and figures was embeddable by any origin.
+- **Every interpolation in the touched renderer** was re-read: the only
+  unescaped positions are the tag name, the style and the two entity
+  constants, all three of them unions over values written in the file.
+
+It also noted, as out of scope rather than as a finding, that the preview
+serves a studio's names and figures with no authentication — pre-existing,
+untouched by this range, and Phase 8's.
+
 ## Left alone deliberately (Day 042)
 
 Six things the reviews raised that were not changed, with the reason, so the
