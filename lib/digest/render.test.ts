@@ -167,4 +167,36 @@ describe("every claim a line makes", () => {
       bothParts(line.clause);
     }
   });
+
+  it("reaches both parts with the record and the caveat where it has one", () => {
+    // The two nullable clauses, which are the ones a renderer can drop
+    // without the output looking short: `clauseHtml` answers an absent one
+    // with the empty string and `indented` filters it out, so a condition
+    // written the wrong way round in either renderer produces a line that
+    // reads perfectly well and is missing what the warning on record said.
+    //
+    // The counts are asserted so the loop cannot pass by finding nothing to
+    // check. The fixture studio has three lines whose record disagrees with
+    // the verdict above it, and one whose figures cannot be read.
+    const records = LINES.map((line) => line.record).filter(
+      (record) => record !== null,
+    );
+    const caveats = LINES.map((line) => line.caveat).filter(
+      (caveat) => caveat !== null,
+    );
+
+    expect(records).toHaveLength(3);
+    expect(caveats).toHaveLength(1);
+
+    for (const record of records) bothParts(record);
+    for (const caveat of caveats) bothParts(caveat);
+  });
+
+  it("reaches both parts with how long it has been going on", () => {
+    // The history is on every line and it is the one clause built out of
+    // figures rather than chosen from a record: a count, two dates and a mark
+    // for a record that began inside the week. Both renderings print the
+    // sentence the reading joined, so neither can punctuate it for itself.
+    for (const line of LINES) bothParts(line.history);
+  });
 });
