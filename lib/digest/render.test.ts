@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { escapeHtml } from "@/lib/html";
 
-import { fixtureDigest, fixtureQuietDigest, fixtureReading } from "./fixtures";
+import {
+  fixtureDigest,
+  fixtureEmptyDigest,
+  fixtureQuietDigest,
+  fixtureReading,
+} from "./fixtures";
 import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
 import { digestReading } from "./reading";
 import { renderDigest } from "./render";
@@ -239,6 +244,17 @@ describe("every claim a line makes", () => {
     // for a record that began inside the week. Both renderings print the
     // sentence the reading joined, so neither can punctuate it for itself.
     for (const line of LINES) bothParts(line.history);
+  });
+
+  it("drops the caveat from both parts where there are no figures", () => {
+    // The absences have to match as exactly as the claims do. One part
+    // caveating figures the other does not print is a message whose two
+    // halves disagree about whether the studio has anything in it.
+    const nobody = renderDigest(fixtureEmptyDigest());
+
+    expect(nobody.html).not.toContain("Figures are as of");
+    expect(nobody.text).not.toContain("Figures are as of");
+    bothParts("No active projects.", nobody);
   });
 
   it("says what a capped list left out in both parts", () => {
