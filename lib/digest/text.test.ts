@@ -4,6 +4,7 @@ import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
   fixtureDigest,
+  fixtureEmptyDigest,
   fixtureEntryReading,
   fixtureLine,
   fixtureQuietDigest,
@@ -274,6 +275,18 @@ describe("digestText", () => {
 
     expect(silent).toContain("No project is flagged and none came off");
     expect(silent).not.toContain("1. ");
+  });
+
+  it("closes the gap where the caveat would have been", () => {
+    // `joinBlocks` drops an absent block rather than laying out a blank line
+    // for it, so a message with no figures ends on the sentence and the
+    // address rather than on two newlines and then them.
+    const nobody = digestReading(fixtureEmptyDigest());
+    const footer = footerText(nobody);
+
+    expect(nobody.basis).toBeNull();
+    expect(footer.startsWith(paragraph(nobody.footer))).toBe(true);
+    expect(footer).not.toContain("\n\n");
   });
 
   it("puts the cap's sentence under the list rather than over it", () => {
