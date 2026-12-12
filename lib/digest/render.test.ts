@@ -192,6 +192,21 @@ describe("every claim a line makes", () => {
     for (const caveat of caveats) bothParts(caveat);
   });
 
+  it("puts each figure beside its own label in both parts", () => {
+    // The parity test above names the six labels, which a renderer printing
+    // a header row of them would satisfy. What a reader acts on is the pair:
+    // the HTML lays the six out on one wrapping line and the text lays them
+    // on two of three, and the failure neither layout would look odd for is
+    // a value under the label beside it — "Burned $10,000.00" against a
+    // project contracted for that and burning twelve.
+    for (const line of LINES) {
+      expect(line.figures).toHaveLength(6);
+      for (const figure of line.figures) {
+        bothParts(`${figure.label} ${figure.value}`);
+      }
+    }
+  });
+
   it("reaches both parts with how long it has been going on", () => {
     // The history is on every line and it is the one clause built out of
     // figures rather than chosen from a record: a count, two dates and a mark
