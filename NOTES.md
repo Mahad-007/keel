@@ -1661,7 +1661,7 @@ Every string the new column renders is a React text node from a module
 constant or `formatDate`. The two id-keyed lookups are `Map`s rather than
 objects, so a project id cannot reach `__proto__`.
 
-## Day 042 ran across four dates, for the reason Days 037–040 did
+## Day 042 ran across five dates, for the reason Days 037–040 did
 
 Day 042 — the digest rendered as HTML and as plain text, with a preview route
 — was built on 2026-12-05 in 63 commits (`8f66e4a..729ee4b`) and pushed. The
@@ -1669,8 +1669,19 @@ box in `ROADMAP.md` was never ticked, so the workflow picked Day 042 again on
 2026-12-09, which added 18 commits (`c2ebf01..ef73c3a`) — the wrapping
 corrections, the accessible names on the two links, and the body margin the
 preview was rendering a dark frame around. The box was still unticked, so the
-same milestone came up a third time on 2026-12-10, and a fourth time on
-2026-12-11.
+same milestone came up a third time on 2026-12-10, a fourth time on
+2026-12-11, and a fifth time on 2026-12-12.
+
+The fifth date is the first one that **ran the route**. Every date before it
+read the code and ran the tests, which is how the three decisions written up
+below survived four reviews: none of them is visible in a renderer's output
+and all three are about what a client does with it. So: `npm run db:migrate`
+against the local file database, `next start`, and `curl` at
+`/digest/preview` and `?format=text`. Both answered 200 with the headers
+`response.ts` claims, which is worth knowing — and the message that came back
+was a studio with no projects, which is what nobody had looked at. Two of its
+five sentences were about things that studio does not have. See **What a
+message with nothing in it says** below.
 
 The fourth date is the one worth reading about, because it did the two things
 the third date had written down as deferred rather than done. See **The
