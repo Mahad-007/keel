@@ -74,13 +74,15 @@ describe("htmlDocument", () => {
   });
 
   it("styles the body where the caller has something to say about it", () => {
-    expect(htmlDocument("Keel", "<p>Hello</p>", "margin:0;")).toContain(
-      '<body style="margin:0;">',
-    );
+    expect(
+      htmlDocument("Keel", "<p>Hello</p>", { bodyStyle: "margin:0;" }),
+    ).toContain('<body style="margin:0;">');
   });
 
   it("escapes the body style, so it cannot end the attribute", () => {
-    const document = htmlDocument("Keel", "", 'margin:0;" onload="alert(1)');
+    const document = htmlDocument("Keel", "", {
+      bodyStyle: 'margin:0;" onload="alert(1)',
+    });
 
     expect(document).not.toContain('" onload="');
     expect(document).toContain(
@@ -90,7 +92,9 @@ describe("htmlDocument", () => {
 
   it("keeps a quoted font stack usable, entity and all", () => {
     expect(
-      htmlDocument("Keel", "", "font-family:'Segoe UI',sans-serif;"),
+      htmlDocument("Keel", "", {
+        bodyStyle: "font-family:'Segoe UI',sans-serif;",
+      }),
     ).toContain('<body style="font-family:&#39;Segoe UI&#39;,sans-serif;">');
   });
 

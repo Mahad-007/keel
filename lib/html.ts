@@ -60,6 +60,27 @@ export function escapeHtml(value: string): string {
 }
 
 /**
+ * What a caller decides about the document around its markup.
+ *
+ * A bag rather than positional arguments, which is the shape `WrapOptions`
+ * settled on for the same reason: everything in here is a thing the caller
+ * may or may not have an opinion about, and positionally the second opinion
+ * is reached by passing the empty string for the first. One of them is a
+ * style and the other is a declaration in the head, so there is also no order
+ * they read in.
+ */
+export type HtmlDocumentOptions = {
+  /**
+   * What to put on `<body>`, or nothing to leave the element bare.
+   *
+   * The one piece of styling this module will emit, and it is the caller's
+   * because the caller is the only one who knows whether the browser's 8px
+   * margin on `<body>` matters to its markup.
+   */
+  readonly bodyStyle?: string;
+};
+
+/**
  * The document a standalone piece of markup needs around it.
  *
  * A doctype, because without one a browser renders in quirks mode — which for
@@ -74,12 +95,12 @@ export function escapeHtml(value: string): string {
  * function. The digest brings its own, inline, where a mail client will not
  * strip it.
  *
- * `bodyStyle` is the one exception, and it is an argument rather than a
- * default for that reason. A browser gives `<body>` an 8px margin, and the
- * caller is the only one who knows whether that matters — for a message whose
- * own markup paints a background, it is a strip of the browser's canvas around
- * the whole thing, which in dark mode is a frame nobody designed. Left out,
- * the element comes out bare and nothing is decided on the caller's behalf.
+ * `bodyStyle` is the one exception, and it is an option rather than a default
+ * for that reason. A browser gives `<body>` an 8px margin, and the caller is
+ * the only one who knows whether that matters — for a message whose own markup
+ * paints a background, it is a strip of the browser's canvas around the whole
+ * thing, which in dark mode is a frame nobody designed. Left out, the element
+ * comes out bare and nothing is decided on the caller's behalf.
  *
  * The title is escaped and the body is not, which is the asymmetry to be
  * careful about: a title is a value, and a body is markup that has already
@@ -104,7 +125,7 @@ export function escapeHtml(value: string): string {
 export function htmlDocument(
   title: string,
   body: string,
-  bodyStyle = "",
+  { bodyStyle = "" }: HtmlDocumentOptions = {},
 ): string {
   return [
     "<!doctype html>",

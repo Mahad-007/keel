@@ -172,10 +172,7 @@ function element(
  * a bold run — so it is not escaped here. Everything that goes into one is
  * escaped where it is interpolated, which is the rule the whole file keeps.
  */
-export function paragraphHtml(
-  style: DigestHtmlStyle,
-  content: string,
-): string {
+export function paragraphHtml(style: DigestHtmlStyle, content: string): string {
   return element("p", style, content);
 }
 
@@ -416,9 +413,7 @@ export function digestBodyHtml(reading: DigestReading): string {
  * which week is on screen and a message saved to disk is named for it.
  */
 export function digestHtml(reading: DigestReading): string {
-  return htmlDocument(
-    reading.subject,
-    digestBodyHtml(reading),
-    DIGEST_HTML_STYLES.page,
-  );
+  return htmlDocument(reading.subject, digestBodyHtml(reading), {
+    bodyStyle: DIGEST_HTML_STYLES.page,
+  });
 }
