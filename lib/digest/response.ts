@@ -29,15 +29,26 @@ import type { RenderedDigest } from "./render";
  * names back as HTML, and a header that costs a line is worth having under an
  * escaping function that must never be wrong.
  *
- * `base-uri` and `form-action` are in it because `default-src` does not cover
- * them: a `<base>` tag injected into a document can repoint every relative
- * link in it, which is exactly the shape of this message.
+ * `base-uri`, `form-action` and `frame-ancestors` are in it because
+ * `default-src` does not cover any of them. A `<base>` tag injected into a
+ * document can repoint every relative link in it, which is exactly the shape
+ * of this message. And `frame-ancestors` is the one that is about the response
+ * rather than its contents: without it this document — a whole page of one
+ * studio's project names, client names and figures — can be embedded by any
+ * origin that cares to, and this app sets no framing policy anywhere else for
+ * it to inherit.
+ *
+ * `'none'` rather than `'self'` on all three. The preview is read as a page of
+ * its own, linked from the health page and opened; nothing in this app frames
+ * it, nothing navigates from it but its own links, and a policy that permits
+ * what no caller needs is a policy that will be read as permission.
  */
 export const DIGEST_PREVIEW_CSP = [
   "default-src 'none'",
   "style-src 'unsafe-inline'",
   "base-uri 'none'",
   "form-action 'none'",
+  "frame-ancestors 'none'",
 ].join("; ");
 
 /**

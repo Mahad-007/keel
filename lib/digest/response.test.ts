@@ -52,6 +52,25 @@ describe("digestPreviewResponse", () => {
     expect(DIGEST_PREVIEW_CSP).not.toContain("script-src");
   });
 
+  it("lets no other origin frame a page of one studio's figures", () => {
+    // `default-src` does not cover framing, and this app sets no policy
+    // anywhere else for the response to inherit — so without this the
+    // document is embeddable by anybody who cares to.
+    expect(DIGEST_PREVIEW_CSP).toContain("frame-ancestors 'none'");
+  });
+
+  it("says the policy on both renderings, not only the markup", () => {
+    // The text part is served from the same origin and is the same studio's
+    // data; a header set for one format and not the other is a difference
+    // nobody would notice until it mattered.
+    for (const format of DIGEST_FORMATS) {
+      const response = digestPreviewResponse(RENDERED, format);
+      expect(response.headers.get("Content-Security-Policy")).toBe(
+        DIGEST_PREVIEW_CSP,
+      );
+    }
+  });
+
   it("answers 200, because a preview of a quiet week is still a preview", () => {
     expect(digestPreviewResponse(RENDERED, "html").status).toBe(200);
   });
