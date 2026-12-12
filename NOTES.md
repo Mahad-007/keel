@@ -1937,6 +1937,163 @@ document is exactly the shape of this message. `style-src 'unsafe-inline'` is
 the point of the styles rather than a weakening: a mail client strips a
 `<style>` block, so every rule is a `style` attribute.
 
+## Three CSS rules written for a browser, in a message (Day 042, fifth date)
+
+The HTML half of this message is built as a string rather than as a component
+for one reason, stated at the top of `lib/digest/html.ts`: a mail client is
+not a browser, Outlook renders through Word, and what survives is inline
+styles on simple elements. The styles themselves had three declarations
+written as if a browser would read them, and all three had the same failure
+mode — not a slightly different rendering, but the whole declaration dropped.
+
+- **`max-width:40rem`.** A `rem` is a length in the root element's font size,
+  which is a thing a document has and a mail body does not. Word's CSS
+  support is a list of properties and absolute units; a declaration carrying a
+  unit it cannot resolve is discarded whole. A discarded `max-width` is not a
+  wider column — it is the message at whatever width the window happens to be,
+  which is the one outcome that declaration exists to prevent. It is now
+  `640px`, which is what `40rem` was at the default root size, so nothing
+  changes anywhere the unit worked. It was the odd one out because the app's
+  own pages are laid out in `max-w-prose` and its neighbours, and a mail
+  client is not a page.
+
+- **The `font` shorthand.** `font:15px/1.6 <families>` is *one* declaration
+  carrying three things, so one parse failure costs the family, the size and
+  the line height together — and what arrives is the client's own default
+  serif at its own default size, which is legible and looks like a mistake.
+  Written as `font-family`, `font-size` and `line-height`, each is dropped on
+  its own, and the two every client understands survive the one that might
+  not. It also stops the shorthand resetting weight, style and variant, which
+  is harmless on a div inheriting nothing and would be a silent trap anywhere
+  further in.
+
+- **No declared colour scheme.** Every colour in the message is written out —
+  white, near black, one grey — and a client asked to show that in a dark
+  interface does its own transform on it. The transforms differ by client and
+  the common bad one is a background darkened while a colour the author set
+  stays where it is, which here is `#18181b` text on something close to it.
+  `htmlDocument` now takes a `colorScheme` and the digest passes `light`,
+  emitted as both `color-scheme` (the standard name) and
+  `supported-color-schemes` (the name Apple shipped first and Apple Mail still
+  reads). In the head rather than in the body style, because a client that
+  strips the attribute would take the declaration with it.
+
+It says `light` rather than `light dark`, and that is the decision rather than
+the mechanism. `light dark` is the claim that this message has a dark variant;
+a dark variant needs a media query, a media query needs a `<style>` block, and
+a stripped style block is the first thing this file's own doc comment warns
+about. So there is no honest way to offer two schemes here, and offering one
+that does not exist is how a reader ends up with the client's guess. It is a
+difference from the app's own pages, which do have a dark mode, and it is the
+right difference: a page is rendered by a browser this app sends CSS to.
+
+The rules are now pinned over `DIGEST_HTML_STYLES` rather than over the one
+string each: no length in `rem`, no `font` shorthand. The `em` on the title's
+tracking is named as the exception, and the reason is the consequence rather
+than the unit — a heading dropped back to its natural tracking is a difference
+nobody will see, and a test banning every relative length would have had to be
+argued down on the one declaration that does not matter.
+
+`htmlDocument`'s third argument became `HtmlDocumentOptions` to make room for
+the second of them, which is the shape `wrapLines` moved to on the fourth date
+and for the same reason: everything a caller decides about the document around
+its markup is optional, so positionally the second decision is reached by
+passing the empty string for the first. The document also ends in a newline
+now, which is the argument `digestText` already made about the other half of
+the same message.
+
+## What a message with nothing in it says (Day 042, fifth date)
+
+Fetching the preview on a fresh database produced the message a studio sees on
+the day it installs this, which no test had rendered and nobody had read:
+
+```
+Keel weekly digest
+Nov 30 – Dec 6, 2026
+
+No active projects.
+
+No project is flagged and none came off the list, so there is nothing to show.
+
+Figures are as of Dec 12, 2026, not the end of the week above. The week is the
+period the changes are measured over.
+
+The health page has every active project, ranked the same way.
+/health
+```
+
+Two of those sentences are about things that studio does not have, and both
+were printing because the condition in front of them was "the list is empty"
+when what it meant was "the list is empty and there was something that could
+have been in it".
+
+**`NOTHING_TO_LIST` exists for two reasons and neither holds here.** Its own
+doc gives them: a reader whose summary says "nothing at risk" cannot tell a
+quiet week from a list that failed to render, and a reader who had a project
+flagged last week needs to know it was not quietly dropped. Both presuppose a
+studio with projects. "No active projects." is not ambiguous, and nothing can
+have been dropped from a studio that has none — so what was left was a
+sentence about flags and recoveries addressed to somebody with neither.
+
+**`digestBasis` had the same problem**, and `describeDigest` had already
+argued the general case two paragraphs above it: a digest about nothing has no
+counts worth printing, and "0 active projects: nothing at risk." is true and
+faintly absurd. The caveat about when the figures were taken is small print
+about figures, and that message has none. It is now null for a studio with no
+active projects and present for everything else — including a quiet week,
+whose summary carries a count that *was* read on a particular morning and can
+differ next Monday without anything having gone wrong.
+
+Making `basis` nullable moved a layout decision. In the HTML the rule and the
+space above the closing block were on the `footer` style, which the caveat
+carried; dropping the caveat would have taken the rule out of the message with
+it and left the link 4px under the summary. They belong to the block rather
+than to the sentence that usually opens it, so they now go on whichever of the
+two paragraphs comes first. The text version needed nothing: `joinBlocks`
+drops an absent block rather than laying a blank line out for it.
+
+The third empty case is the one that must keep its sentence and does:
+`describeOmitted` speaks for a list the cap emptied, and "no project is
+flagged" over a studio with five that are would be the one outright lie this
+message could tell.
+
+Two fixtures now name the two cases, because four test files had reached for
+`buildWeeklyDigest([], new Map(), …)` when they meant a quiet week.
+`fixtureQuietDigest` is one healthy row out of the fixture studio and
+`fixtureEmptyDigest` is nothing at all — a studio with no list because there
+is nothing in it is not a studio with no list because there is nothing wrong,
+and the message says different things about them.
+
+## What the two parts are now held to (Day 042, fifth date)
+
+`render.test.ts` is where the two renderings are asserted to be one message,
+and what it asserted was the project names, three summary figures and the six
+figure labels. Everything else was pinned in whichever renderer's own tests
+had thought of it, which is not the same claim: a clause present in the HTML
+tests and absent from the text tests is a clause the text renderer can drop
+with every test green.
+
+So every string the reading decides is now checked against both parts: each
+line's verdict, its movement clause, its record, its caveat, its history, each
+figure *beside its own label*, the four sentences framing the list, the
+sentence the cap prints, and — for the empty studio — the caveat's absence
+from both rather than from one.
+
+The helper is worth reading before adding to it, because the two parts hold a
+claim differently and the difference is not incidental:
+
+- The HTML part holds it **escaped**, so the search goes through `escapeHtml`.
+  One clause in the fixture studio has an apostrophe in it, which goes out as
+  `&#39;`; a raw substring search fails on exactly that clause and passes on
+  every other one.
+- The text part holds it **wrapped**, at the width and under whichever indent
+  its line carries, so the part is flattened before it is searched. The
+  alternative is a test that only covers the clauses short enough to survive
+  the width, which is the half least likely to be got wrong.
+
+Both are the renderers' own decisions read back, which is what leaves the
+claim itself as the thing being compared.
+
 ## What the Day 042 reviews found
 
 `/code-review` at high effort over all 109 commits returned two findings, both
