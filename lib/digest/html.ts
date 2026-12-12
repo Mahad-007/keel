@@ -61,7 +61,25 @@ export const DIGEST_HTML_STYLES = {
    */
   page: "margin:0;padding:0;background:#ffffff;",
   body: "padding:24px;background:#ffffff;color:#18181b;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
-  frame: "max-width:40rem;margin:0 auto;",
+  /**
+   * The column the message is read in, and the one length here that was
+   * written in the app's units rather than the medium's.
+   *
+   * Pixels, because `rem` is a unit of the root element's font size and a
+   * message has no root element it can rely on: Outlook renders through Word,
+   * whose CSS support is a list of properties and absolute units, and a
+   * declaration it cannot parse is dropped whole. A dropped `max-width` is
+   * not a slightly wider column — it is the message at whatever width
+   * somebody dragged the window to, which is the one outcome this declaration
+   * exists to prevent, in the one client this file is written as a string for.
+   *
+   * 640px is what 40rem was at the default root size, so nothing about the
+   * message changes where the unit worked. Everything else in this record is
+   * already in pixels; this was the odd one out because `max-w-prose` and its
+   * neighbours are how the app's own pages are laid out, and a mail client is
+   * not a page.
+   */
+  frame: "max-width:640px;margin:0 auto;",
   title: "margin:0;font-size:20px;font-weight:600;letter-spacing:-0.01em;",
   week: "margin:2px 0 0;color:#52525b;",
   summary: "margin:16px 0 0;",

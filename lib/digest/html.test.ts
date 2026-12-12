@@ -227,7 +227,7 @@ describe("digestBodyHtml", () => {
   });
 
   it("holds the column to a readable width", () => {
-    expect(BODY).toContain("max-width:40rem");
+    expect(BODY).toContain("max-width:640px");
   });
 
   it("links the footer sentence at the health page", () => {
