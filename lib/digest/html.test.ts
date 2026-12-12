@@ -282,8 +282,12 @@ describe("digestHtml", () => {
   });
 
   it("keeps the type and the padding on a div, which a client will keep", () => {
-    expect(DIGEST_HTML_STYLES.page).not.toContain("font:");
+    // Gmail and Outlook both unwrap `<body>` and keep what is inside it, so
+    // the style on it carries nothing a reader would miss — no font of any
+    // spelling, shorthand or longhand.
+    expect(DIGEST_HTML_STYLES.page).not.toContain("font");
     expect(DIGEST_HTML_STYLES.body).toContain("padding:24px");
+    expect(DIGEST_HTML_STYLES.body).toContain("font-family:");
   });
 
   it("carries no script of any kind", () => {

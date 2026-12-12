@@ -60,7 +60,24 @@ export const DIGEST_HTML_STYLES = {
    * message that looks like a rendering fault and is not in any client.
    */
   page: "margin:0;padding:0;background:#ffffff;",
-  body: "padding:24px;background:#ffffff;color:#18181b;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
+  /**
+   * The type, the colour and the padding over the whole message, on the
+   * element a client keeps.
+   *
+   * The three font properties are written out rather than taken together in
+   * the `font` shorthand, which is the same argument the column width makes
+   * about its unit. A shorthand is *one* declaration carrying three things,
+   * so a client that cannot parse it drops the family, the size and the line
+   * height at once — and what arrives is the client's own default serif at
+   * its own default size, which is legible and looks like a mistake. Written
+   * out, each is dropped on its own, and the two that every client
+   * understands survive the one that might not.
+   *
+   * The shorthand also resets what it does not mention — weight, style,
+   * variant — which is harmless on a div inheriting nothing and would be a
+   * silent trap on anything further in. The longhands say only what they say.
+   */
+  body: "padding:24px;background:#ffffff;color:#18181b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;",
   /**
    * The column the message is read in, and the one length here that was
    * written in the app's units rather than the medium's.
