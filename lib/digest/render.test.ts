@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { escapeHtml } from "@/lib/html";
+
 import { buildWeeklyDigest } from "./digest";
-import { FIXTURE_TODAY, fixtureDigest } from "./fixtures";
+import { FIXTURE_TODAY, fixtureDigest, fixtureReading } from "./fixtures";
 import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
 import { renderDigest } from "./render";
 import { HEADING_SEPARATOR, INLINE_SEPARATOR } from "./text";
@@ -93,5 +95,76 @@ describe("the punctuation the two renderings share", () => {
   it("puts the same punctuation around a real heading in both parts", () => {
     expect(RENDERED.text).toContain("Site rebuild · Harbour Co");
     expect(RENDERED.html).toContain("Site rebuild</a> &middot; Harbour Co");
+  });
+});
+
+describe("every claim a line makes", () => {
+  /**
+   * The text part with its layout taken back out: every run of whitespace,
+   * which is what a wrap and an indent are made of, collapsed to one space.
+   *
+   * So a claim can be looked for as it was written rather than as it was laid
+   * out. The alternative is a test that only asserts about the clauses short
+   * enough to survive the width, which is the half of them least likely to be
+   * got wrong.
+   */
+  function unwrapped(part: string): string {
+    return part.replace(/\s+/g, " ");
+  }
+
+  /**
+   * One string, asserted to be in both parts of the message.
+   *
+   * The assertion the parity tests above make three times over by hand, and
+   * the reason it is worth a function is what it says when it fails: a claim
+   * that is in the HTML and not in the text is a reader who was told less
+   * because of the client they opened the message in, and the message
+   * naming the half that is missing is the whole of the diagnosis.
+   *
+   * It takes the claim rather than a line, because every string on a line is
+   * the same kind of thing here — a sentence `digestReading` chose, which
+   * both renderers are supposed to lay out and neither is supposed to pick.
+   *
+   * Each part is searched as that part is written, which is the whole
+   * difficulty of asserting parity and the reason it is done in one place:
+   *
+   *   - The HTML part holds the claim **escaped**. "this week's figures could
+   *     not be read" goes out as `week&#39;s`, so a raw search would fail on
+   *     the one clause in the fixture studio that has an apostrophe in it and
+   *     pass on every clause that does not.
+   *   - The text part holds the claim **wrapped**, at the width and under
+   *     whichever indent its line carries. A clause over seventy-eight
+   *     columns is a newline and two spaces somewhere in the middle of it, so
+   *     the part is flattened before it is searched rather than the claim
+   *     being shortened until it fits on one line.
+   *
+   * Both transformations are the renderer's own decisions read back — the
+   * escaping through `escapeHtml` itself — so what is left being compared is
+   * the claim, which is the thing the two parts must not disagree about.
+   */
+  function bothParts(claim: string): void {
+    expect(RENDERED.html, `missing from the HTML part: ${claim}`).toContain(
+      escapeHtml(claim),
+    );
+    expect(
+      unwrapped(RENDERED.text),
+      `missing from the text part: ${claim}`,
+    ).toContain(claim);
+  }
+
+  /** The fixture studio's six lines, read once, as both renderers read them. */
+  const LINES = fixtureReading().entries;
+
+  it("reaches both parts with its verdict and what has happened to it", () => {
+    // The two sentences every line has. A renderer that dropped either would
+    // still produce a plausible message — a heading, a history and six
+    // figures — and the half of the audience reading the other part would be
+    // the only one told why the project is on the list.
+    expect(LINES).not.toHaveLength(0);
+
+    for (const line of LINES) {
+      bothParts(line.verdict);
+      bothParts(line.clause);
+    }
   });
 });
