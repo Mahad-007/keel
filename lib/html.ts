@@ -172,6 +172,12 @@ function colorSchemeMeta(colorScheme: string): readonly string[] {
  * An entity inside the attribute still works, which is why this is free rather
  * than a trade: the HTML parser decodes `&#39;` before the CSS parser sees the
  * value, so `font-family:'Segoe UI'` renders as it was written.
+ *
+ * It ends in one newline, which is the argument `digestText` already makes
+ * about the other half of the same message: this is a whole file rather than a
+ * block to be joined with others, every tool that reads one expects a final
+ * newline, and a terminal printing a file without one leaves the prompt on the
+ * last line of it. The two parts of a message should not differ about that.
  */
 export function htmlDocument(
   title: string,
@@ -191,5 +197,6 @@ export function htmlDocument(
     body,
     "</body>",
     "</html>",
+    "",
   ].join("\n");
 }

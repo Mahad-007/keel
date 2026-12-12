@@ -133,8 +133,9 @@ describe("htmlDocument", () => {
     expect(forged).toContain("&quot; onload=&quot;alert(1)");
   });
 
-  it("closes what it opened", () => {
-    expect(document.endsWith("</html>")).toBe(true);
+  it("closes what it opened, and ends in one newline", () => {
+    expect(document.endsWith("</html>\n")).toBe(true);
+    expect(document.endsWith("</html>\n\n")).toBe(false);
     expect(document).toContain("</body>");
   });
 });
