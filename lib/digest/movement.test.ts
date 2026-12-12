@@ -121,10 +121,7 @@ function record(fields: Partial<StandingAlert> = {}): StandingAlert {
 
 describe("classifyDigestMovement", () => {
   it("raises a flagged project with nothing on record", () => {
-    const reading: AlertReading = {
-      band: "over",
-      reason: "contract-overspent",
-    };
+    const reading: AlertReading = { band: "over", reason: "contract-overspent" };
     expect(classifyDigestMovement(reading, null)).toBe("raised");
   });
 
@@ -137,10 +134,7 @@ describe("classifyDigestMovement", () => {
   });
 
   it("calls it worsened when the band has got worse", () => {
-    const reading: AlertReading = {
-      band: "over",
-      reason: "contract-overspent",
-    };
+    const reading: AlertReading = { band: "over", reason: "contract-overspent" };
     expect(classifyDigestMovement(reading, record())).toBe("worsened");
   });
 
@@ -245,18 +239,16 @@ describe("isDigestDevelopment", () => {
  * in the code: every combination of reading and record is classified both
  * ways and checked against the one mapping between them.
  */
-const MOVEMENT_FOR_OUTCOME: Record<
-  AlertOutcome,
-  readonly (DigestMovement | null)[]
-> = {
-  none: [null],
-  hold: ["unreadable"],
-  withdraw: ["recovered"],
-  raise: ["raised"],
-  remind: ["standing"],
-  suppress: ["standing"],
-  restate: ["worsened", "changed"],
-};
+const MOVEMENT_FOR_OUTCOME: Record<AlertOutcome, readonly (DigestMovement | null)[]> =
+  {
+    none: [null],
+    hold: ["unreadable"],
+    withdraw: ["recovered"],
+    raise: ["raised"],
+    remind: ["standing"],
+    suppress: ["standing"],
+    restate: ["worsened", "changed"],
+  };
 
 describe("classifyDigestMovement agrees with decideAlert", () => {
   const readings: TodaysReading[] = [

@@ -223,9 +223,9 @@ describe("digestEntry with nothing to report", () => {
 
 describe("digestEntryBand", () => {
   it("uses this week's verdict where there is one", () => {
-    expect(
-      digestEntryBand(fixtureEntry({ band: "watch", recordedBand: "over" })),
-    ).toBe("watch");
+    expect(digestEntryBand(fixtureEntry({ band: "watch", recordedBand: "over" }))).toBe(
+      "watch",
+    );
   });
 
   it("uses the record where this week has no verdict", () => {

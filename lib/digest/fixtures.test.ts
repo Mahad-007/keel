@@ -67,24 +67,16 @@ describe("the fixture studio", () => {
   });
 
   it("values the consumed shares as the hours and the contracts say", () => {
-    expect(fixtureRow(FIXTURE_IDS.raised).assessment.consumedShare).toBeCloseTo(
-      1.2,
+    expect(fixtureRow(FIXTURE_IDS.raised).assessment.consumedShare).toBeCloseTo(1.2);
+    expect(fixtureRow(FIXTURE_IDS.worsened).assessment.consumedShare).toBeCloseTo(
+      1.05,
     );
-    expect(
-      fixtureRow(FIXTURE_IDS.worsened).assessment.consumedShare,
-    ).toBeCloseTo(1.05);
-    expect(
-      fixtureRow(FIXTURE_IDS.changed).assessment.consumedShare,
-    ).toBeCloseTo(0.8);
-    expect(
-      fixtureRow(FIXTURE_IDS.standing).assessment.consumedShare,
-    ).toBeCloseTo(1.25);
-    expect(
-      fixtureRow(FIXTURE_IDS.unreadable).assessment.consumedShare,
-    ).toBeNull();
-    expect(
-      fixtureRow(FIXTURE_IDS.unvalued).assessment.consumedShare,
-    ).toBeNull();
+    expect(fixtureRow(FIXTURE_IDS.changed).assessment.consumedShare).toBeCloseTo(0.8);
+    expect(fixtureRow(FIXTURE_IDS.standing).assessment.consumedShare).toBeCloseTo(
+      1.25,
+    );
+    expect(fixtureRow(FIXTURE_IDS.unreadable).assessment.consumedShare).toBeNull();
+    expect(fixtureRow(FIXTURE_IDS.unvalued).assessment.consumedShare).toBeNull();
   });
 
   it("leaves the finished project with no gap to read", () => {
