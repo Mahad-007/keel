@@ -498,3 +498,40 @@ export function fixtureLine(projectName: string): DigestEntryReading {
   }
   return line;
 }
+
+/**
+ * A studio with engagements and nothing to report about any of them.
+ *
+ * The quiet week, which is what most weeks are and what four test files
+ * needed and built as `buildWeeklyDigest([], new Map(), …)` — an *empty*
+ * studio, which is a different thing and is why this exists. A studio with no
+ * projects has no list because there is nothing in it; a studio with projects
+ * and no findings has no list because there is nothing wrong. The message
+ * says different things in the two cases, so a test about one of them must
+ * not be written against the other.
+ *
+ * One healthy project, taken out of the fixture studio rather than written
+ * again: inside its price, ahead of its delivery and never reported, which is
+ * the row the fixtures already describe as the one the digest has nothing to
+ * say about. No records at all, so nothing recovers either.
+ */
+export function fixtureQuietDigest(): WeeklyDigest {
+  return buildWeeklyDigest(
+    [fixtureRow(FIXTURE_IDS.healthy)],
+    new Map(),
+    FIXTURE_TODAY,
+  );
+}
+
+/**
+ * A studio with no projects at all, which is what the app looks like on the
+ * day it is installed.
+ *
+ * Named rather than written out, because the three empty cases — no projects,
+ * no findings, a cap of nothing — are easy to reach for interchangeably and
+ * the message distinguishes all three. A test that says which one it means
+ * cannot quietly come to be about another.
+ */
+export function fixtureEmptyDigest(): WeeklyDigest {
+  return buildWeeklyDigest([], new Map(), FIXTURE_TODAY);
+}

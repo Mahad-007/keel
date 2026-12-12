@@ -6,6 +6,8 @@ import type { CreepReason } from "@/lib/scope-creep";
 import { weekdayName } from "@/lib/time/week";
 
 import {
+  fixtureEmptyDigest,
+  fixtureQuietDigest,
   fixtureRow,
   FIXTURE_IDS,
   FIXTURE_RECORDS,
@@ -65,16 +67,24 @@ describe("the fixture studio", () => {
   });
 
   it("values the consumed shares as the hours and the contracts say", () => {
-    expect(fixtureRow(FIXTURE_IDS.raised).assessment.consumedShare).toBeCloseTo(1.2);
-    expect(fixtureRow(FIXTURE_IDS.worsened).assessment.consumedShare).toBeCloseTo(
-      1.05,
+    expect(fixtureRow(FIXTURE_IDS.raised).assessment.consumedShare).toBeCloseTo(
+      1.2,
     );
-    expect(fixtureRow(FIXTURE_IDS.changed).assessment.consumedShare).toBeCloseTo(0.8);
-    expect(fixtureRow(FIXTURE_IDS.standing).assessment.consumedShare).toBeCloseTo(
-      1.25,
-    );
-    expect(fixtureRow(FIXTURE_IDS.unreadable).assessment.consumedShare).toBeNull();
-    expect(fixtureRow(FIXTURE_IDS.unvalued).assessment.consumedShare).toBeNull();
+    expect(
+      fixtureRow(FIXTURE_IDS.worsened).assessment.consumedShare,
+    ).toBeCloseTo(1.05);
+    expect(
+      fixtureRow(FIXTURE_IDS.changed).assessment.consumedShare,
+    ).toBeCloseTo(0.8);
+    expect(
+      fixtureRow(FIXTURE_IDS.standing).assessment.consumedShare,
+    ).toBeCloseTo(1.25);
+    expect(
+      fixtureRow(FIXTURE_IDS.unreadable).assessment.consumedShare,
+    ).toBeNull();
+    expect(
+      fixtureRow(FIXTURE_IDS.unvalued).assessment.consumedShare,
+    ).toBeNull();
   });
 
   it("leaves the finished project with no gap to read", () => {
@@ -101,5 +111,25 @@ describe("the fixture studio", () => {
     expect(weekdayName(FIXTURE_TODAY)).toBe("Mon");
     expect(FIXTURE_WEEK.start).toBe("2026-11-30");
     expect(FIXTURE_WEEK.end).toBe("2026-12-06");
+  });
+});
+
+describe("the two empty studios", () => {
+  it("tells a quiet week apart from a studio with no projects", () => {
+    // The distinction the two fixtures exist for. Both produce no entries,
+    // and only one of them has anything the digest could have reported.
+    const quiet = fixtureQuietDigest();
+    const empty = fixtureEmptyDigest();
+
+    expect(quiet.entries).toHaveLength(0);
+    expect(empty.entries).toHaveLength(0);
+    expect(quiet.projectsConsidered).toBe(1);
+    expect(empty.projectsConsidered).toBe(0);
+  });
+
+  it("builds the quiet week out of the row nothing is wrong with", () => {
+    expect(fixtureQuietDigest().findings).toBe(0);
+    expect(fixtureQuietDigest().movements.recovered).toBe(0);
+    expect(fixtureRow(FIXTURE_IDS.healthy).assessment.health).toBe("healthy");
   });
 });
