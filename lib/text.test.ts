@@ -115,6 +115,31 @@ describe("wrapLines without prefixes", () => {
     expect(wrapLines("🚢", 1, { breakLongWords: true })).toEqual(["🚢"]);
   });
 
+  it("fits a kana word by its columns, which is twice its length", () => {
+    const word = "\u30cf\u30fc\u30d0\u30fc";
+
+    expect(wrapLines(`${word} ${word}`, 9)).toEqual([word, word]);
+    expect(wrapLines(`${word} ${word}`, 17)).toEqual([`${word} ${word}`]);
+  });
+
+  it("breaks a wide word at the column it fills, not the character", () => {
+    expect(
+      wrapLines("\u6e2f\u6e2f\u6e2f\u6e2f", 5, { breakLongWords: true }),
+    ).toEqual(["\u6e2f\u6e2f", "\u6e2f\u6e2f"]);
+  });
+
+  it("keeps a combining mark with the letter it is drawn on", () => {
+    const lines = wrapLines("abcde\u0301fgh", 5, { breakLongWords: true });
+
+    expect(lines).toEqual(["abcde\u0301", "fgh"]);
+  });
+
+  it("holds every line of a wide paragraph inside the width", () => {
+    const lines = wrapLines("\u6e2f\u6e2f\u6e2f ".repeat(12).trim(), 20);
+
+    for (const line of lines) expect(textWidth(line)).toBeLessThanOrEqual(20);
+  });
+
   it("treats a width below one as no wrapping at all", () => {
     expect(wrapLines("one two", 0)).toEqual(["one two"]);
     expect(wrapLines("one two", Number.NaN)).toEqual(["one two"]);
