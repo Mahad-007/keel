@@ -190,6 +190,24 @@ export function characterWidth(character: string): number {
 }
 
 /**
+ * The characters that attach to whichever one comes before them.
+ *
+ * A combining mark is drawn relative to a base character, and the two are one
+ * thing on the page: the nonspacing and enclosing marks take no room of their
+ * own, and a spacing mark — the matra of an Indic script — takes a column and
+ * is still unreadable without the consonant it belongs to. Broken onto the
+ * next line, a mark arrives as a dotted circle and the syllable it was part of
+ * is missing a vowel.
+ *
+ * So it is a question about where a break may fall rather than about width,
+ * which is why it is a second test and not a width of nought. `\p{Mc}` is the
+ * one of the three that occupies a column, and leaving it out of
+ * `ZERO_WIDTH_CHARACTER` is deliberate: it advances the cursor and has to be
+ * counted.
+ */
+const ATTACHES_TO_PREVIOUS = /^[\p{Mn}\p{Me}\p{Mc}\u1160-\u11ff]$/u;
+
+/**
  * How many columns a string occupies on one line.
  *
  * What `width` has meant everywhere in this module, now that it is measured
@@ -280,6 +298,14 @@ function lineRoom(width: number, prefix: string): number {
  * is left whole and overruns, mangling it being the one outcome worse than a
  * long line.
  *
+ * For the same reason a line is never begun with a character that attaches to
+ * the one before it — see `ATTACHES_TO_PREVIOUS`. A break between a consonant
+ * and its vowel sign is a break through the middle of a syllable, which looks
+ * exactly like the mangling the character-by-character walk exists to avoid:
+ * a dotted circle at the head of one line and a letter missing its vowel at
+ * the end of the last. Such a character overruns by its own column instead,
+ * which is at most one or two.
+ *
  * A width below one would loop forever or produce empty lines; it is treated
  * as no wrapping at all, which is the reading that loses nothing. The empty
  * string wraps to one empty line, so a blank line stays a blank line rather
@@ -339,7 +365,13 @@ export function wrapLines(
 
     for (const character of word) {
       const width = characterWidth(character);
-      if (current !== "" && currentWidth + width > room()) flush();
+      if (
+        current !== "" &&
+        currentWidth + width > room() &&
+        !ATTACHES_TO_PREVIOUS.test(character)
+      ) {
+        flush();
+      }
       current += character;
       currentWidth += width;
     }
