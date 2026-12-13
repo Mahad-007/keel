@@ -263,6 +263,15 @@ describe("characterWidth", () => {
     expect(characterWidth("\u093f")).toBe(1);
   });
 
+  it("gives a composed hangul syllable two, and its jamo nothing", () => {
+    // \ud55c precomposed, and the same syllable written out: a leading
+    // consonant carrying a vowel and a final consonant, drawn as one block.
+    expect(characterWidth("\ud55c")).toBe(2);
+    expect(characterWidth("\u1112")).toBe(2);
+    expect(characterWidth("\u1161")).toBe(0);
+    expect(characterWidth("\u11ab")).toBe(0);
+  });
+
   it("gives a zero-width joiner and a byte-order mark nothing", () => {
     expect(characterWidth("\u200d")).toBe(0);
     expect(characterWidth("\ufeff")).toBe(0);
@@ -291,6 +300,11 @@ describe("textWidth", () => {
     const mixed = "\u6e2f Co";
     expect(mixed.length).toBe(4);
     expect(textWidth(mixed)).toBe(5);
+  });
+
+  it("counts a hangul name composed and decomposed the same", () => {
+    expect(textWidth("\ud55c\uad6d")).toBe(4);
+    expect(textWidth("\u1112\u1161\u11ab\u1100\u116e\u11a8")).toBe(4);
   });
 
   it("counts an accent composed and precomposed the same", () => {
