@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { textWidth } from "@/lib/text";
+
 import { buildWeeklyDigest } from "./digest";
 import {
   FIXTURE_TODAY,
@@ -423,6 +425,44 @@ describe("a studio whose names are long", () => {
     expect(link).toHaveLength(1);
     expect(link[0].trim()).toBe(
       `https://keel.example/${"q".repeat(90)}/projects/prj_1`,
+    );
+  });
+});
+
+describe("a studio whose names are not latin", () => {
+  /** A studio whose every name is two columns a character. */
+  const WIDE = fixtureEntryReading({
+    projectName: "\u6c5f\u6238\u5ddd\u6cbf\u3044\u306e\u5009\u5eab\u6539\u4fee\u3068\u5c55\u793a\u5ba4\u306e\u8a2d\u8a08",
+    clientName: "\u6a2a\u6d5c\u6e2f\u6e7e\u5efa\u8a2d\u682a\u5f0f\u4f1a\u793e",
+  });
+
+  it("holds every line to the width in columns, not in characters", () => {
+    for (const line of entryText(WIDE, 1).split("\n")) {
+      expect(textWidth(line)).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+  });
+
+  it("wraps a heading that a count of characters would have left alone", () => {
+    const lines = entryText(WIDE, 1).split("\n");
+
+    // Under code units the whole heading is one line of 52 "characters" and
+    // 79 columns — a line that arrives wrapped by the client, at its width
+    // rather than at the one chosen here, with the continuation indent lost.
+    expect(lines[0].length).toBeLessThan(DIGEST_TEXT_WIDTH);
+    expect(lines[1].startsWith(`${DIGEST_TEXT_INDENT}  `)).toBe(true);
+  });
+
+  it("breaks a wide name that holds no space to break at", () => {
+    const unbroken = fixtureEntryReading({
+      projectName: "\u6e2f".repeat(60),
+    });
+    const lines = entryText(unbroken, 1).split("\n");
+
+    for (const line of lines) {
+      expect(textWidth(line)).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+    expect(lines.map((line) => line.trim()).join("")).toContain(
+      "\u6e2f".repeat(60),
     );
   });
 });
