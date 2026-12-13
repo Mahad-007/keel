@@ -6,6 +6,7 @@ import {
   joinLines,
   lineText,
   PLAIN_TEXT_MEDIA_TYPE,
+  textWidth,
   wrapLines,
 } from "./text";
 
@@ -244,6 +245,38 @@ describe("characterWidth", () => {
 
   it("gives the empty string nothing rather than failing on it", () => {
     expect(characterWidth("")).toBe(0);
+  });
+});
+
+describe("textWidth", () => {
+  it("counts a line of latin text as its length", () => {
+    const line = "Contracted $10,000.00 \u00b7 Burned $12,000.00";
+    expect(textWidth(line)).toBe(line.length);
+  });
+
+  it("counts nothing for the empty string", () => {
+    expect(textWidth("")).toBe(0);
+  });
+
+  it("counts a kana name at two columns a character", () => {
+    expect(textWidth("\u30cf\u30fc\u30d0\u30fc")).toBe(8);
+  });
+
+  it("counts a mixed name by its parts, not its length", () => {
+    const mixed = "\u6e2f Co";
+    expect(mixed.length).toBe(4);
+    expect(textWidth(mixed)).toBe(5);
+  });
+
+  it("counts an accent composed and precomposed the same", () => {
+    expect(textWidth("Phu\u1ed9ng")).toBe(6);
+    expect(textWidth("Phu\u006f\u0323\u0309ng")).toBe(6);
+  });
+
+  it("counts an astral character once, not as its two code units", () => {
+    const line = "\u{10400} Harbour";
+    expect(line.length).toBe(10);
+    expect(textWidth(line)).toBe(9);
   });
 });
 
