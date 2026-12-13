@@ -217,9 +217,14 @@ export function textWidth(text: string): number {
  * It is deliberately not the same rule as a width below one, which the wrap
  * reads as "do not wrap at all". That is a caller saying the width is unknown;
  * this is a caller whose width is known and whose prefix has eaten it.
+ *
+ * The prefix is measured in columns like everything else, which costs nothing
+ * for the indents this app uses — they are spaces — and keeps one answer to
+ * "how wide is this string" in the module rather than two that agree until
+ * somebody indents a line with something that is not Latin.
  */
 function lineRoom(width: number, prefix: string): number {
-  return Math.max(1, width - prefix.length);
+  return Math.max(1, width - textWidth(prefix));
 }
 
 /**
