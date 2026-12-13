@@ -360,17 +360,18 @@ export const DIGEST_FIGURE_LABELS = {
 } as const;
 
 /**
- * What a project with no record is told about its history.
+ * What a line with no record says about its history, where anything asks.
  *
- * A sentence rather than a blank, for the reason `NOTHING_AT_RISK` is one: a
- * line whose history is empty reads as a line whose history failed to load.
- * And the fact is the most important one on a first warning — "nobody has been
- * told about this" is the whole difference between an entry that needs a
- * conversation this week and one that has already had it.
+ * Nothing in a digest does. The only entry without a record is a first
+ * warning, and `digestEntryReading` drops the history on that line because the
+ * movement clause above it already reads "Flagged for the first time, so
+ * nobody has been told about it yet" — one fact at one resolution, and this
+ * was the second telling of it.
  *
- * It does not say "this is the first warning", which is the movement's job and
- * which the heading on the line has already said. This says what is on record,
- * which is nothing.
+ * It stays because `describeDigestHistory` is a function about a count and the
+ * count can be nought: a caller that asks what nought warnings look like gets
+ * a sentence rather than an empty string, for the reason `NOTHING_AT_RISK` is
+ * one — a clause that renders blank reads as a clause that failed to load.
  */
 export const NOT_REPORTED_BEFORE = "Not reported before.";
 
@@ -406,6 +407,12 @@ function reportedCountPhrase(reportedCount: number): string {
  *
  * A count of one says "once" and gives the day, because "Reported 1 times" is
  * a typo and "Reported once, Oct 12 – Oct 12" is arithmetic nobody asked for.
+ *
+ * A count of nought is `NOT_REPORTED_BEFORE`, and no digest line asks for it:
+ * the one movement with no record is a first warning, whose history the
+ * reading drops as a second telling of the clause above it. The branch is the
+ * honest answer to the question this function is asked, which is about a count
+ * rather than about a movement.
  *
  * A count with no dates behind it keeps the count and drops the span. Not
  * reachable from `digestEntry`, which takes all three off the same record, and
