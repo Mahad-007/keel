@@ -15,6 +15,7 @@ import {
   fixtureEntry,
   fixtureLine,
   fixtureQuietDigest,
+  fixtureReading,
 } from "./fixtures";
 import {
   describeRecordedWarning,
@@ -324,7 +325,8 @@ describe("digestEntryReading", () => {
       `${RISK_BAND_LABELS.over}. ${REASON_CLAUSE["contract-overspent"]}`,
     );
     expect(reading.record).toBeNull();
-    expect(reading.history).toBe(NOT_REPORTED_BEFORE);
+    // Nothing is on record, and the clause above has already said so.
+    expect(reading.history).toBeNull();
   });
 
   it("gives a line a link to its own project", () => {
@@ -481,8 +483,23 @@ describe("historySentence", () => {
     );
   });
 
-  it("says nothing is on record for a first warning", () => {
-    expect(fixtureLine("Site rebuild").history).toBe("Not reported before.");
+  it("says nothing at all about the record of a first warning", () => {
+    // `describeDigestHistory` answers "Not reported before." for a line with
+    // no record, and the movement clause above it already reads "Flagged for
+    // the first time, so nobody has been told about it yet." The reading
+    // drops the second telling rather than the first.
+    expect(fixtureLine("Site rebuild").history).toBeNull();
+    expect(fixtureLine("Site rebuild").clause).toContain(
+      "nobody has been told about it yet",
+    );
+  });
+
+  it("keeps the sentence on every movement derived from a record", () => {
+    for (const line of fixtureReading().entries) {
+      if (line.movement === "raised") continue;
+      expect(line.history, line.project).not.toBeNull();
+      expect(line.history, line.project).toContain("Reported");
+    }
   });
 
   it("adds the week mark to the one record that began inside it", () => {

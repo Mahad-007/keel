@@ -114,16 +114,29 @@ describe("entryText", () => {
     }
   });
 
-  it("reads verdict, movement, history, figures, link, in that order", () => {
+  it("reads verdict, movement, figures, link, in that order", () => {
+    // A first warning, which is the shortest an entry gets: no record to
+    // disagree with, no caveat, and no history — the movement clause above
+    // has said that nobody has been told about it.
     expect(LINES.map((line) => line.trim())).toEqual([
       "1. Newly flagged — Site rebuild · Harbour Co",
       "Over scope. Burn has passed the contract value.",
       "Flagged for the first time, so nobody has been told about it yet.",
-      "Not reported before.",
       "Contracted $10,000.00 · Burned $12,000.00 · Logged 120h",
       "Consumed 120% · Delivered 25% · Gap 95 points",
       "/projects/prj_raised",
     ]);
+  });
+
+  it("puts the history between the movement and the figures, where it has one", () => {
+    const lines = entryText(fixtureLine("Checkout flow"), 2)
+      .split("\n")
+      .map((line) => line.trim());
+
+    expect(lines).toContain("Reported 4 times, Oct 12 – Nov 23, 2026.");
+    expect(lines.indexOf("Reported 4 times, Oct 12 – Nov 23, 2026.")).toBe(
+      lines.findIndex((line) => line.startsWith("Contracted")) - 1,
+    );
   });
 
   it("leaves no blank indented lines where a clause is absent", () => {

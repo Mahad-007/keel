@@ -245,11 +245,21 @@ describe("every claim a line makes", () => {
   });
 
   it("reaches both parts with how long it has been going on", () => {
-    // The history is on every line and it is the one clause built out of
-    // figures rather than chosen from a record: a count, two dates and a mark
-    // for a record that began inside the week. Both renderings print the
-    // sentence the reading joined, so neither can punctuate it for itself.
-    for (const line of LINES) bothParts(line.history);
+    // The history is the one clause built out of figures rather than chosen
+    // from a record: a count, two dates and a mark for a record that began
+    // inside the week. Both renderings print the sentence the reading joined,
+    // so neither can punctuate it for itself.
+    //
+    // Absent on a first warning, where the clause above it says the same
+    // thing — the count is asserted so the loop cannot pass by finding
+    // nothing to check. The fixture studio has one such line.
+    const histories = LINES.map((line) => line.history).filter(
+      (history) => history !== null,
+    );
+
+    expect(histories).toHaveLength(LINES.length - 1);
+
+    for (const history of histories) bothParts(history);
   });
 
   it("drops the caveat from both parts where there are no figures", () => {

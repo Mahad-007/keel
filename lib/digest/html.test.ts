@@ -153,17 +153,35 @@ describe("entryHtml", () => {
     expect(ITEM.endsWith("</li>")).toBe(true);
   });
 
-  it("reads verdict, movement, history, figures, in that order", () => {
+  it("reads verdict, movement, figures, in that order", () => {
     const order = [
       "Newly flagged",
       "Over scope. Burn has passed the contract value.",
       "Flagged for the first time",
-      "Not reported before.",
       "Contracted $10,000.00",
     ].map((part) => ITEM.indexOf(part));
 
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("puts the history under the record, where the line has both", () => {
+    const worsened = entryHtml(fixtureLine("Checkout flow"));
+    const order = [
+      "Worse now than when it was last reported.",
+      "The warning on record was worth watching",
+      "Reported 4 times",
+      "Contracted $20,000.00",
+    ].map((part) => worsened.indexOf(part));
+
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("says nothing about the record of a first warning", () => {
+    // The clause above it has: "nobody has been told about it yet".
+    expect(ITEM).not.toContain("Not reported before.");
+    expect(ITEM).toContain("nobody has been told about it yet");
   });
 
   it("leaves no empty paragraph where a clause is absent", () => {

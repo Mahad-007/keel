@@ -324,8 +324,11 @@ export type DigestEntryReading = {
   /** What the verdict could not see, or nothing. Usually nothing. */
   readonly caveat: string | null;
 
-  /** What has already been reported about it, when, and whether it is new. */
-  readonly history: string;
+  /**
+   * What has already been reported about it, when, and whether it is new — or
+   * nothing, on the one line whose movement has already said it.
+   */
+  readonly history: string | null;
 
   /** The six figures, each already written out. */
   readonly figures: readonly DigestFigure[];
@@ -354,6 +357,21 @@ export type DigestEntryReading = {
  * preview's case and the safe default: a message that needs absolute links is
  * one somebody is about to send, and whoever sends it knows the origin.
  *
+ * The history is dropped on a first warning, which is the one line in the
+ * message that would otherwise say the same thing twice. `raised` means no
+ * record exists, so `describeDigestHistory` answers "Not reported before." —
+ * and the clause directly above it already reads "Flagged for the first time,
+ * so nobody has been told about it yet." The two are one fact at one
+ * resolution, and a reader who has the sentence does not need the summary of
+ * it. Every other movement is derived from a record, so every other line has
+ * a count and dates worth printing.
+ *
+ * It is conditioned on the movement rather than on the count, because the
+ * movement is what makes it redundant. `digestEntry` gives a raised line a
+ * count of nought and nothing else a count of nought, so the two conditions
+ * pick out the same lines today; the one written here is the one that stays
+ * true if that ever stops being so.
+ *
  * The two names go through `digestName`, and they are the only free text on a
  * line — everything else here is a constant, a date or a number already
  * formatted. A name is stored as typed, and the column will hold a newline
@@ -380,10 +398,13 @@ export function digestEntryReading(
     record: digestRecordClause(entry),
     caveat: digestCaveat(entry),
 
-    history: historySentence(
-      describeDigestHistory(entry),
-      entry.firstReportedInWeek ? FIRST_REPORTED_IN_WEEK : null,
-    ),
+    history:
+      entry.movement === "raised"
+        ? null
+        : historySentence(
+            describeDigestHistory(entry),
+            entry.firstReportedInWeek ? FIRST_REPORTED_IN_WEEK : null,
+          ),
 
     figures: digestFigures(entry),
   };
