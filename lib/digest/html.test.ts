@@ -386,6 +386,20 @@ describe("how the house styles are written", () => {
     }
   });
 
+  it("declares the break in both spellings, on the element that inherits", () => {
+    // `overflow-wrap` is the standard property; `word-wrap` is the name Word
+    // reads, and Word is what Outlook renders through. Declared once on the
+    // body style, which every element in the message is inside and which the
+    // property inherits down.
+    expect(DIGEST_HTML_STYLES.body).toContain("word-wrap:break-word;");
+    expect(DIGEST_HTML_STYLES.body).toContain("overflow-wrap:break-word;");
+
+    const declaring = Object.entries(DIGEST_HTML_STYLES).filter(([, style]) =>
+      style.includes("overflow-wrap"),
+    );
+    expect(declaring.map(([name]) => name)).toEqual(["body"]);
+  });
+
   it("leaves the one em alone, where being dropped costs a hairline", () => {
     // `letter-spacing:-0.01em` on the title is the exception, and it is the
     // exception because of what losing it does: a heading tracked at its
