@@ -103,8 +103,17 @@ export type WrapOptions = {
  * `\p{Cf}` is here for the reason `SOMETHING_VISIBLE` excludes it further
  * down: a format character — a joiner, a bidi mark, the byte-order mark — is a
  * width of nothing anywhere it is drawn.
+ *
+ * The conjoining Hangul jamo are here and are in none of those categories.
+ * Unicode classifies a medial vowel and a final consonant as letters, but a
+ * syllable written out of them — U+1112 U+1161 U+11AB for \ud55c — is drawn as
+ * one block two columns wide, with the vowel and the consonant composed into
+ * the leading one rather than set beside it. Counted as letters they would be
+ * two columns each, and a decomposed Korean name would be measured at three
+ * times its width: wrapped twice as early as it needed to be, which is the
+ * direction of error `characterWidth` says it does not make.
  */
-const ZERO_WIDTH_CHARACTER = /^[\p{Mn}\p{Me}\p{Cf}]$/u;
+const ZERO_WIDTH_CHARACTER = /^[\p{Mn}\p{Me}\p{Cf}\u1160-\u11ff]$/u;
 
 /**
  * The ranges a client draws two columns wide, as pairs of code points.
@@ -127,7 +136,7 @@ const ZERO_WIDTH_CHARACTER = /^[\p{Mn}\p{Me}\p{Cf}]$/u;
  * against a real name buys accuracy for nobody.
  */
 const WIDE_CHARACTER_RANGES: readonly (readonly [number, number])[] = [
-  [0x1100, 0x115f], // Hangul Jamo, the initial consonants
+  [0x1100, 0x115f], // Hangul Jamo, the initial consonants, which carry the rest
   [0x2e80, 0x303e], // CJK radicals through CJK symbols and punctuation
   [0x3041, 0x33ff], // Kana, Bopomofo, compatibility Jamo, enclosed CJK
   [0x3400, 0x4dbf], // CJK unified ideographs, extension A
