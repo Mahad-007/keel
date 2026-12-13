@@ -2494,3 +2494,34 @@ shorthand that is not in the supported list, a missing declaration — and the
 break this date added is a fourth of the same kind: a word wider than its
 container does not wrap, in every renderer, which is why it could be fixed
 without an inbox to check it in.
+
+## What running it against a seeded studio confirmed (Day 042, sixth date)
+
+`npm run db:migrate` against the local file database, four engagements written
+through the data layer — two over scope with no record, one worse than a
+warning on record, one healthy, one named with 120 characters and no space in
+it, two clients named in Japanese — then `npm run build` and `next start`, and
+`curl` at both formats. What it settled, beyond the three things above:
+
+- Both formats answer **200** with exactly the headers `response.ts` claims:
+  `cache-control: no-store`, `x-content-type-options: nosniff`, the five-
+  directive policy, and `content-type: text/html; charset=utf-8` and
+  `text/plain; charset=utf-8` respectively.
+- `?format=nonsense` answers **200 with the HTML part**, which is
+  `parseDigestFormat` falling back as it is documented to.
+- The served text part holds 78 columns, measured in columns rather than
+  characters by a script outside this repo that reimplements the table — so
+  the measurement was checked against something other than itself.
+- The break declaration appears **once** in the served document, which is the
+  claim the style test makes about the record read back off the wire.
+- The 120-character name is broken across two lines in the text part and whole
+  in the HTML part, which is the parity test's claim end to end.
+- The health page serves both links, `/digest/preview` and
+  `/digest/preview?format=text`.
+
+One thing worth knowing for whoever runs it next: `next start` serves the
+*built* output, so a change made after `npm run build` is not in what `curl`
+returns. The first reading of this date's output showed the old behaviour and
+looked like a bug in the fix. Rebuild, and check the port is not still held by
+the previous server — a `next start` that loses the port logs `EADDRINUSE` and
+exits while the old one keeps answering.
