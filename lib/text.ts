@@ -247,6 +247,11 @@ function lineRoom(width: number, prefix: string): number {
  * from the prefix that line will actually carry: the first line gets the whole
  * width, the continuations get what is left.
  *
+ * Measured in columns rather than in code units, which for a paragraph of
+ * Latin is the same arithmetic and for a name in Japanese is half of it. The
+ * running width is carried rather than recomputed, so a long paragraph is one
+ * pass over its characters rather than one per word.
+ *
  * Greedy and on spaces only. A word longer than the room overruns the line it
  * is on rather than being broken, because the long words in this app are URLs
  * and a URL broken across two lines is a URL that does not work and that
@@ -284,6 +289,8 @@ export function wrapLines(
 ): readonly string[] {
   const lines: string[] = [];
   let current = "";
+  /** The columns `current` already occupies, kept rather than re-measured. */
+  let currentWidth = 0;
 
   /** What goes in front of the line being filled: the first, or one after it. */
   const prefix = () => (lines.length === 0 ? firstPrefix : restPrefix);
@@ -300,25 +307,32 @@ export function wrapLines(
   const flush = () => {
     lines.push(prefixed(current));
     current = "";
+    currentWidth = 0;
   };
 
   for (const word of text.split(" ")) {
+    const wordWidth = textWidth(word);
+
     if (current !== "") {
-      if (current.length + 1 + word.length <= room()) {
+      if (currentWidth + 1 + wordWidth <= room()) {
         current += ` ${word}`;
+        currentWidth += 1 + wordWidth;
         continue;
       }
       flush();
     }
 
-    if (word.length <= room() || !breakLongWords) {
+    if (wordWidth <= room() || !breakLongWords) {
       current = word;
+      currentWidth = wordWidth;
       continue;
     }
 
     for (const character of word) {
-      if (current !== "" && current.length + character.length > room()) flush();
+      const width = characterWidth(character);
+      if (current !== "" && currentWidth + width > room()) flush();
       current += character;
+      currentWidth += width;
     }
   }
 
