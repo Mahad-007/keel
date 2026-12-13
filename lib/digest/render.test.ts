@@ -262,6 +262,23 @@ describe("every claim a line makes", () => {
     for (const history of histories) bothParts(history);
   });
 
+  it("drops the history from both parts on a first warning", () => {
+    // The other absence the two parts have to agree about, and the one a
+    // renderer could restore by accident: the HTML part prints the history
+    // through the same nullable path as the record and the caveat, and a
+    // renderer that printed it directly would put "Not reported before."
+    // under a clause that has just said nobody has been told — in one part of
+    // the message and not the other.
+    const raised = LINES.filter((line) => line.movement === "raised");
+
+    expect(raised).toHaveLength(1);
+    for (const line of raised) expect(line.history).toBeNull();
+
+    expect(RENDERED.html).not.toContain("Not reported before.");
+    expect(RENDERED.text).not.toContain("Not reported before.");
+    bothParts("nobody has been told about it yet");
+  });
+
   it("drops the caveat from both parts where there are no figures", () => {
     // The absences have to match as exactly as the claims do. One part
     // caveating figures the other does not print is a message whose two
