@@ -134,6 +134,27 @@ describe("wrapLines without prefixes", () => {
     expect(lines).toEqual(["abcde\u0301", "fgh"]);
   });
 
+  it("keeps a vowel sign with the consonant it belongs to", () => {
+    // Devanagari "ki" five times: a consonant and a spacing matra each, so
+    // ten columns of syllables broken at five. The break falls between
+    // syllables, never between a consonant and its vowel — which would read
+    // as a dotted circle opening the line.
+    const lines = wrapLines("\u0915\u093f".repeat(5), 5, {
+      breakLongWords: true,
+    });
+
+    for (const line of lines) expect(line).not.toMatch(/^\p{Mc}/u);
+    expect(lines.join("")).toBe("\u0915\u093f".repeat(5));
+  });
+
+  it("lets an attaching mark overrun rather than open a line", () => {
+    // The room is one column and the mark takes one, so there is no width at
+    // which it fits. It stays with its letter and the line is two.
+    expect(
+      wrapLines("a\u093fb", 1, { breakLongWords: true }),
+    ).toEqual(["a\u093f", "b"]);
+  });
+
   it("holds every line of a wide paragraph inside the width", () => {
     const lines = wrapLines("\u6e2f\u6e2f\u6e2f ".repeat(12).trim(), 20);
 
