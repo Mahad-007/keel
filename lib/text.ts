@@ -181,6 +181,30 @@ export function characterWidth(character: string): number {
 }
 
 /**
+ * How many columns a string occupies on one line.
+ *
+ * What `width` has meant everywhere in this module, now that it is measured
+ * rather than assumed. `length` is the same answer for the Latin text this app
+ * mostly holds and a different one for every name that is not — which is the
+ * only reason it took this long to be wrong about a message in somebody's
+ * inbox rather than in a test.
+ *
+ * It iterates code points rather than code units, because that is the unit
+ * `characterWidth` answers about: `for...of` yields a surrogate pair once, and
+ * indexing a string yields its halves, neither of which is a character.
+ *
+ * It says nothing about a line break, and the callers below are the reason it
+ * does not have to. A value carrying one is flattened by `lineText` before it
+ * reaches a line, and a block that holds several is laid out by `joinLines`
+ * rather than measured.
+ */
+export function textWidth(text: string): number {
+  let columns = 0;
+  for (const character of text) columns += characterWidth(character);
+  return columns;
+}
+
+/**
  * The columns a line has left once its prefix is in front of it, and never
  * fewer than one.
  *
