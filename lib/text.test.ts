@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  characterWidth,
   joinBlocks,
   joinLines,
   lineText,
@@ -191,6 +192,58 @@ describe("wrapLines with prefixes", () => {
     expect(wrapLines("", 10, { firstPrefix: "  ", restPrefix: "  " })).toEqual([
       "",
     ]);
+  });
+});
+
+describe("characterWidth", () => {
+  it("gives a letter, a digit and a space one column each", () => {
+    for (const character of ["a", "Z", "7", " ", "-", "."]) {
+      expect(characterWidth(character)).toBe(1);
+    }
+  });
+
+  it("gives an en dash and a middot one column, as the digest writes them", () => {
+    expect(characterWidth("\u2013")).toBe(1);
+    expect(characterWidth("\u00b7")).toBe(1);
+  });
+
+  it("gives an ideograph, a kana and a hangul syllable two", () => {
+    expect(characterWidth("\u6e2f")).toBe(2);
+    expect(characterWidth("\u3042")).toBe(2);
+    expect(characterWidth("\ud55c")).toBe(2);
+  });
+
+  it("gives a fullwidth latin letter two, where its halfwidth twin is one", () => {
+    expect(characterWidth("\uff21")).toBe(2);
+    expect(characterWidth("A")).toBe(1);
+  });
+
+  it("gives an emoji two, counting the code point rather than its halves", () => {
+    expect(characterWidth("\u{1f6a2}")).toBe(2);
+  });
+
+  it("gives an astral character outside the table one, not its two units", () => {
+    const character = "\u{10400}";
+    expect(character.length).toBe(2);
+    expect(characterWidth(character)).toBe(1);
+  });
+
+  it("gives a combining mark nothing, because it is drawn on the letter", () => {
+    expect(characterWidth("\u0301")).toBe(0);
+    expect(characterWidth("\u0942")).toBe(0);
+  });
+
+  it("gives a spacing combining mark one, because that one does advance", () => {
+    expect(characterWidth("\u093f")).toBe(1);
+  });
+
+  it("gives a zero-width joiner and a byte-order mark nothing", () => {
+    expect(characterWidth("\u200d")).toBe(0);
+    expect(characterWidth("\ufeff")).toBe(0);
+  });
+
+  it("gives the empty string nothing rather than failing on it", () => {
+    expect(characterWidth("")).toBe(0);
   });
 });
 
