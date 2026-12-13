@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import { escapeHtml } from "@/lib/html";
+import { textWidth } from "@/lib/text";
 
 import {
   fixtureDigest,
   fixtureEmptyDigest,
+  fixtureEntry,
   fixtureQuietDigest,
   fixtureReading,
 } from "./fixtures";
 import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
 import { digestReading } from "./reading";
 import { renderDigest } from "./render";
-import { HEADING_SEPARATOR, INLINE_SEPARATOR } from "./text";
+import {
+  DIGEST_TEXT_WIDTH,
+  HEADING_SEPARATOR,
+  INLINE_SEPARATOR,
+} from "./text";
 
 /** The fixture studio's week, rendered both ways. */
 const DIGEST = fixtureDigest();
@@ -272,5 +278,37 @@ describe("every claim a line makes", () => {
       "4 more projects are not listed here. The health page ranks them all.",
     );
     bothParts(omitted ?? "", renderDigest(digest));
+  });
+});
+
+describe("a name wider than the column it is read in", () => {
+  // A project name may be 120 characters and nothing requires a space in one,
+  // so both parts have to answer for a single word wider than their column.
+  // The two answers differ because the media do: plain text has no reflow, so
+  // the wrap breaks the word itself at a column it chose; HTML reflows, so the
+  // break is a declaration and the client performs it.
+  const NAME = "x".repeat(120);
+  const RUN = renderDigest({
+    ...DIGEST,
+    entries: [fixtureEntry({ projectName: NAME })],
+  });
+
+  it("breaks it in the text part, and holds the width while doing so", () => {
+    for (const line of RUN.text.split("\n")) {
+      expect(textWidth(line)).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+
+    // Broken, so the name is not on one line — and whole, so none of it was
+    // dropped on the way.
+    expect(RUN.text).not.toContain(NAME);
+    expect(RUN.text.replace(/\s+/g, "")).toContain(NAME);
+  });
+
+  it("leaves it whole in the HTML part and declares the break instead", () => {
+    // Breaking it here would be a renderer putting a line break inside a
+    // name, in the half of the message a client is free to lay out — and the
+    // break would stay in it at every width but the one it was chosen for.
+    expect(RUN.html).toContain(NAME);
+    expect(RUN.html).toContain("overflow-wrap:break-word");
   });
 });
