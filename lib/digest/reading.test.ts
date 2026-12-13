@@ -27,7 +27,6 @@ import {
   digestBasis,
   digestSubject,
   FIRST_REPORTED_IN_WEEK,
-  NOT_REPORTED_BEFORE,
   NOTHING_TO_LIST,
   UNNAMED_CLIENT,
   UNNAMED_PROJECT,
