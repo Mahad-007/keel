@@ -92,6 +92,95 @@ export type WrapOptions = {
 };
 
 /**
+ * The characters that take up no column of their own.
+ *
+ * A nonspacing mark is drawn on top of the character before it — the accents
+ * of Vietnamese, the vowel signs of Devanagari, the Hebrew points — and an
+ * enclosing mark is drawn around one. Neither advances the cursor, so a name
+ * written with them is narrower than its code points suggest: `Phu\u1ed9ng`
+ * composed rather than precomposed is six columns and seven characters.
+ *
+ * `\p{Cf}` is here for the reason `SOMETHING_VISIBLE` excludes it further
+ * down: a format character — a joiner, a bidi mark, the byte-order mark — is a
+ * width of nothing anywhere it is drawn.
+ */
+const ZERO_WIDTH_CHARACTER = /^[\p{Mn}\p{Me}\p{Cf}]$/u;
+
+/**
+ * The ranges a client draws two columns wide, as pairs of code points.
+ *
+ * Unicode calls them East Asian Wide and Fullwidth, and a terminal, a
+ * monospaced mail client and the quoting in a reply all give them two columns
+ * — one character of Japanese occupies the room of two of Latin. There is no
+ * regular expression for the property: JavaScript supports `\p{Script=Han}`
+ * and not `\p{East_Asian_Width=W}`, and scripts are the wrong question
+ * anyway, because the fullwidth Latin forms are fullwidth without being Han.
+ * So the ranges are written out.
+ *
+ * Conservative rather than complete. These are the blocks a studio's own
+ * client and project names come from — the CJK ideographs and the kana, Hangul
+ * and the Yi syllables, the fullwidth and compatibility forms, and the emoji
+ * blocks, which are wide for the same reason. The exotic wide blocks (Tangut,
+ * the historic scripts in the supplementary planes) are left out: a character
+ * missing from this table is measured as one column, which is the error this
+ * function already makes everywhere today, and adding ranges nobody can test
+ * against a real name buys accuracy for nobody.
+ */
+const WIDE_CHARACTER_RANGES: readonly (readonly [number, number])[] = [
+  [0x1100, 0x115f], // Hangul Jamo, the initial consonants
+  [0x2e80, 0x303e], // CJK radicals through CJK symbols and punctuation
+  [0x3041, 0x33ff], // Kana, Bopomofo, compatibility Jamo, enclosed CJK
+  [0x3400, 0x4dbf], // CJK unified ideographs, extension A
+  [0x4e00, 0x9fff], // CJK unified ideographs
+  [0xa000, 0xa4cf], // Yi syllables and radicals
+  [0xa960, 0xa97f], // Hangul Jamo, extended A
+  [0xac00, 0xd7a3], // Hangul syllables
+  [0xf900, 0xfaff], // CJK compatibility ideographs
+  [0xfe10, 0xfe19], // Vertical forms
+  [0xfe30, 0xfe6f], // CJK compatibility and small forms
+  [0xff00, 0xff60], // Fullwidth Latin, digits and punctuation
+  [0xffe0, 0xffe6], // Fullwidth currency and other signs
+  [0x1f300, 0x1f64f], // Pictographs and emoticons
+  [0x1f680, 0x1f6ff], // Transport and map symbols
+  [0x1f900, 0x1faff], // Supplemental pictographs and symbols
+  [0x20000, 0x3fffd], // CJK unified ideographs, extensions B onwards
+];
+
+/**
+ * How many columns one character occupies: none, one, or two.
+ *
+ * The question `String.prototype.length` is usually asked instead of, and
+ * gets wrong in both directions. A code unit is not a column: an ideograph is
+ * one unit and two columns, an astral character is two units and one or two
+ * columns, and a combining accent is a unit and no columns at all. For a
+ * paragraph of Latin the two agree, which is why nothing in this app has
+ * needed the difference until there was a message whose layout *is* its line
+ * breaks.
+ *
+ * It takes one character — a code point, as `for...of` yields them — rather
+ * than a position in a string, so a surrogate pair is never measured as its
+ * halves.
+ *
+ * An approximation, deliberately, and the direction of the error is the one to
+ * know: a wide character outside the table is counted as one column, so a line
+ * holding it goes out longer than the width rather than shorter. That is the
+ * same error every line in this app makes today, and `WIDE_CHARACTER_RANGES`
+ * says which blocks it no longer makes it for.
+ */
+export function characterWidth(character: string): number {
+  if (ZERO_WIDTH_CHARACTER.test(character)) return 0;
+
+  const code = character.codePointAt(0);
+  if (code === undefined) return 0;
+
+  return WIDE_CHARACTER_RANGES.some(
+    ([first, last]) => code >= first && code <= last,
+  )
+    ? 2
+    : 1;
+}
+
+/**
  * The columns a line has left once its prefix is in front of it, and never
  * fewer than one.
  *
