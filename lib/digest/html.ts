@@ -76,8 +76,30 @@ export const DIGEST_HTML_STYLES = {
    * The shorthand also resets what it does not mention — weight, style,
    * variant — which is harmless on a div inheriting nothing and would be a
    * silent trap on anything further in. The longhands say only what they say.
+   *
+   * The break is the one rule here that answers something the plain-text part
+   * answers too, and it is declared in both spellings for the reason the
+   * colour scheme is declared in two metas. A project name may be 120
+   * characters and a client's the same, and nothing stops either being typed
+   * without a space in it — at which point it is one word wider than the
+   * column, and a word wider than its container does not wrap: it runs out of
+   * the 640px frame and takes a horizontal scrollbar, or a clipped line, with
+   * it. `wrapLines` breaks exactly that word in the text part, where it would
+   * otherwise push one line past 78 columns, so leaving it unbroken here
+   * would be the two halves of one message disagreeing about the same name.
+   *
+   * `overflow-wrap` is the standard property and `word-wrap` is the name
+   * Internet Explorer shipped it under, which is the name Word understands —
+   * and Word is what Outlook renders through. Two declarations, so a client
+   * that reads either one of them breaks the word; `break-word` rather than
+   * `anywhere`, so a word is broken only when it will not fit on a line of
+   * its own and an ordinary name is left where it was.
+   *
+   * It is inherited, which is why it is declared once here rather than on the
+   * heading, the clauses and the figures separately: `overflow-wrap` is an
+   * inherited property, and every element in the message is inside this div.
    */
-  body: "padding:24px;background:#ffffff;color:#18181b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;",
+  body: "padding:24px;background:#ffffff;color:#18181b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;word-wrap:break-word;overflow-wrap:break-word;",
   /**
    * The column the message is read in, and the one length here that was
    * written in the app's units rather than the medium's.
