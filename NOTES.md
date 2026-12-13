@@ -2464,3 +2464,33 @@ through the same path as the record and the caveat. `NOT_REPORTED_BEFORE`
 stays in `words.ts`, because `describeDigestHistory` is a function about a
 count and nought is an answer it should have, but no digest line asks for it
 and both doc comments now say so.
+
+## No milestone sends this message (Day 042, sixth date)
+
+Three of the deferrals below are conditioned on "the day that sends the
+digest, against a real client" — the separator written as a character in one
+renderer and an entity in the other, the typography declared on a parent and
+inherited by the paragraphs, and the preheader that would stop the inbox
+preview line repeating the subject. Whoever wrote them assumed such a day was
+coming.
+
+It is not. `grep -i 'digest\|email\|mail\|send' ROADMAP.md` matches Day 041,
+Day 042 and one invoice milestone, and nothing in Phases 5 to 10 sends
+anything. The preview route is this message's only destination in the hundred
+days as planned.
+
+That does not make the three decidable. Each is a claim about what a mail
+client does with markup — whether Word resets inherited font properties on
+block elements, whether a client that ignores a declared charset mangles a
+middot, whether a hidden preheader is read twice by a screen reader — and the
+way to settle any of them is to send the message to that client and look,
+which no amount of reading the code substitutes for. What changes is the
+shape of the question: it is no longer "wait for the day that sends it" but
+"these are open against a real inbox, and nothing in this plan opens one".
+
+The three CSS rules the fifth date did fix are the ones where the mechanism is
+certain rather than client-dependent — a unit that cannot be resolved, a
+shorthand that is not in the supported list, a missing declaration — and the
+break this date added is a fourth of the same kind: a word wider than its
+container does not wrap, in every renderer, which is why it could be fixed
+without an inbox to check it in.
