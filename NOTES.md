@@ -2409,3 +2409,58 @@ Also noted and out of scope: `formatCents` builds a fresh `Intl.NumberFormat`
 on every call, which is about a millisecond per digest and the dominant CPU
 cost of rendering one — noise beside four libSQL round trips, and pre-existing
 in `lib/money.ts`, where the health page pays it on more cells than this.
+
+## Day 042 came up a sixth time, and this date read a full message
+
+The box in `ROADMAP.md` was still unticked on 2026-12-13, so the workflow
+picked Day 042 for a sixth date. `npm run verify` was green on arrival — 224
+files, 5814 tests — and the milestone was whole, as it has been since the
+second date: both renderers, the reading they share, `renderDigest`, the
+response and its headers, the route handler at `/digest/preview`, and the
+panel on the health page that links both renderings.
+
+What this date did that none before it had done is **print a populated
+message and read it**. The fifth date ran the route, which was the first time
+anybody had, and what came back was a studio with no projects — so what it
+found were the two sentences an empty studio should not be sent. Nobody had
+looked at six entries with figures on them. This date rendered the fixture
+studio both ways and read every line of it, then seeded a local database with
+four engagements, ran `npm run build` and `next start` against it, and read
+what `curl` returned from both formats.
+
+Three things came out of looking, and none of them is visible in a test that
+asserts a substring is present:
+
+**The 78 columns were counted in code units.** `wrapLines` measured a line
+with `String.prototype.length`, which is the right answer for Latin and wrong
+twice over for anything else: an ideograph is one code unit and two columns, a
+combining accent is one unit and none, and a decomposed Hangul syllable is
+three units and two columns. So a studio with Japanese client names had every
+heading measured at half its width and went out at up to 150 columns — the
+exact failure the 78 exists to prevent, in the half of the message that cannot
+reflow. `characterWidth` and `textWidth` now answer in columns, `wrapLines`
+fills and breaks by them, and `lineRoom` measures the prefix the same way.
+The width table is deliberately conservative and the direction of its error is
+written down: a wide character outside it is counted as one column, which is
+the error every line made before.
+
+**The HTML part did not break a word the text part breaks.** A project name
+may be 120 characters and nothing requires a space in one. `wrapLines` breaks
+exactly that name, because a plain-text line that overruns stays overrun;
+the HTML part left it to a client, and a word wider than its container does
+not wrap — it runs out of the 640px frame with a horizontal scrollbar or a
+clipped line behind it. `word-wrap:break-word;overflow-wrap:break-word;` is
+now on the body style, in both spellings for the reason the colour scheme is
+in two metas, and `render.test.ts` holds the two parts to answering for the
+same name in the two ways their media allow.
+
+**A first warning said twice that nobody had been told.** An entry read
+"Flagged for the first time, so nobody has been told about it yet." and then
+"Not reported before." — one fact at one resolution, on every line of its
+kind, in both parts. `raised` is exactly the movement with no record, so the
+second sentence was unconditional rather than occasional. The reading drops
+it; `DigestEntryReading.history` is nullable now and the HTML part prints it
+through the same path as the record and the caveat. `NOT_REPORTED_BEFORE`
+stays in `words.ts`, because `describeDigestHistory` is a function about a
+count and nought is an answer it should have, but no digest line asks for it
+and both doc comments now say so.
