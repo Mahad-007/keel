@@ -339,3 +339,30 @@ describe("a name wider than the column it is read in", () => {
     expect(RUN.html).toContain("overflow-wrap:break-word");
   });
 });
+
+describe("a name made of glyphs several characters each", () => {
+  // The same name in both parts, and the break that is safe in one of them is
+  // the break the other is told to make: `break-word` breaks between grapheme
+  // clusters in every renderer that honours it, and `wrapLines` breaks between
+  // the same clusters here. A family split between its man and its woman is
+  // the one thing neither part may do.
+  const FAMILY = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}";
+  const NAME = FAMILY.repeat(8);
+  const RUN = renderDigest({
+    ...DIGEST,
+    entries: [fixtureEntry({ projectName: NAME })],
+  });
+
+  it("breaks it between glyphs in the text part, never inside one", () => {
+    for (const line of RUN.text.split("\n")) {
+      expect(textWidth(line)).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+      expect(line.endsWith("\u200d")).toBe(false);
+    }
+
+    expect(RUN.text.replace(/\s+/g, "")).toContain(NAME);
+  });
+
+  it("leaves it whole in the HTML part, joiners and all", () => {
+    expect(RUN.html).toContain(NAME);
+  });
+});
