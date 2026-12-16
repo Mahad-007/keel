@@ -365,6 +365,34 @@ describe("characterWidth", () => {
     expect(characterWidth("\u{1f6a2}")).toBe(2);
   });
 
+  it("gives a symbol drawn as an emoji two, whatever block it sits in", () => {
+    // A star, a tick, a lightning bolt and a black square: four columns' worth
+    // of symbol scattered through the blocks the table cannot name.
+    for (const character of ["\u2b50", "\u2705", "\u26a1", "\u2b1b"]) {
+      expect(characterWidth(character)).toBe(2);
+    }
+  });
+
+  it("gives a symbol drawn as text one, until something asks otherwise", () => {
+    // The same blocks, the characters whose default is the one-column
+    // drawing. A heart is two columns only once a selector asks for it, which
+    // is a question about the cluster rather than the character.
+    for (const character of ["\u2764", "\u2713", "\u2708", "\u2600"]) {
+      expect(characterWidth(character)).toBe(1);
+    }
+  });
+
+  it("gives a regional indicator one, so the flag it halves is two", () => {
+    expect(characterWidth("\u{1f1ef}")).toBe(1);
+    expect(textWidth("\u{1f1ef}\u{1f1f5}")).toBe(2);
+  });
+
+  it("gives a digit one, though a keycap is built out of it", () => {
+    for (const character of ["1", "#", "*"]) {
+      expect(characterWidth(character)).toBe(1);
+    }
+  });
+
   it("gives an astral character outside the table one, not its two units", () => {
     const character = "\u{10400}";
     expect(character.length).toBe(2);
