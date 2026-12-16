@@ -306,9 +306,13 @@ const ATTACHES_TO_PREVIOUS = /^[\p{Mn}\p{Me}\p{Mc}\u1160-\u11ff]$/u;
  * only reason it took this long to be wrong about a message in somebody's
  * inbox rather than in a test.
  *
- * It iterates code points rather than code units, because that is the unit
- * `characterWidth` answers about: `for...of` yields a surrogate pair once, and
- * indexing a string yields its halves, neither of which is a character.
+ * It iterates clusters rather than characters, because a cluster is what gets
+ * drawn: an emoji presentation selector takes no column of its own and makes
+ * the character before it take two, so a string measured character by
+ * character is a column short of what a client renders for every symbol in it
+ * that was asked to be an emoji. `clusterWidth` is where that is decided; this
+ * is the sum of its answers, and the sum is over the same units a break may
+ * fall between.
  *
  * It says nothing about a line break, and the callers below are the reason it
  * does not have to. A value carrying one is flattened by `lineText` before it
@@ -317,7 +321,7 @@ const ATTACHES_TO_PREVIOUS = /^[\p{Mn}\p{Me}\p{Mc}\u1160-\u11ff]$/u;
  */
 export function textWidth(text: string): number {
   let columns = 0;
-  for (const character of text) columns += characterWidth(character);
+  for (const cluster of graphemes(text)) columns += clusterWidth(cluster);
   return columns;
 }
 
