@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   characterWidth,
+  clusterWidth,
   graphemes,
   joinBlocks,
   joinLines,
@@ -363,6 +364,45 @@ describe("characterWidth", () => {
 
   it("gives the empty string nothing rather than failing on it", () => {
     expect(characterWidth("")).toBe(0);
+  });
+});
+
+describe("clusterWidth", () => {
+  it("counts a letter and the marks drawn on it as the letter", () => {
+    expect(clusterWidth("u\u031b")).toBe(1);
+    expect(clusterWidth("\u01a1\u0323")).toBe(1);
+  });
+
+  it("counts a consonant and its vowel sign as the two columns they take", () => {
+    expect(clusterWidth("\u0915\u093f")).toBe(2);
+  });
+
+  it("counts a decomposed hangul syllable as the block it is drawn as", () => {
+    expect(clusterWidth("\u1112\u1161\u11ab")).toBe(2);
+  });
+
+  it("counts a symbol asked to be drawn as an emoji in two columns", () => {
+    // The heart and the warning sign are one column as text and two as
+    // emoji, and the selector is which of the two was asked for.
+    expect(clusterWidth("\u2764")).toBe(1);
+    expect(clusterWidth("\u2764\ufe0f")).toBe(2);
+    expect(clusterWidth("\u26a0\ufe0f")).toBe(2);
+  });
+
+  it("counts a keycap in two columns, which its digit alone is not", () => {
+    expect(clusterWidth("1")).toBe(1);
+    expect(clusterWidth("1\ufe0f\u20e3")).toBe(2);
+  });
+
+  it("counts a joined sequence as the glyphs a client may draw it as", () => {
+    // Three pictographs joined into a family: two columns where the client
+    // knows the sequence and six where it draws the parts. Six is the answer,
+    // because a line measured at two and drawn at six is a line that overruns.
+    expect(clusterWidth("\u{1f468}\u200d\u{1f469}\u200d\u{1f467}")).toBe(6);
+  });
+
+  it("counts nothing for the empty string", () => {
+    expect(clusterWidth("")).toBe(0);
   });
 });
 
