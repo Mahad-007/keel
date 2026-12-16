@@ -482,6 +482,26 @@ describe("clusterWidth", () => {
     expect(clusterWidth("\u{1f468}\u200d\u{1f469}\u200d\u{1f467}")).toBe(6);
   });
 
+  it("counts a joined sequence with a selector in it by its parts", () => {
+    // A rainbow flag is a white flag asked to be an emoji, joined to a
+    // rainbow. Read off the whole cluster the selector answers two columns
+    // for the pair, which is the one drawing a client that cannot compose the
+    // sequence does not produce — it draws a flag and a rainbow, in four.
+    expect(clusterWidth("\u{1f3f3}\ufe0f\u200d\u{1f308}")).toBe(4);
+
+    // Two men and a heart that is only an emoji because a selector says so.
+    expect(
+      clusterWidth("\u{1f468}\u200d\u2764\ufe0f\u200d\u{1f468}"),
+    ).toBe(6);
+  });
+
+  it("counts an emoji and its skin tone as the parts a client may draw", () => {
+    // Two columns composed and four drawn apart, and four is the answer for
+    // the reason the family's six is: the narrower of the two possibilities
+    // is the one that overruns somebody's line.
+    expect(clusterWidth("\u{1f44d}\u{1f3fd}")).toBe(4);
+  });
+
   it("counts nothing for the empty string", () => {
     expect(clusterWidth("")).toBe(0);
   });

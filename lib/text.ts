@@ -357,20 +357,49 @@ function unbreakableGroups(word: string): readonly string[] {
 }
 
 /**
+ * What binds two pictographs into one: U+200D.
+ *
+ * A family, a rainbow flag, a couple — each is two or three pictographs with a
+ * joiner between them, drawn as one glyph by a client that knows the sequence
+ * and as its parts side by side by one that does not. It is why a cluster is
+ * not the unit width is measured in: the parts of a joined sequence are
+ * measured one at a time and added up.
+ */
+const ZERO_WIDTH_JOINER = "\u200d";
+
+/**
+ * How many columns one part of a cluster occupies — a cluster with no joiner
+ * in it being one part.
+ *
+ * The sum of its characters, except where the emoji presentation selector asks
+ * for a drawing two columns wide whatever the base measured on its own. The
+ * question is asked of the part rather than of the whole cluster, which is the
+ * correction that matters: a rainbow flag is a white flag *with* a selector
+ * joined to a rainbow, and a rule reading the selector off the whole cluster
+ * answered two columns for the pair — the one answer a client that cannot
+ * compose the sequence does not draw.
+ *
+ * The base is not interrogated, so a keycap — a digit, the selector, the
+ * enclosing mark — is answered as well: the selector is a request for a
+ * drawing, and trusting it over a base no font draws that way costs one column
+ * in the direction this module is already wrong in.
+ */
+function joinedPartWidth(part: string): number {
+  if (part.includes(EMOJI_PRESENTATION_SELECTOR)) return 2;
+
+  let columns = 0;
+  for (const character of part) columns += characterWidth(character);
+  return columns;
+}
+
+/**
  * How many columns one grapheme cluster occupies.
  *
- * The sum of its characters, which is the right arithmetic for every cluster
- * that is a base and the marks drawn on it: the base advances the cursor and
- * the marks do not, so `Phu\u031b` is one column and a decomposed Hangul
- * syllable is two.
- *
- * The exception is the emoji presentation selector, which asks for a drawing
- * of its base that is two columns wide whatever the base measured on its own.
- * It is asked about the cluster rather than about the base, so a keycap —
- * a digit, the selector, the enclosing mark — is answered as well, and the
- * base is not interrogated: the selector is a request for a drawing, and
- * trusting it over a base no font draws that way costs one column in the
- * direction this module is already wrong in.
+ * The sum of its parts, which for a cluster with no joiner in it is the sum of
+ * its characters: a base advances the cursor and the marks drawn on it do not,
+ * so `Phu\u031b` is one column and a decomposed Hangul syllable is two.
+ * `joinedPartWidth` is where a part is measured, and the selector that makes a
+ * symbol an emoji is the one thing in a part that is not simple addition.
  *
  * A sequence joined by zero-width joiners is summed rather than counted as the
  * one glyph a client that knows the sequence draws, which is deliberate and is
@@ -378,12 +407,19 @@ function unbreakableGroups(word: string): readonly string[] {
  * pictograph in the sequence side by side, which is what the sum says, and a
  * line measured as the narrower of the two possibilities is a line that
  * overruns in half the clients that receive it.
+ *
+ * An emoji modifier — a skin tone — is counted by the same rule and for the
+ * same reason, which is the one place that rule is worth stating out loud: a
+ * thumb and a tone are two pictographs a client composes into one glyph of two
+ * columns, and four is what the client that cannot compose them draws. So a
+ * name of twenty of them wraps earlier than it had to, which is a ragged line
+ * rather than a line past the width.
  */
 export function clusterWidth(cluster: string): number {
-  if (cluster.includes(EMOJI_PRESENTATION_SELECTOR)) return 2;
-
   let columns = 0;
-  for (const character of cluster) columns += characterWidth(character);
+  for (const part of cluster.split(ZERO_WIDTH_JOINER)) {
+    columns += joinedPartWidth(part);
+  }
   return columns;
 }
 
