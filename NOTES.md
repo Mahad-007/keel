@@ -2675,3 +2675,46 @@ position; `lineText` — the one door free text enters a line by — is untouche
 and U+00A0 is inside its `\s`, so the binding rule only ever sees separators
 the renderer itself wrote; and the cluster walk is a partition, so no
 character is dropped, duplicated or reordered on the way through the wrapper.
+
+## Left alone deliberately (Day 042, seventh date)
+
+Four more, with the reason, so the next run does not have to rediscover the
+argument. The eight from the earlier dates stand as written; three of those
+are still open against a real inbox and nothing in the roadmap opens one.
+
+**Japanese punctuation can still open a line.** A line in CJK breaks between
+ideographs because there are no spaces, and the kinsoku rules say a line may
+not *begin* with `、`, `。` or a closing bracket, nor end with an opening one.
+`wrapLines` knows nothing about them, so a Japanese project name with a comma
+in it can put the comma at the head of a line. It was left because it is a
+typographic nicety rather than a mangling — nothing is unreadable, nothing is
+forged, and the reader can see what the line says — where the four things this
+date did fix are each a glyph cut in half or a line that reads as something
+nobody wrote. The place for it is `unbreakableGroups`, which is already the
+function that answers "where may a break fall", and the rule is the mirror of
+the no-break space: a cluster that may not open a line is bound to the one in
+front of it.
+
+**`linkHtml` does not look at the scheme.** It escapes the address, which stops
+a value ending the attribute, and says nothing about `javascript:`. Every
+address in the message is built by `digestProjectUrl` or `digestHealthUrl` out
+of a rooted path and a base URL, and the base URL is configuration — the
+preview route passes the empty string, and nothing else calls a renderer. So
+the hole needs a caller that does not exist, handing a renderer a base nobody
+configured. It was left because a guard would be a renderer refusing to render
+rather than a validator refusing a bad value, and the layer that should refuse
+it is whatever first reads an origin out of the environment. Whoever writes
+that: this is the function that trusts you.
+
+**A combining mark with no base can now open a line.** The regular expression
+the cluster walk replaced prevented it; the segmenter treats a base-less mark
+as a degenerate cluster of its own, so a name beginning with one can start a
+line with a dotted circle. Left because a mark with nothing to attach to is a
+dotted circle wherever it lands — the old rule moved it to the end of the
+previous line, which is the same glyph one line up.
+
+**The subject's middot is not the renderers'.** `digestSubject` writes `" · "`
+with an ordinary space while both renderers now bind theirs. That is in the
+doc comment as of this date rather than in anybody's head: a subject goes in a
+header a client truncates rather than wraps, so there is no break to prevent
+and a no-break space is a character an encoder has to deal with for nothing.
