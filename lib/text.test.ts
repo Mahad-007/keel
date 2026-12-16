@@ -276,6 +276,30 @@ describe("graphemes", () => {
     expect(graphemes("\u{1f6a2}\u{1f6a2}")).toEqual(["\u{1f6a2}", "\u{1f6a2}"]);
   });
 
+  it("keeps a sequence joined by a zero-width joiner together", () => {
+    // A man, a woman and a girl, joined into one family. Drawn as one glyph
+    // in a client that knows the sequence and as three in one that does not —
+    // and in neither of them as a man on one line and a woman on the next.
+    const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}";
+
+    expect(graphemes(family.repeat(2))).toEqual([family, family]);
+  });
+
+  it("keeps the two letters of a flag together", () => {
+    // Regional indicators are a pair or they are two boxed letters.
+    const flag = "\u{1f1ef}\u{1f1f5}";
+
+    expect(graphemes(`${flag}${flag}`)).toEqual([flag, flag]);
+  });
+
+  it("keeps an emoji and the tone that modifies it together", () => {
+    expect(graphemes("\u{1f44b}\u{1f3fd}")).toEqual(["\u{1f44b}\u{1f3fd}"]);
+  });
+
+  it("keeps a symbol and the selector that makes it an emoji together", () => {
+    expect(graphemes("\u2764\ufe0f")).toEqual(["\u2764\ufe0f"]);
+  });
+
   it("gives nothing back for the empty string", () => {
     expect(graphemes("")).toEqual([]);
   });
