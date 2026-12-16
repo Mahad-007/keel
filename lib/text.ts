@@ -322,6 +322,14 @@ const EMOJI_PRESENTATION_SELECTOR = "\ufe0f";
  */
 const NO_BREAK_SPACE = "\u00a0";
 
+/** One piece of a word, with the columns it occupies already counted. */
+type UnbreakablePiece = {
+  /** The characters of the piece, in order. */
+  readonly text: string;
+  /** How wide they are, which is what decides the line they land on. */
+  readonly columns: number;
+};
+
 /**
  * A word as the pieces a break may fall between, which is not the same as its
  * clusters.
@@ -337,23 +345,34 @@ const NO_BREAK_SPACE = "\u00a0";
  * lands on is left whole and overruns, which is the answer a single wide
  * cluster already gets: the alternative is breaking at the one place the text
  * says not to.
+ *
+ * Each piece comes back with its width, because this function has already
+ * measured every cluster in it on the way past. Handing back the strings alone
+ * made the caller measure each piece again — a second pass of the segmenter
+ * over every character of a long name, to recover a number that had just been
+ * added up and thrown away.
  */
-function unbreakableGroups(word: string): readonly string[] {
-  const groups: string[] = [];
+function unbreakableGroups(word: string): readonly UnbreakablePiece[] {
+  const pieces: UnbreakablePiece[] = [];
 
   for (const cluster of graphemes(word)) {
-    const last = groups[groups.length - 1];
+    const last = pieces[pieces.length - 1];
+    const columns = clusterWidth(cluster);
+
     if (
       last !== undefined &&
-      (cluster === NO_BREAK_SPACE || last.endsWith(NO_BREAK_SPACE))
+      (cluster === NO_BREAK_SPACE || last.text.endsWith(NO_BREAK_SPACE))
     ) {
-      groups[groups.length - 1] = `${last}${cluster}`;
+      pieces[pieces.length - 1] = {
+        text: `${last.text}${cluster}`,
+        columns: last.columns + columns,
+      };
       continue;
     }
-    groups.push(cluster);
+    pieces.push({ text: cluster, columns });
   }
 
-  return groups;
+  return pieces;
 }
 
 /**
@@ -514,12 +533,12 @@ function lineRoom(width: number, prefix: string): number {
  * and that is not known until the piece before it has been placed. It breaks
  * between the pieces `unbreakableGroups` leaves rather than by `slice`, so a
  * break never falls through the middle of something a reader sees as one
- * thing, nor at a no-break space. By `slice` it would cut a surrogate pair in half and leave two
- * replacement glyphs; between characters it would cut a letter from its
- * accent, a consonant from its vowel sign and a family from the joiner holding
- * it together, which is the same mangling one layer up. A cluster wider than
- * the room is left whole and overruns, that being the one outcome worse than
- * a long line.
+ * thing, nor at a no-break space. By `slice` it would cut a surrogate pair in
+ * half and leave two replacement glyphs; between characters it would cut a
+ * letter from its accent, a consonant from its vowel sign and a family from
+ * the joiner holding it together, which is the same mangling one layer up. A
+ * piece wider than the room is left whole and overruns, that being the one
+ * outcome worse than a long line.
  *
  * A width below one would loop forever or produce empty lines; it is treated
  * as no wrapping at all, which is the reading that loses nothing. The empty
@@ -579,10 +598,9 @@ export function wrapLines(
     }
 
     for (const piece of unbreakableGroups(word)) {
-      const width = textWidth(piece);
-      if (current !== "" && currentWidth + width > room()) flush();
-      current += piece;
-      currentWidth += width;
+      if (current !== "" && currentWidth + piece.columns > room()) flush();
+      current += piece.text;
+      currentWidth += piece.columns;
     }
   }
 
