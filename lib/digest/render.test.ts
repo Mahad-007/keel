@@ -115,6 +115,16 @@ describe("the punctuation the two renderings share", () => {
     expect(RENDERED.text).toContain("Site rebuild · Harbour Co");
     expect(RENDERED.html).toContain("Site rebuild</a> &middot; Harbour Co");
   });
+
+  it("binds a label to its figure in one part and writes it in the other", () => {
+    // The one character the two parts deliberately differ on rather than
+    // spell differently. The HTML part asks a client not to wrap inside a
+    // figure, because a client is what lays that row out; the text part lays
+    // its own row out and has nothing to ask.
+    expect(RENDERED.html).toContain(`Logged${FIGURE_SPACE_HTML}120h`);
+    expect(RENDERED.html).not.toContain("Logged 120h");
+    expect(RENDERED.text).toContain("Logged 120h");
+  });
 });
 
 describe("every claim a line makes", () => {
