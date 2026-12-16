@@ -352,7 +352,7 @@ type UnbreakablePiece = {
  * over every character of a long name, to recover a number that had just been
  * added up and thrown away.
  */
-function unbreakableGroups(word: string): readonly UnbreakablePiece[] {
+function unbreakablePieces(word: string): readonly UnbreakablePiece[] {
   const pieces: UnbreakablePiece[] = [];
 
   for (const cluster of graphemes(word)) {
@@ -531,7 +531,7 @@ function lineRoom(width: number, prefix: string): number {
  * piece lands on, which is the other thing a caller could not do for itself:
  * where a word breaks depends on how deep the line it breaks onto is indented,
  * and that is not known until the piece before it has been placed. It breaks
- * between the pieces `unbreakableGroups` leaves rather than by `slice`, so a
+ * between the pieces `unbreakablePieces` leaves rather than by `slice`, so a
  * break never falls through the middle of something a reader sees as one
  * thing, nor at a no-break space. By `slice` it would cut a surrogate pair in
  * half and leave two replacement glyphs; between characters it would cut a
@@ -606,7 +606,7 @@ export function wrapLines(
       continue;
     }
 
-    for (const piece of unbreakableGroups(word)) {
+    for (const piece of unbreakablePieces(word)) {
       if (current !== "" && currentWidth + piece.columns > room()) flush();
       current += piece.text;
       currentWidth += piece.columns;

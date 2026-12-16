@@ -2580,7 +2580,7 @@ reason the middot is an entity there.
 **Which the wrapper did not honour.** Binding with a no-break space only works
 if the wrapper agrees, and it did not: the break policy walked clusters and
 would cut at U+00A0 as readily as anywhere else, so a 73-character name still
-left the middot opening a line. `unbreakableGroups` is the fix — a word as the
+left the middot opening a line. `unbreakablePieces` is the fix — a word as the
 pieces a break may fall *between*, which is not the same as its clusters —
 and a sweep of every name length from 1 to 120, in two shapes, is in
 `text.test.ts` because one length is one point on a curve and every failure
@@ -2651,7 +2651,7 @@ subset the fixture happened to reach.
   an under-count, which is the one direction this module's own policy says it
   does not err in. The selector is now asked of each joined part and the parts
   are summed, so `👨‍👩‍👧` is six, `🏳️‍🌈` is four, and `⚠️` is still two.
-- **The break path segmented every word three times.** `unbreakableGroups`
+- **The break path segmented every word three times.** `unbreakablePieces`
   walked the clusters and summed their widths, handed back the strings alone,
   and the caller measured each piece again; `lineRoom` re-measured the prefix
   per piece on top of that. The pieces now carry the number that was already
@@ -2690,7 +2690,7 @@ in it can put the comma at the head of a line. It was left because it is a
 typographic nicety rather than a mangling — nothing is unreadable, nothing is
 forged, and the reader can see what the line says — where the four things this
 date did fix are each a glyph cut in half or a line that reads as something
-nobody wrote. The place for it is `unbreakableGroups`, which is already the
+nobody wrote. The place for it is `unbreakablePieces`, which is already the
 function that answers "where may a break fall", and the rule is the mirror of
 the no-break space: a cluster that may not open a line is bound to the one in
 front of it.
