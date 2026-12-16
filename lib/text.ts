@@ -190,6 +190,49 @@ export function characterWidth(character: string): number {
 }
 
 /**
+ * One segmenter, built once, because building one is not cheap.
+ *
+ * A locale is named rather than left to the host's, which for this granularity
+ * changes nothing and for the next reader settles the question: grapheme
+ * boundaries are a property of the characters, and a message laid out on a
+ * server configured in one locale must not come out wrapped differently from
+ * the same message laid out on a server configured in another.
+ */
+const GRAPHEME_SEGMENTER = new Intl.Segmenter("en", {
+  granularity: "grapheme",
+});
+
+/**
+ * A string as the things a reader sees, rather than as the characters it is
+ * made of.
+ *
+ * A grapheme cluster is one glyph on the page and it is routinely several code
+ * points: a letter and the accent drawn on it, a consonant and its vowel sign,
+ * a Hangul syllable written out as its jamo, an emoji and the skin tone that
+ * modifies it, a flag written as the two letters of a country, a family drawn
+ * from three people joined by two zero-width joiners. Every one of those is
+ * one thing to a reader and indivisible: broken across a line, a letter loses
+ * its accent, a syllable loses its vowel, and a family becomes a man at the
+ * end of one line and a woman and a girl at the start of the next.
+ *
+ * So it is the unit a break may fall between, and `characterWidth` is still
+ * the unit width is measured in — the two questions have different answers and
+ * `clusterWidth` is where they meet.
+ *
+ * `Intl.Segmenter` rather than a regular expression over the combining
+ * categories, which is what this module had and what it could not extend. The
+ * categories answer for a mark drawn *on* the character before it, which is
+ * the Latin and Indic half of the problem; nothing in them says that a
+ * zero-width joiner binds the pictograph after it to the one before, or that
+ * regional indicators pair up. Those rules are the rest of UAX #29 and
+ * re-implementing them from the inside of a text module is how a wrap comes to
+ * be subtly wrong about one script nobody tests in.
+ */
+export function graphemes(text: string): readonly string[] {
+  return [...GRAPHEME_SEGMENTER.segment(text)].map(({ segment }) => segment);
+}
+
+/**
  * The characters that attach to whichever one comes before them.
  *
  * A combining mark is drawn relative to a base character, and the two are one
