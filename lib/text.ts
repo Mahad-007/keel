@@ -163,6 +163,49 @@ const WIDE_CHARACTER_RANGES: readonly (readonly [number, number])[] = [
 ];
 
 /**
+ * The characters a client draws as an emoji without being asked.
+ *
+ * The other half of the width question, and the half the ranges above cannot
+ * answer. Unicode gives every character an East Asian Width and a separate
+ * `Emoji_Presentation` property, and the second is the one that says a star, a
+ * tick, an exclamation mark in a circle or a black square is drawn as a
+ * coloured glyph two columns wide rather than as the one-column symbol its
+ * block suggests. They are scattered through the symbol and dingbat blocks
+ * among characters that are *not* — U+2B50 is a star and two columns, U+2713
+ * is a check mark and one — so there is no range to write them out as, and a
+ * project named "⭐ Priority rebuild" was measured a column short of the line
+ * it produced.
+ *
+ * A property test rather than a table, because this is the one Unicode
+ * property JavaScript answers directly. `\p{East_Asian_Width=W}` is not
+ * supported and is why the ranges above are written out by hand; this one is,
+ * so it is asked rather than approximated.
+ *
+ * It is deliberately not asked of the characters whose *default* is the text
+ * drawing — a heart, a warning sign, an aeroplane. Those are one column until
+ * something asks for the emoji, and what asks is the presentation selector,
+ * which is `clusterWidth`'s question rather than this one.
+ */
+const EMOJI_PRESENTATION = /^\p{Emoji_Presentation}$/u;
+
+/**
+ * The letters a flag is written with, which are half a glyph each.
+ *
+ * A regional indicator has `Emoji_Presentation`, and on its own it is the
+ * boxed letter a client falls back to — two columns. In a name it is never on
+ * its own: flags are written as a pair, the pair is drawn as one flag two
+ * columns wide, and counting each half as two would measure every flag at
+ * double its width. One column each is the answer that makes the pair right,
+ * and `graphemes` is what guarantees the pair is never split.
+ *
+ * The error is a lone indicator, which this counts at one column and a client
+ * draws in two. That is the direction `characterWidth` is already wrong in
+ * everywhere its table is silent, and it is a character nobody puts in a name
+ * on purpose.
+ */
+const REGIONAL_INDICATORS: readonly [number, number] = [0x1f1e6, 0x1f1ff];
+
+/**
  * How many columns one character occupies: none, one, or two.
  *
  * The question `String.prototype.length` is usually asked instead of, and
@@ -177,17 +220,28 @@ const WIDE_CHARACTER_RANGES: readonly (readonly [number, number])[] = [
  * than a position in a string, so a surrogate pair is never measured as its
  * halves.
  *
+ * Two questions, asked in order, because Unicode answers them separately: is
+ * this character drawn as an emoji by default — see `EMOJI_PRESENTATION` — and
+ * is it in one of the blocks East Asian typography sets two columns wide. The
+ * second is a table because the property behind it cannot be asked for; the
+ * first is asked.
+ *
  * An approximation, deliberately, and the direction of the error is the one to
- * know: a wide character outside the table is counted as one column, so a line
- * holding it goes out longer than the width rather than shorter. That is the
- * same error every line in this app makes today, and `WIDE_CHARACTER_RANGES`
- * says which blocks it no longer makes it for.
+ * know: a wide character neither rule reaches is counted as one column, so a
+ * line holding it goes out longer than the width rather than shorter. That is
+ * the same error every line in this app makes today, and the two rules say
+ * what it is no longer made for.
  */
 export function characterWidth(character: string): number {
   if (ZERO_WIDTH_CHARACTER.test(character)) return 0;
 
   const code = character.codePointAt(0);
   if (code === undefined) return 0;
+
+  const [firstIndicator, lastIndicator] = REGIONAL_INDICATORS;
+  if (code >= firstIndicator && code <= lastIndicator) return 1;
+
+  if (EMOJI_PRESENTATION.test(character)) return 2;
 
   return WIDE_CHARACTER_RANGES.some(
     ([first, last]) => code >= first && code <= last,
