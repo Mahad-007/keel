@@ -105,7 +105,9 @@ describe("entryText", () => {
   const LINES = BLOCK.split("\n");
 
   it("leads with the heading, unindented", () => {
-    expect(LINES[0]).toBe("1. Newly flagged\u00a0— Site rebuild\u00a0· Harbour Co");
+    expect(LINES[0]).toBe(
+      "1. Newly flagged\u00a0— Site rebuild\u00a0· Harbour Co",
+    );
   });
 
   it("indents everything under it, so the block reads as one entry", () => {
@@ -477,6 +479,51 @@ describe("a studio whose names are not latin", () => {
     expect(lines.map((line) => line.trim()).join("")).toContain(
       "\u6e2f".repeat(60),
     );
+  });
+});
+
+describe("a heading at every width a name can take", () => {
+  // One length is one point on a curve, and the failures this sweep is for
+  // are all at a boundary: a name that ends two columns short of the width
+  // left the separator to open the next line, and a name a column longer did
+  // not. So every length from a short name to one half again as wide as the
+  // message is rendered, in the two shapes a name comes in — one word, and a
+  // word plus a long one — and every line of every entry is read.
+  const CLIENT = "Portside Developments Limited";
+
+  it("opens no line with a separator, at any length", () => {
+    for (let length = 1; length <= 120; length += 1) {
+      const names = ["x".repeat(length), `Harbour ${"x".repeat(length)}`];
+      for (const name of names) {
+        const block = entryText(
+          fixtureEntryReading({ projectName: name, clientName: CLIENT }),
+          1,
+        );
+
+        for (const line of block.split("\n")) {
+          const content = line.trimStart();
+          expect(content.startsWith("·"), line).toBe(false);
+          expect(content.startsWith("—"), line).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("holds every line but the link inside the width, at any length", () => {
+    for (let length = 1; length <= 120; length += 1) {
+      const block = entryText(
+        fixtureEntryReading({
+          projectName: `Harbour ${"x".repeat(length)}`,
+          clientName: CLIENT,
+        }),
+        1,
+      );
+
+      for (const line of block.split("\n")) {
+        if (line.includes("/projects/")) continue;
+        expect(textWidth(line), line).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+      }
+    }
   });
 });
 
