@@ -233,6 +233,53 @@ export function graphemes(text: string): readonly string[] {
 }
 
 /**
+ * The selector that asks for the emoji drawing of a character rather than the
+ * text one.
+ *
+ * U+FE0F, and it is the one character in this module whose presence changes
+ * the width of its neighbours rather than its own. A heart, a warning sign and
+ * a check mark all default to a text drawing one column wide; followed by the
+ * selector they are the emoji, which every client draws in two. The same
+ * character is what makes a digit into a keycap.
+ *
+ * It is a combining mark, so `characterWidth` already answers nought for it —
+ * which is right for the selector and wrong for the cluster it is in, and is
+ * the whole reason `clusterWidth` exists.
+ */
+const EMOJI_PRESENTATION_SELECTOR = "\ufe0f";
+
+/**
+ * How many columns one grapheme cluster occupies.
+ *
+ * The sum of its characters, which is the right arithmetic for every cluster
+ * that is a base and the marks drawn on it: the base advances the cursor and
+ * the marks do not, so `Phu\u031b` is one column and a decomposed Hangul
+ * syllable is two.
+ *
+ * The exception is the emoji presentation selector, which asks for a drawing
+ * of its base that is two columns wide whatever the base measured on its own.
+ * It is asked about the cluster rather than about the base, so a keycap —
+ * a digit, the selector, the enclosing mark — is answered as well, and the
+ * base is not interrogated: the selector is a request for a drawing, and
+ * trusting it over a base no font draws that way costs one column in the
+ * direction this module is already wrong in.
+ *
+ * A sequence joined by zero-width joiners is summed rather than counted as the
+ * one glyph a client that knows the sequence draws, which is deliberate and is
+ * the conservative answer: a client that does *not* know it draws every
+ * pictograph in the sequence side by side, which is what the sum says, and a
+ * line measured as the narrower of the two possibilities is a line that
+ * overruns in half the clients that receive it.
+ */
+export function clusterWidth(cluster: string): number {
+  if (cluster.includes(EMOJI_PRESENTATION_SELECTOR)) return 2;
+
+  let columns = 0;
+  for (const character of cluster) columns += characterWidth(character);
+  return columns;
+}
+
+/**
  * The characters that attach to whichever one comes before them.
  *
  * A combining mark is drawn relative to a base character, and the two are one
