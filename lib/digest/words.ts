@@ -163,6 +163,13 @@ export const DIGEST_TITLE = "Keel weekly digest";
  * `describeWeek` for the span, so the dates at the top of a digest and the
  * dates over a timesheet are shaped the same way — the month said once inside
  * a month, the year once inside a year.
+ *
+ * The middot is written here rather than taken from `INLINE_SEPARATOR`, and
+ * the difference is the space in front of it: the renderers bind theirs with a
+ * no-break space, because a line that wraps must not leave a separator opening
+ * the next one. A subject is not a line of either part. It goes in a header a
+ * client truncates rather than wraps, where there is no break to prevent and a
+ * no-break space is a character an encoder has to deal with for nothing.
  */
 export function digestSubject(digest: WeeklyDigest): string {
   return `${DIGEST_TITLE} · ${describeWeek(digest.week)}`;
