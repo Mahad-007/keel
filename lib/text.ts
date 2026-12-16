@@ -141,6 +141,16 @@ const ZERO_WIDTH_CHARACTER = /^[\p{Mn}\p{Me}\p{Cf}\u1160-\u11ff]$/u;
  * missing from this table is measured as one column, which is the error this
  * function already makes everywhere today, and adding ranges nobody can test
  * against a real name buys accuracy for nobody.
+ *
+ * The three emoji blocks here overlap `EMOJI_PRESENTATION` and are not
+ * redundant, which is worth saying because they look it. What the property
+ * does not match is the pictographs whose *default* is the text drawing —
+ * U+1F321 is a thermometer and Unicode calls it one column — and those are
+ * inside these ranges, where this table answers two. Keeping them over-counts
+ * a bare one by a column and keeping the answer on the safe side of the
+ * width; dropping them would measure as one column every pictograph a client
+ * draws as an emoji without being asked to, which is the error that puts a
+ * line past the width rather than short of it.
  */
 const WIDE_CHARACTER_RANGES: readonly (readonly [number, number])[] = [
   [0x1100, 0x115f], // Hangul Jamo, the initial consonants, which carry the rest
