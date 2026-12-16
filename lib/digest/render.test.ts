@@ -10,7 +10,11 @@ import {
   fixtureQuietDigest,
   fixtureReading,
 } from "./fixtures";
-import { HEADING_SEPARATOR_HTML, INLINE_SEPARATOR_HTML } from "./html";
+import {
+  FIGURE_SPACE_HTML,
+  HEADING_SEPARATOR_HTML,
+  INLINE_SEPARATOR_HTML,
+} from "./html";
 import { digestReading } from "./reading";
 import { renderDigest } from "./render";
 import {
@@ -236,10 +240,22 @@ describe("every claim a line makes", () => {
     // on two of three, and the failure neither layout would look odd for is
     // a value under the label beside it — "Burned $10,000.00" against a
     // project contracted for that and burning twelve.
+    //
+    // The space between the two is the one character of the pair the parts
+    // spell differently: the HTML part binds them with `&nbsp;` so a client
+    // cannot wrap between them, and the text part, which wraps here rather
+    // than in a client, writes the space it means. `bothParts` would compare
+    // the HTML's spelling against the text's, so each part is asked for its
+    // own.
     for (const line of LINES) {
       expect(line.figures).toHaveLength(6);
       for (const figure of line.figures) {
-        bothParts(`${figure.label} ${figure.value}`);
+        const label = escapeHtml(figure.label);
+        const value = escapeHtml(figure.value);
+        expect(RENDERED.html).toContain(`${label}${FIGURE_SPACE_HTML}${value}`);
+        expect(unwrapped(RENDERED.text)).toContain(
+          `${figure.label} ${figure.value}`,
+        );
       }
     }
   });

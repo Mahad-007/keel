@@ -199,6 +199,31 @@ export function paragraphHtml(style: DigestHtmlStyle, content: string): string {
 }
 
 /**
+ * What holds a figure's label to its value: a space that is not a break.
+ *
+ * The six figures are one paragraph for a client to wrap, which is the whole
+ * reason the HTML part does not break them at three the way the text part
+ * does — and a client given a row of twelve words wraps wherever it runs out
+ * of room, including between "Burned" and the figure it is the label for. At
+ * phone width that happens on most lines: a label at the end of one line and
+ * a number at the start of the next, in a row whose point is that no number
+ * in it is unlabelled.
+ *
+ * `FIGURES_PER_LINE` is the text part's answer to the same question, and this
+ * is the HTML part's — there is no width at which three figures of the largest
+ * sums this app can hold overrun seventy-eight columns, so the text part gets
+ * the guarantee by arithmetic, and a client's window has no width to do
+ * arithmetic about.
+ *
+ * An entity rather than the character, for the reason the middot is one: a
+ * client that reads neither the charset nor the header renders the entity and
+ * mangles the character. It is the one piece of punctuation in this message
+ * that is invisible until it is wrong, which makes it the one least worth
+ * leaving to an encoding.
+ */
+export const FIGURE_SPACE_HTML = "&nbsp;";
+
+/**
  * One figure: its label, then its value.
  *
  * The label in the reader's ordinary weight and the value after it, the same
@@ -206,9 +231,13 @@ export function paragraphHtml(style: DigestHtmlStyle, content: string): string {
  * obvious markup and it is the wrong one for a message — six columns at
  * phone width is either six characters each or a horizontal scrollbar, and
  * the figures are the part of a line a reader checks rather than scans.
+ *
+ * The two are bound with `FIGURE_SPACE_HTML`, so the pair wraps as one thing:
+ * a client may break this row between figures, which is where the middots are,
+ * and not inside one.
  */
 export function figureHtml(figure: DigestFigure): string {
-  return `${escapeHtml(figure.label)} ${escapeHtml(figure.value)}`;
+  return `${escapeHtml(figure.label)}${FIGURE_SPACE_HTML}${escapeHtml(figure.value)}`;
 }
 
 /**

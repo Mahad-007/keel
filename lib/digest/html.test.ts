@@ -47,13 +47,21 @@ describe("paragraphHtml", () => {
 describe("figureHtml", () => {
   it("writes the label beside its value", () => {
     expect(figureHtml({ label: "Burned", value: "$12,000.00" })).toBe(
-      "Burned $12,000.00",
+      "Burned&nbsp;$12,000.00",
+    );
+  });
+
+  it("binds the two, so a client wraps the row between figures", () => {
+    // A space here is a place a client may break, and the break it takes at
+    // phone width leaves a label on one line and its number on the next.
+    expect(figureHtml({ label: "Burned", value: "$12,000.00" })).not.toContain(
+      " ",
     );
   });
 
   it("escapes both, because a figure is a value", () => {
     expect(figureHtml({ label: "A & B", value: "<b>" })).toBe(
-      "A &amp; B &lt;b&gt;",
+      "A &amp; B&nbsp;&lt;b&gt;",
     );
   });
 });
@@ -67,13 +75,13 @@ describe("figuresHtml", () => {
   });
 
   it("names every figure, because a message has no column headings", () => {
-    expect(MARKUP).toContain("Contracted $10,000.00");
-    expect(MARKUP).toContain("Gap 95 points");
+    expect(MARKUP).toContain("Contracted&nbsp;$10,000.00");
+    expect(MARKUP).toContain("Gap&nbsp;95 points");
   });
 
   it("keeps the dash where a figure could not be read", () => {
     expect(figuresHtml(fixtureLine("Security audit").figures)).toContain(
-      "Consumed –",
+      "Consumed&nbsp;–",
     );
   });
 });
@@ -158,7 +166,7 @@ describe("entryHtml", () => {
       "Newly flagged",
       "Over scope. Burn has passed the contract value.",
       "Flagged for the first time",
-      "Contracted $10,000.00",
+      "Contracted&nbsp;$10,000.00",
     ].map((part) => ITEM.indexOf(part));
 
     expect(order.every((at) => at > 0)).toBe(true);
@@ -171,7 +179,7 @@ describe("entryHtml", () => {
       "Worse now than when it was last reported.",
       "The warning on record was worth watching",
       "Reported 4 times",
-      "Contracted $20,000.00",
+      "Contracted&nbsp;$20,000.00",
     ].map((part) => worsened.indexOf(part));
 
     expect(order.every((at) => at > 0)).toBe(true);
