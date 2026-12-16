@@ -112,6 +112,13 @@ export type WrapOptions = {
  * two columns each, and a decomposed Korean name would be measured at three
  * times its width: wrapped twice as early as it needed to be, which is the
  * direction of error `characterWidth` says it does not make.
+ *
+ * A spacing mark — `\p{Mc}`, the matra of an Indic script — is deliberately
+ * not here, and that is the one of the three combining categories this
+ * expression leaves out. It advances the cursor and has to be counted, even
+ * though it is as unreadable without the consonant it belongs to as a
+ * nonspacing mark is: that second fact is a question about where a break may
+ * fall rather than about width, and `graphemes` is what answers it.
  */
 const ZERO_WIDTH_CHARACTER = /^[\p{Mn}\p{Me}\p{Cf}\u1160-\u11ff]$/u;
 
@@ -280,24 +287,6 @@ export function clusterWidth(cluster: string): number {
 }
 
 /**
- * The characters that attach to whichever one comes before them.
- *
- * A combining mark is drawn relative to a base character, and the two are one
- * thing on the page: the nonspacing and enclosing marks take no room of their
- * own, and a spacing mark — the matra of an Indic script — takes a column and
- * is still unreadable without the consonant it belongs to. Broken onto the
- * next line, a mark arrives as a dotted circle and the syllable it was part of
- * is missing a vowel.
- *
- * So it is a question about where a break may fall rather than about width,
- * which is why it is a second test and not a width of nought. `\p{Mc}` is the
- * one of the three that occupies a column, and leaving it out of
- * `ZERO_WIDTH_CHARACTER` is deliberate: it advances the cursor and has to be
- * counted.
- */
-const ATTACHES_TO_PREVIOUS = /^[\p{Mn}\p{Me}\p{Mc}\u1160-\u11ff]$/u;
-
-/**
  * How many columns a string occupies on one line.
  *
  * What `width` has meant everywhere in this module, now that it is measured
@@ -386,19 +375,14 @@ function lineRoom(width: number, prefix: string): number {
  * piece lands on, which is the other thing a caller could not do for itself:
  * where a word breaks depends on how deep the line it breaks onto is indented,
  * and that is not known until the piece before it has been placed. It breaks
- * between characters rather than by `slice`, so a name holding anything
- * outside the basic plane is not cut through the middle of a character and
- * turned into two replacement glyphs; a single character wider than the room
- * is left whole and overruns, mangling it being the one outcome worse than a
- * long line.
- *
- * For the same reason a line is never begun with a character that attaches to
- * the one before it — see `ATTACHES_TO_PREVIOUS`. A break between a consonant
- * and its vowel sign is a break through the middle of a syllable, which looks
- * exactly like the mangling the character-by-character walk exists to avoid:
- * a dotted circle at the head of one line and a letter missing its vowel at
- * the end of the last. Such a character overruns by its own column instead,
- * which is at most one or two.
+ * between grapheme clusters rather than by `slice` — see `graphemes` — so a
+ * break never falls through the middle of something a reader sees as one
+ * thing. By `slice` it would cut a surrogate pair in half and leave two
+ * replacement glyphs; between characters it would cut a letter from its
+ * accent, a consonant from its vowel sign and a family from the joiner holding
+ * it together, which is the same mangling one layer up. A cluster wider than
+ * the room is left whole and overruns, that being the one outcome worse than
+ * a long line.
  *
  * A width below one would loop forever or produce empty lines; it is treated
  * as no wrapping at all, which is the reading that loses nothing. The empty
@@ -457,16 +441,10 @@ export function wrapLines(
       continue;
     }
 
-    for (const character of word) {
-      const width = characterWidth(character);
-      if (
-        current !== "" &&
-        currentWidth + width > room() &&
-        !ATTACHES_TO_PREVIOUS.test(character)
-      ) {
-        flush();
-      }
-      current += character;
+    for (const cluster of graphemes(word)) {
+      const width = clusterWidth(cluster);
+      if (current !== "" && currentWidth + width > room()) flush();
+      current += cluster;
       currentWidth += width;
     }
   }
