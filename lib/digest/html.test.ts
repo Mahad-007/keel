@@ -456,6 +456,86 @@ describe("a studio whose names are markup", () => {
   });
 });
 
+describe("a message whose every value is markup", () => {
+  /**
+   * A value that closes the paragraph it is in, opens a script and leaves an
+   * attribute hanging — the three shapes an injection takes in a document
+   * built as a string.
+   */
+  const HOSTILE =
+    '</p><script>alert(1)</script><a href="javascript:alert(2)" onload="alert(3)';
+
+  /** The same value in every position a reading has one. */
+  const READING_OF_MARKUP = {
+    ...READING,
+    subject: HOSTILE,
+    title: HOSTILE,
+    week: HOSTILE,
+    summary: HOSTILE,
+    nothingToList: HOSTILE,
+    omitted: HOSTILE,
+    basis: HOSTILE,
+    footer: HOSTILE,
+    healthUrl: HOSTILE,
+    entries: [
+      {
+        ...fixtureEntryReading({
+          projectName: HOSTILE,
+          clientName: HOSTILE,
+          projectId: HOSTILE,
+        }),
+        verdict: HOSTILE,
+        clause: HOSTILE,
+        record: HOSTILE,
+        caveat: HOSTILE,
+        history: HOSTILE,
+        figures: [{ label: HOSTILE, value: HOSTILE }],
+      },
+    ],
+  };
+
+  /** The whole document, every string in it chosen by somebody hostile. */
+  const DOCUMENT = digestHtml(READING_OF_MARKUP);
+
+  /** Every tag in a document, by name, opening and closing alike. */
+  const tagNames = (markup: string): readonly string[] =>
+    [...markup.matchAll(/<\/?([a-z0-9!]+)/gi)].map(([, name]) =>
+      name.toLowerCase(),
+    );
+
+  it("writes no tag this renderer did not write", () => {
+    // The assertion the escaping exists for, made over the document rather
+    // than over one interpolation: a value that reached the markup unescaped
+    // anywhere in it is a tag here that is not in this list.
+    expect([...new Set(tagNames(DOCUMENT))].sort()).toEqual([
+      "!doctype",
+      "a",
+      "body",
+      "div",
+      "h1",
+      "head",
+      "html",
+      "li",
+      "meta",
+      "ol",
+      "p",
+      "title",
+    ]);
+  });
+
+  it("opens no attribute a value asked for", () => {
+    // A quote that ended a style or an href would put the rest of the value
+    // beside it as an attribute of its own — which is the whole of an
+    // injected handler, in a document served from this app's own origin. The
+    // quote in the pattern is the point of it: the same words appear in the
+    // document as text, where the quote around them is `&quot;` and the parser
+    // reads an attribute nowhere.
+    expect(DOCUMENT).not.toMatch(/\son[a-z]+="/i);
+    expect(DOCUMENT).not.toContain('href="javascript:');
+    expect(DOCUMENT).toContain("onload=&quot;");
+  });
+});
+
 describe("a studio whose names are nothing", () => {
   /** A project and a client named with characters `trim` does not remove. */
   const BLANK = fixtureEntryReading({
