@@ -2525,3 +2525,82 @@ returns. The first reading of this date's output showed the old behaviour and
 looked like a bug in the fix. Rebuild, and check the port is not still held by
 the previous server — a `next start` that loses the port logs `EADDRINUSE` and
 exits while the old one keeps answering.
+
+## Day 042 came up a seventh time, and this date read the message it serves
+
+The box in `ROADMAP.md` was still unticked on 2026-12-16, so the workflow
+picked Day 042 for a seventh date. `npm run verify` was green on arrival — 224
+files, 5849 tests — and the milestone was whole, as it has been since the
+second date.
+
+The sixth date found what it found by printing a populated message and reading
+it. This date did the same thing a level down: it read the message *as a
+client lays it out*, which is a different question from whether the right
+words are in it. Three things came out of that, and a fourth out of fixing the
+third. None of them is visible in a test that asserts a substring is present,
+and all four are about a name somebody typed rather than about a word this app
+chose.
+
+**A break fell inside a glyph when a joiner was holding it together.** The
+sixth date made `wrapLines` break between *characters* so a Hangul syllable or
+an Indic one was never cut in half. A character is the wrong unit twice over:
+a family emoji is three pictographs and two zero-width joiners, a flag is two
+regional indicators, an emoji and its skin tone are two code points — and all
+of them are one thing on the page. A project named with ten families went out
+as a man at the end of one line and a woman and a girl at the start of the
+next, which is exactly the mangling the character-by-character walk was
+written to avoid. `graphemes` is `Intl.Segmenter` at grapheme granularity, and
+the break now falls between clusters. `ATTACHES_TO_PREVIOUS` went with it: the
+segmenter binds a mark to its base and knows the rest of UAX #29 besides, and
+a regular expression over three combining categories re-implemented from the
+inside of a text module is how a wrap comes to be subtly wrong about one
+script nobody tests in.
+
+**A star and a tick were measured at one column and drawn in two.** The width
+table is the East Asian Wide blocks, and the symbols a studio actually types —
+`⭐`, `✅`, `❗`, `⚡`, `⬛` — are scattered through the symbol and dingbat
+blocks among characters that are genuinely one column, so there is no range to
+write them out as. `\p{Emoji_Presentation}` is the question Unicode answers and
+JavaScript supports, which is why it is asked rather than approximated.
+Regional indicators are carved out at one column each: they have the property,
+they are only ever written in pairs, and the pair is one flag two columns
+wide. The presentation *selector* is a cluster's question rather than a
+character's — `⚠` is one column and `⚠️` is two — so `clusterWidth` answers it,
+and `textWidth` is the sum of clusters rather than of characters.
+
+**A separator was left to open a line.** Read at 78 columns, a heading whose
+project name ends two columns short of the width put the middot at the head of
+the continuation: `    · Portside Developments Limited`, four spaces of indent
+and a bullet, under a line that looked finished. Reachable at exactly two name
+lengths in every hundred, in the half of the message that cannot reflow — and
+in the HTML part at every window width a client cares to be. Both separators
+now carry a no-break space in front of them, `&nbsp;` in the HTML part for the
+reason the middot is an entity there.
+
+**Which the wrapper did not honour.** Binding with a no-break space only works
+if the wrapper agrees, and it did not: the break policy walked clusters and
+would cut at U+00A0 as readily as anywhere else, so a 73-character name still
+left the middot opening a line. `unbreakableGroups` is the fix — a word as the
+pieces a break may fall *between*, which is not the same as its clusters —
+and a sweep of every name length from 1 to 120, in two shapes, is in
+`text.test.ts` because one length is one point on a curve and every failure
+here was at a boundary.
+
+## What a figure's label is now bound to (Day 042, seventh date)
+
+The HTML part puts all six figures on one wrapping line, which is deliberate:
+markup reflows and plain text does not, so breaking at three the way the text
+part does would put a hard break in the middle of a row on a wide screen. What
+nobody had looked at is where a client *does* break it. At phone width it
+breaks between twelve words, including between "Burned" and the figure it is
+the label for — a label at the end of one line and a number at the start of
+the next, in a row whose whole point is that no number in it is unlabelled.
+
+`figureHtml` binds the two with `&nbsp;` now, so a client breaks the row at
+the middots, which is where the author put the seams. The text part does not
+need it and does not get it: three figures of the largest sums this app can
+hold come to 75 columns including the indent, so `FIGURES_PER_LINE` already
+guarantees by arithmetic what a client's window has no arithmetic to do about.
+That is the one character of a figure the two parts deliberately spell
+differently, and `render.test.ts` holds each part to its own spelling rather
+than comparing one against the other.
