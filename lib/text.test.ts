@@ -130,6 +130,29 @@ describe("wrapLines without prefixes", () => {
     ).toEqual(["\u6e2f\u6e2f", "\u6e2f\u6e2f"]);
   });
 
+  it("never breaks a sequence a joiner holds together", () => {
+    // A family is one glyph in a client that knows the sequence and three
+    // side by side in one that does not. Broken between the man and the
+    // woman it is neither: a man at the end of one line and a woman and a
+    // girl at the start of the next, which is a name nobody wrote.
+    const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}";
+    const lines = wrapLines(family.repeat(3), 12, { breakLongWords: true });
+
+    for (const line of lines) {
+      expect(line.startsWith("\u200d")).toBe(false);
+      expect(line.endsWith("\u200d")).toBe(false);
+    }
+    expect(lines.join("")).toBe(family.repeat(3));
+  });
+
+  it("never breaks a flag between the two letters of its country", () => {
+    const flag = "\u{1f1ef}\u{1f1f5}";
+    const lines = wrapLines(flag.repeat(4), 3, { breakLongWords: true });
+
+    for (const line of lines) expect(textWidth(line) % 2).toBe(0);
+    expect(lines.join("")).toBe(flag.repeat(4));
+  });
+
   it("keeps a combining mark with the letter it is drawn on", () => {
     const lines = wrapLines("abcde\u0301fgh", 5, { breakLongWords: true });
 
