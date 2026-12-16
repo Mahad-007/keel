@@ -310,6 +310,53 @@ export function graphemes(text: string): readonly string[] {
 const EMOJI_PRESENTATION_SELECTOR = "\ufe0f";
 
 /**
+ * The space that is not a break opportunity.
+ *
+ * U+00A0, whose whole purpose is to hold two things on one line: a figure to
+ * its unit, a name to its initial, a separator to the thing in front of it.
+ * `wrapLines` splits a paragraph on the ordinary space, so a no-break space
+ * already survives that pass — what it does not survive is the break policy,
+ * which walks a word too wide for its line and may cut anywhere between two
+ * clusters. Cutting there is cutting at the one character a writer chose to
+ * say "not here".
+ */
+const NO_BREAK_SPACE = "\u00a0";
+
+/**
+ * A word as the pieces a break may fall between, which is not the same as its
+ * clusters.
+ *
+ * A cluster is the smallest thing a break may fall between; this is the
+ * largest thing it may not fall inside. The two differ wherever a no-break
+ * space joins two clusters: `Portside\u00a0·` is three clusters and one piece,
+ * and a wrapper that treated it as three could leave the middot at the head of
+ * a line — which is the failure the no-break space was written to prevent.
+ *
+ * Maximal runs, so a chain of them — a separator bound to a value bound to a
+ * unit — is one piece however long it gets. A piece wider than the line it
+ * lands on is left whole and overruns, which is the answer a single wide
+ * cluster already gets: the alternative is breaking at the one place the text
+ * says not to.
+ */
+function unbreakableGroups(word: string): readonly string[] {
+  const groups: string[] = [];
+
+  for (const cluster of graphemes(word)) {
+    const last = groups[groups.length - 1];
+    if (
+      last !== undefined &&
+      (cluster === NO_BREAK_SPACE || last.endsWith(NO_BREAK_SPACE))
+    ) {
+      groups[groups.length - 1] = `${last}${cluster}`;
+      continue;
+    }
+    groups.push(cluster);
+  }
+
+  return groups;
+}
+
+/**
  * How many columns one grapheme cluster occupies.
  *
  * The sum of its characters, which is the right arithmetic for every cluster
@@ -429,9 +476,9 @@ function lineRoom(width: number, prefix: string): number {
  * piece lands on, which is the other thing a caller could not do for itself:
  * where a word breaks depends on how deep the line it breaks onto is indented,
  * and that is not known until the piece before it has been placed. It breaks
- * between grapheme clusters rather than by `slice` — see `graphemes` — so a
+ * between the pieces `unbreakableGroups` leaves rather than by `slice`, so a
  * break never falls through the middle of something a reader sees as one
- * thing. By `slice` it would cut a surrogate pair in half and leave two
+ * thing, nor at a no-break space. By `slice` it would cut a surrogate pair in half and leave two
  * replacement glyphs; between characters it would cut a letter from its
  * accent, a consonant from its vowel sign and a family from the joiner holding
  * it together, which is the same mangling one layer up. A cluster wider than
@@ -495,10 +542,10 @@ export function wrapLines(
       continue;
     }
 
-    for (const cluster of graphemes(word)) {
-      const width = clusterWidth(cluster);
+    for (const piece of unbreakableGroups(word)) {
+      const width = textWidth(piece);
       if (current !== "" && currentWidth + width > room()) flush();
-      current += cluster;
+      current += piece;
       currentWidth += width;
     }
   }

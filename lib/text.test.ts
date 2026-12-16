@@ -162,6 +162,27 @@ describe("wrapLines without prefixes", () => {
     expect(lines.join("")).toBe(flag.repeat(4));
   });
 
+  it("never breaks at a no-break space, which exists to say so", () => {
+    // A word of nine columns in a line of eight, with a middot bound to the
+    // end of it. Broken by column the break falls after the no-break space
+    // and the line below opens with the middot; broken by piece it falls one
+    // character earlier and the pair arrives whole.
+    expect(
+      wrapLines(`${"x".repeat(7)}\u00a0·`, 8, { breakLongWords: true }),
+    ).toEqual(["xxxxxx", "x\u00a0·"]);
+  });
+
+  it("lets a bound pair overrun rather than breaking what binds it", () => {
+    // Three columns of pair in a line of two. There is no break inside it
+    // that the text permits, so the line overruns — the answer a cluster too
+    // wide for its line already gets.
+    expect(wrapLines("ab\u00a0cd", 2, { breakLongWords: true })).toEqual([
+      "a",
+      "b\u00a0c",
+      "d",
+    ]);
+  });
+
   it("keeps a combining mark with the letter it is drawn on", () => {
     const lines = wrapLines("abcde\u0301fgh", 5, { breakLongWords: true });
 
