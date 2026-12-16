@@ -441,6 +441,15 @@ describe("textWidth", () => {
     expect(line.length).toBe(10);
     expect(textWidth(line)).toBe(9);
   });
+
+  it("counts a name holding an emoji by what the client draws", () => {
+    // A warning sign asked to be drawn as an emoji: two columns and two code
+    // points, one of which has no width of its own. Measured character by
+    // character the name is a column short of the line it produces.
+    const line = "\u26a0\ufe0f Rebuild";
+    expect(line.length).toBe(10);
+    expect(textWidth(line)).toBe(10);
+  });
 });
 
 describe("lineText", () => {
