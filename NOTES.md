@@ -2604,3 +2604,74 @@ guarantees by arithmetic what a client's window has no arithmetic to do about.
 That is the one character of a figure the two parts deliberately spell
 differently, and `render.test.ts` holds each part to its own spelling rather
 than comparing one against the other.
+
+## What running it against a seeded studio confirmed (Day 042, seventh date)
+
+`npm run db:migrate` against the local file database, five engagements written
+through the data layer — one named in 73 characters with no space in it, one
+in Japanese for a client named in Japanese, one holding a star, a selector-ed
+warning sign and a family emoji, one two-word name built to land two columns
+short of the width — then `npm run build`, `next start`, and `curl` at both
+formats. What it settled:
+
+- Both formats answer **200** with the headers `response.ts` claims, and
+  `?format=nonsense` answers 200 with the HTML part, which is
+  `parseDigestFormat` falling back as documented.
+- The served text part's **widest line is exactly 78 columns** — measured by a
+  script outside this repo that reimplements the width table, the emoji
+  presentation property and the cluster walk, so the measurement was checked
+  against something other than itself. No line opens with a separator, no line
+  ends in whitespace, and the file ends in exactly one newline.
+- There are **24 no-break spaces** in the served message: four entries, each
+  with a heading dash, a heading middot and four figure separators. Every one
+  of them is the renderer's. A name cannot carry one in, because `lineText`
+  collapses `\s` and U+00A0 is in it.
+- The served HTML document contains **thirteen tag names** and no others, and
+  `onload=` appears in it only as `onload=&quot;` — which is the same claim the
+  new whole-document test makes, confirmed on the wire.
+- The health page serves both links, and the emoji name arrives whole in the
+  HTML part and broken between glyphs in the text part.
+
+One thing worth knowing for whoever runs it next, beyond the sixth date's note
+about rebuilding: the test that counted the document's tags passed with
+`strong` missing from its list, because the hostile fixture's movement is a
+standing warning and only a *development* is set in bold. Reading the served
+document is what found it. A test that enumerates what a renderer writes has
+to be built from an input that exercises every branch, or it enumerates the
+subset the fixture happened to reach.
+
+## What the seventh date's reviews found (Day 042)
+
+`/code-review high` over the whole range raised four, two of them real:
+
+- **`clusterWidth` read the presentation selector off the whole cluster**,
+  which short-circuited the rule directly above it. A rainbow flag is a white
+  flag *with* a selector joined to a rainbow, so the short-circuit answered two
+  columns for a pair a client that cannot compose the sequence draws in four —
+  an under-count, which is the one direction this module's own policy says it
+  does not err in. The selector is now asked of each joined part and the parts
+  are summed, so `👨‍👩‍👧` is six, `🏳️‍🌈` is four, and `⚠️` is still two.
+- **The break path segmented every word three times.** `unbreakableGroups`
+  walked the clusters and summed their widths, handed back the strings alone,
+  and the caller measured each piece again; `lineRoom` re-measured the prefix
+  per piece on top of that. The pieces now carry the number that was already
+  added up, and each prefix is measured once per wrap. A fixture digest renders
+  in 2.7ms rather than 3.6ms, which is not why it was done.
+
+The third was the emoji modifiers: `\p{Emoji_Presentation}` matches the skin
+tones, so a thumb and a tone measure four columns where a client that composes
+them draws two. That one was **kept**, because it is the same arithmetic the
+joined sequences get and for the same stated reason — the narrower of the two
+drawings is the one that overruns somebody's line — and the cost of being
+wrong this way is a name that wraps earlier than it had to. It is written down
+in `clusterWidth` now rather than left as a consequence nobody declared. The
+fourth was a doc comment reflowed past the file's own column, fixed in place.
+
+`/security-review` found nothing at its bar. What it checked is worth
+recording, because this day's surface is the one that most looks like it
+should have something: every interpolation in `html.ts` still goes through
+`escapeHtml` and the three new strings are module constants in content
+position; `lineText` — the one door free text enters a line by — is untouched,
+and U+00A0 is inside its `\s`, so the binding rule only ever sees separators
+the renderer itself wrote; and the cluster walk is a partition, so no
+character is dropped, duplicated or reordered on the way through the wrapper.
