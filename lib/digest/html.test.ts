@@ -492,6 +492,10 @@ describe("a message whose every value is markup", () => {
           clientName: HOSTILE,
           projectId: HOSTILE,
         }),
+        // A development, so the heading's `<strong>` is in the document the
+        // tags below are counted from: a line that is news is the one entry
+        // shape carrying an element the others do not.
+        movement: "raised" as const,
         verdict: HOSTILE,
         clause: HOSTILE,
         record: HOSTILE,
@@ -527,6 +531,7 @@ describe("a message whose every value is markup", () => {
       "meta",
       "ol",
       "p",
+      "strong",
       "title",
     ]);
   });
