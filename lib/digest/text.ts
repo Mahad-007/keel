@@ -54,14 +54,38 @@ const DIGEST_TEXT_CONTINUATION = `${DIGEST_TEXT_INDENT}  `;
 export const DIGEST_TEXT_WIDTH = 78;
 
 /**
+ * The space in front of a separator, which is not a place a line may break.
+ *
+ * A separator stands *between* two things, and a line that opens with one has
+ * lost the first of them: `wrapLines` breaks on spaces, so a heading whose
+ * project name ends two columns short of the width puts the middot at the head
+ * of the continuation, where four spaces of indent in front of it read as a
+ * bullet and the line reads as an item of some list. The break that was wanted
+ * is the one after the separator, which is still available.
+ *
+ * It is a no-break space rather than a rule in the wrapper, because which
+ * strings are separators is a fact about this message rather than about text:
+ * `wrapLines` is handed words and has no way to tell a middot standing between
+ * two names from a middot somebody typed in one.
+ *
+ * The HTML part writes it as `&nbsp;` and for the same reason — there, the
+ * client does the wrapping and the window it wraps to is unknown, so the
+ * narrow case the text part meets at one width the HTML part meets at many.
+ */
+const SEPARATOR_SPACE = "\u00a0";
+
+/**
  * What separates two things sharing a line: a middot with air around it.
  *
  * The heading's project and client as well as two figures, which is why it is
  * named for the job. `INLINE_SEPARATOR_HTML` is the same decision spelled as
  * an entity, and the two have to stay the same character: a reader with both
  * parts of the message must not find one punctuated differently.
+ *
+ * The air on the left is `SEPARATOR_SPACE`, so the middot cannot be left to
+ * open a line on its own.
  */
-export const INLINE_SEPARATOR = " · ";
+export const INLINE_SEPARATOR = `${SEPARATOR_SPACE}· `;
 
 /**
  * What separates the movement from the project it is about: an em dash.
@@ -70,8 +94,13 @@ export const INLINE_SEPARATOR = " · ";
  * the same three pieces, and `html.ts` has named its copy since the day it was
  * written. Spelled out here, this was the one separator in the message that
  * could be changed in one rendering and not the other.
+ *
+ * Bound to the movement in front of it like the middot, though the movement is
+ * a short label at the head of a line and no width wraps there. The two
+ * separators are one decision and a message punctuated by two rules is a
+ * message somebody will unify in whichever direction they read first.
  */
-export const HEADING_SEPARATOR = " — ";
+export const HEADING_SEPARATOR = `${SEPARATOR_SPACE}— `;
 
 /**
  * How many figures go on one line: three.

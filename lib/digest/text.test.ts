@@ -47,7 +47,7 @@ describe("figuresLine", () => {
     // Three bare numbers would be three figures nobody can identify, and the
     // one that matters is the second.
     expect(figuresLine(FIGURES.slice(0, 3))).toBe(
-      "Contracted $10,000.00 · Burned $12,000.00 · Logged 120h",
+      "Contracted $10,000.00\u00a0· Burned $12,000.00\u00a0· Logged 120h",
     );
   });
 
@@ -63,8 +63,8 @@ describe("figuresLine", () => {
 describe("figuresLines", () => {
   it("breaks six figures over two lines, on the seam between them", () => {
     expect(figuresLines(FIGURES)).toEqual([
-      "Contracted $10,000.00 · Burned $12,000.00 · Logged 120h",
-      "Consumed 120% · Delivered 25% · Gap 95 points",
+      "Contracted $10,000.00\u00a0· Burned $12,000.00\u00a0· Logged 120h",
+      "Consumed 120%\u00a0· Delivered 25%\u00a0· Gap 95 points",
     ]);
   });
 
@@ -89,7 +89,7 @@ describe("figuresLines", () => {
 describe("entryHeading", () => {
   it("numbers the line and leads with what has happened to it", () => {
     expect(entryHeading(fixtureLine("Site rebuild"), 1)).toBe(
-      "1. Newly flagged — Site rebuild · Harbour Co",
+      "1. Newly flagged\u00a0— Site rebuild\u00a0· Harbour Co",
     );
   });
 
@@ -105,7 +105,7 @@ describe("entryText", () => {
   const LINES = BLOCK.split("\n");
 
   it("leads with the heading, unindented", () => {
-    expect(LINES[0]).toBe("1. Newly flagged — Site rebuild · Harbour Co");
+    expect(LINES[0]).toBe("1. Newly flagged\u00a0— Site rebuild\u00a0· Harbour Co");
   });
 
   it("indents everything under it, so the block reads as one entry", () => {
@@ -119,11 +119,11 @@ describe("entryText", () => {
     // disagree with, no caveat, and no history — the movement clause above
     // has said that nobody has been told about it.
     expect(LINES.map((line) => line.trim())).toEqual([
-      "1. Newly flagged — Site rebuild · Harbour Co",
+      "1. Newly flagged\u00a0— Site rebuild\u00a0· Harbour Co",
       "Over scope. Burn has passed the contract value.",
       "Flagged for the first time, so nobody has been told about it yet.",
-      "Contracted $10,000.00 · Burned $12,000.00 · Logged 120h",
-      "Consumed 120% · Delivered 25% · Gap 95 points",
+      "Contracted $10,000.00\u00a0· Burned $12,000.00\u00a0· Logged 120h",
+      "Consumed 120%\u00a0· Delivered 25%\u00a0· Gap 95 points",
       "/projects/prj_raised",
     ]);
   });
@@ -537,7 +537,7 @@ describe("a name that is nothing a line can print", () => {
     );
 
     expect(heading).toBe(
-      `1. Already reported — ${UNNAMED_PROJECT} · ${UNNAMED_CLIENT}`,
+      `1. Already reported\u00a0— ${UNNAMED_PROJECT}\u00a0· ${UNNAMED_CLIENT}`,
     );
     expect(heading).not.toContain("  ");
   });

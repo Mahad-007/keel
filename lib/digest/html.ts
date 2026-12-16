@@ -259,7 +259,7 @@ export function figureHtml(figure: DigestFigure): string {
  * mangles the character, and the punctuation is the half of that this module
  * can do anything about.
  */
-export const INLINE_SEPARATOR_HTML = " &middot; ";
+export const INLINE_SEPARATOR_HTML = "&nbsp;&middot; ";
 
 /**
  * All six figures of one entry, on one wrapping line.
@@ -277,7 +277,7 @@ export function figuresHtml(figures: readonly DigestFigure[]): string {
 }
 
 /** What separates the movement from the project it is about. */
-export const HEADING_SEPARATOR_HTML = " &mdash; ";
+export const HEADING_SEPARATOR_HTML = "&nbsp;&mdash; ";
 
 /**
  * A link: the address in the attribute, the words between the tags.

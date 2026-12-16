@@ -97,11 +97,15 @@ describe("the punctuation the two renderings share", () => {
   const ENTITIES: Record<string, string> = {
     "·": "&middot;",
     "—": "&mdash;",
+    "\u00a0": "&nbsp;",
   };
 
   /** One renderer's separator spelled the way the other one spells it. */
   function asEntities(separator: string): string {
-    return separator.replace(/[·—]/g, (character) => ENTITIES[character]);
+    return separator.replace(
+      /[·—\u00a0]/g,
+      (character) => ENTITIES[character],
+    );
   }
 
   it("separates a heading's parts with the same characters in both", () => {
@@ -112,8 +116,32 @@ describe("the punctuation the two renderings share", () => {
   });
 
   it("puts the same punctuation around a real heading in both parts", () => {
-    expect(RENDERED.text).toContain("Site rebuild · Harbour Co");
-    expect(RENDERED.html).toContain("Site rebuild</a> &middot; Harbour Co");
+    expect(RENDERED.text).toContain("Site rebuild\u00a0· Harbour Co");
+    expect(RENDERED.html).toContain(
+      "Site rebuild</a>&nbsp;&middot; Harbour Co",
+    );
+  });
+
+  it("leaves no line in either part opening with a separator", () => {
+    // The space in front of a separator is the one that may not become a
+    // break. In the text part the break is this renderer's, and a heading
+    // whose project name ends two columns short of the width is where it used
+    // to fall: "    · Portside Developments" — four spaces of indent and a
+    // middot, which reads as an item of a list nobody wrote.
+    const RUN = renderDigest({
+      ...DIGEST,
+      entries: [
+        fixtureEntry({
+          projectName: `Harbour ${"x".repeat(47)}`,
+          clientName: "Portside Developments Limited",
+        }),
+      ],
+    });
+
+    for (const line of RUN.text.split("\n")) {
+      expect(line.trimStart().startsWith("·")).toBe(false);
+      expect(line.trimStart().startsWith("—")).toBe(false);
+    }
   });
 
   it("binds a label to its figure in one part and writes it in the other", () => {
