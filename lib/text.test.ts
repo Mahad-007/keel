@@ -117,6 +117,15 @@ describe("wrapLines without prefixes", () => {
     expect(wrapLines("🚢", 1, { breakLongWords: true })).toEqual(["🚢"]);
   });
 
+  it("leaves a cluster wider than the width whole, however many columns", () => {
+    // Six columns of family in a line of two. There is no break inside it
+    // that is not a mangling, so the line overruns and the message stays
+    // readable — the same answer the one wide character gets.
+    const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}";
+
+    expect(wrapLines(family, 2, { breakLongWords: true })).toEqual([family]);
+  });
+
   it("fits a kana word by its columns, which is twice its length", () => {
     const word = "\u30cf\u30fc\u30d0\u30fc";
 
