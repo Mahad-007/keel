@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   characterWidth,
+  graphemes,
   joinBlocks,
   joinLines,
   lineText,
@@ -239,6 +240,44 @@ describe("wrapLines with prefixes", () => {
     expect(wrapLines("", 10, { firstPrefix: "  ", restPrefix: "  " })).toEqual([
       "",
     ]);
+  });
+});
+
+describe("graphemes", () => {
+  it("gives back one cluster per character of ordinary text", () => {
+    expect(graphemes("Site rebuild")).toEqual([..."Site rebuild"]);
+  });
+
+  it("keeps a letter and the accent drawn on it together", () => {
+    // "Phượng" written with the accents as separate characters: eight code
+    // points, six things a reader sees.
+    expect(graphemes("Phu\u031b\u01a1\u0323ng")).toEqual([
+      "P",
+      "h",
+      "u\u031b",
+      "\u01a1\u0323",
+      "n",
+      "g",
+    ]);
+  });
+
+  it("keeps a consonant and its vowel sign together", () => {
+    expect(graphemes("\u0915\u093f\u0915\u093f")).toEqual([
+      "\u0915\u093f",
+      "\u0915\u093f",
+    ]);
+  });
+
+  it("keeps a hangul syllable written out as its jamo together", () => {
+    expect(graphemes("\u1112\u1161\u11ab")).toEqual(["\u1112\u1161\u11ab"]);
+  });
+
+  it("counts an astral character once rather than as its two halves", () => {
+    expect(graphemes("\u{1f6a2}\u{1f6a2}")).toEqual(["\u{1f6a2}", "\u{1f6a2}"]);
+  });
+
+  it("gives nothing back for the empty string", () => {
+    expect(graphemes("")).toEqual([]);
   });
 });
 
