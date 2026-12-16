@@ -570,8 +570,17 @@ export function wrapLines(
 
   if (!(Number.isFinite(width) && width >= 1)) return [prefixed(text)];
 
-  /** The room on the line being filled, which is the next one to be pushed. */
-  const room = () => lineRoom(width, prefix());
+  /**
+   * The room on the line being filled, which is the next one to be pushed.
+   *
+   * Both answers are taken once rather than per call. There are two prefixes
+   * and they do not change, and the alternative is measuring one of them again
+   * for every word of every line — and, where a word is being broken, for
+   * every piece of it.
+   */
+  const firstRoom = lineRoom(width, firstPrefix);
+  const restRoom = lineRoom(width, restPrefix);
+  const room = () => (lines.length === 0 ? firstRoom : restRoom);
 
   const flush = () => {
     lines.push(prefixed(current));
