@@ -480,6 +480,51 @@ describe("a studio whose names are not latin", () => {
   });
 });
 
+describe("a studio whose names hold emoji", () => {
+  /** A family, which is three pictographs and two joiners. */
+  const FAMILY = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}";
+
+  it("holds the width over a name of symbols a block does not name", () => {
+    // A star is one character, two columns and in none of the wide blocks:
+    // measured by its characters this heading fits, and drawn it is half
+    // again as wide as the message.
+    const starred = fixtureEntryReading({
+      projectName: "\u2b50".repeat(30),
+      clientName: "\u2705".repeat(10),
+    });
+
+    for (const line of entryText(starred, 1).split("\n")) {
+      expect(textWidth(line)).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+  });
+
+  it("holds the width over a name whose emoji is asked for by a selector", () => {
+    const warned = fixtureEntryReading({
+      projectName: `${"\u26a0\ufe0f".repeat(25)} rebuild`,
+    });
+
+    for (const line of entryText(warned, 1).split("\n")) {
+      expect(textWidth(line)).toBeLessThanOrEqual(DIGEST_TEXT_WIDTH);
+    }
+  });
+
+  it("never breaks a joined sequence in a name across two lines", () => {
+    // A name of ten families and no space to break at. Every line of it is
+    // broken by this renderer rather than by a client, and none of the breaks
+    // may fall inside one of them.
+    const joined = fixtureEntryReading({ projectName: FAMILY.repeat(10) });
+    const lines = entryText(joined, 1).split("\n");
+
+    for (const line of lines) {
+      expect(line.endsWith("\u200d")).toBe(false);
+      expect(line.trimStart().startsWith("\u200d")).toBe(false);
+    }
+    expect(lines.map((line) => line.trim()).join("")).toContain(
+      FAMILY.repeat(10),
+    );
+  });
+});
+
 describe("a name that is nothing a line can print", () => {
   it("names both sides of the separator, whatever the column held", () => {
     // `requiredText` trims and insists on something, and `trim` leaves U+0085
