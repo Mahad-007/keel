@@ -170,3 +170,48 @@ export function describeStanding(delivered: boolean): string | null {
   if (delivered) return null;
   return "Still open, so this can grow";
 }
+
+/**
+ * One row of the attribution table, already in words.
+ *
+ * Every cell is a string by the time it reaches the markup, for the reason
+ * `RollupRow` gives: two of them are sometimes a sentence rather than a figure
+ * — "No rate set", "All of it" — and a component deciding that per cell would
+ * be making the same judgement in two places with no test over either.
+ *
+ * The id travels with the row as its key. Two deliverables can share a title —
+ * "Revision round" twice is ordinary — so keying on the title would make React
+ * reuse the wrong row the moment the ranking moved one of them.
+ */
+export type OverageRow = {
+  readonly deliverableId: string;
+  readonly title: string;
+  /** The estimate and the logged total the overrun was derived from. */
+  readonly working: string;
+  /** What an unfinished line adds to its figures, or null when it is done. */
+  readonly standing: string | null;
+  readonly over: string;
+  readonly cost: string;
+  /** This line's part of the overrun, or null where there is none to take. */
+  readonly share: string | null;
+};
+
+/**
+ * One ranked line as the table shows it.
+ *
+ * The rate is a separate argument rather than a field on the line, because it
+ * is a fact about the project and not about the deliverable — one rate priced
+ * every row, and a rate per line would invite a caller to believe otherwise.
+ * It is the attribution that carries it, which is where the panel gets it from.
+ */
+export function overageRow(line: OverageLine, rate: EffectiveRate): OverageRow {
+  return {
+    deliverableId: line.deliverableId,
+    title: line.title,
+    working: describeOverrunWorking(line),
+    standing: describeStanding(line.delivered),
+    over: describeOverBy(line.overrunMinutes),
+    cost: describeOverrunCost(line.overrunCents, rate),
+    share: describeOverageShare(line.share),
+  };
+}
