@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { RunningTimerWithProject } from "@/lib/data/active-timers";
 import type { TimeEntry } from "@/lib/db/schema";
+import type { EffectiveRate } from "@/lib/rates";
 import { deliverableOptions } from "@/lib/time/attribution";
 import { INITIAL_LOG_TIME_STATE, type LogTimeState } from "@/lib/time/form";
 import {
@@ -13,6 +14,7 @@ import { rollUpProject, type RolledUpDeliverable } from "@/lib/time/rollup";
 import { TIMESHEET_PATH } from "@/lib/time/week-query";
 
 import { LogTimeForm } from "./log-time-form";
+import { OveragePanel } from "./overage-panel";
 import { TimeList } from "./time-list";
 import { TimeRollupPanel } from "./time-rollup";
 import { TimerSection } from "./timer-section";
@@ -38,6 +40,7 @@ export function TimePanel({
   deliverables,
   entries,
   runningTimer,
+  rate,
   now,
 }: {
   projectId: string;
@@ -60,6 +63,17 @@ export function TimePanel({
    * tab cannot start its own.
    */
   runningTimer: RunningTimerWithProject | null;
+  /**
+   * What an hour on this project is worth, resolved from the project's
+   * override and its client's default. The rollup's overrun is priced at it,
+   * which is the only money figure on this tab.
+   *
+   * Resolved by the page rather than here, for the reason the queries are: one
+   * place in the app decides what a project's rate is, and the panel that
+   * prices an overrun should not be a second opinion about what a NULL
+   * override means.
+   */
+  rate: EffectiveRate;
   /** When the page was rendered, for the clock's opening elapsed figure. */
   now: Date;
 }) {
@@ -127,6 +141,13 @@ export function TimePanel({
         options={deliverableOptions(offered)}
       />
       <TimeRollupPanel rollup={rollup} />
+      {/*
+        Directly under the rollup, because it is a second reading of the same
+        figures: the table above says how every line is doing, and this says
+        which of them consumed the overrun and in what order. It draws nothing
+        at all on a project inside its estimates.
+      */}
+      <OveragePanel rollup={rollup} rate={rate} />
       {/*
         The record, under a heading of its own. A rule above it rather than more
         space, because the form and the list are two different things to be

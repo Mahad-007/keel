@@ -18,6 +18,7 @@ import {
 } from "@/lib/data/scope-snapshots";
 import { utcCalendarDate } from "@/lib/dates";
 import { parseProjectTabParam } from "@/lib/projects/detail";
+import { resolveJoinedRate } from "@/lib/rates";
 import { PROJECT_TAB_LABELS } from "@/lib/projects/tabs";
 import { chosenSnapshot, readSnapshotParam } from "@/lib/snapshots/selection";
 import { NO_TIME_LOGGED } from "@/lib/time/rollup";
@@ -225,6 +226,7 @@ export default async function ProjectPage({
             deliverables={deliverables}
             entries={timeEntries}
             runningTimer={runningTimer}
+            rate={resolveJoinedRate(project)}
             now={now}
           />
         ) : (
