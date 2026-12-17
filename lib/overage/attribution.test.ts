@@ -11,8 +11,11 @@ import {
 
 import {
   absorbedTotalMinutes,
+  accountedShare,
   attributeOverage,
+  hasOverage,
   overrunTotalMinutes,
+  unaccountedMinutes,
   unsizedTotalMinutes,
 } from "./attribution";
 
@@ -277,5 +280,102 @@ describe("attributeOverage", () => {
     const attributed = attributeOverage(rolledUp([]), AT_150);
     expect(attributed.lines).toEqual([]);
     expect(attributed.lineCount).toBe(0);
+  });
+});
+
+describe("hasOverage", () => {
+  const over = rolled({ loggedMinutes: 900, estimatedMinutes: 240 });
+  const under = rolled({ loggedMinutes: 60, estimatedMinutes: 240 });
+
+  it("is true once one line has gone past its estimate", () => {
+    expect(hasOverage(attributeOverage(rolledUp([over, under]), AT_150))).toBe(
+      true,
+    );
+  });
+
+  it("is false on a project inside every estimate it holds", () => {
+    expect(hasOverage(attributeOverage(rolledUp([under]), AT_150))).toBe(false);
+  });
+
+  it("is false when the only time logged is against no line", () => {
+    const attributed = attributeOverage(
+      rolledUp([], {
+        unattributed: { entryCount: 1, loggedMinutes: 330, billableMinutes: 330 },
+      }),
+      AT_150,
+    );
+    expect(hasOverage(attributed)).toBe(false);
+  });
+
+  it("is true on an unrated project, which still overran its estimates", () => {
+    expect(hasOverage(attributeOverage(rolledUp([over]), UNRATED))).toBe(true);
+  });
+});
+
+describe("unaccountedMinutes", () => {
+  const over = rolled({ loggedMinutes: 900, estimatedMinutes: 240 });
+  const unsized = rolled({ loggedMinutes: 450, estimatedMinutes: 0 });
+
+  it("adds the unsized lines to the time against no line at all", () => {
+    const attributed = attributeOverage(
+      rolledUp([over, unsized], {
+        unattributed: { entryCount: 1, loggedMinutes: 120, billableMinutes: 120 },
+      }),
+      AT_150,
+    );
+    expect(unaccountedMinutes(attributed)).toBe(570);
+  });
+
+  it("counts the minutes the rollup could not place against a line", () => {
+    const attributed = attributeOverage(
+      rolledUp([over], { unmatchedMinutes: 45 }),
+      AT_150,
+    );
+    expect(unaccountedMinutes(attributed)).toBe(45);
+  });
+
+  it("is nothing when every line is sized and every entry attributed", () => {
+    expect(unaccountedMinutes(attributeOverage(rolledUp([over]), AT_150))).toBe(
+      0,
+    );
+  });
+});
+
+describe("accountedShare", () => {
+  const over = rolled({ loggedMinutes: 900, estimatedMinutes: 240 });
+
+  it("is all of it when the ranking explains the whole overrun", () => {
+    expect(accountedShare(attributeOverage(rolledUp([over]), AT_150))).toBe(1);
+  });
+
+  it("falls as the unsized hours grow", () => {
+    const unsized = rolled({ loggedMinutes: 660, estimatedMinutes: 0 });
+    expect(
+      accountedShare(attributeOverage(rolledUp([over, unsized]), AT_150)),
+    ).toBe(0.5);
+  });
+
+  it("does not count the estimate a line saved as something explained", () => {
+    const under = rolled({ loggedMinutes: 0, estimatedMinutes: 660 });
+    expect(
+      accountedShare(attributeOverage(rolledUp([over, under]), AT_150)),
+    ).toBe(1);
+  });
+
+  it("is nothing explained when the whole of it is unattributed", () => {
+    const attributed = attributeOverage(
+      rolledUp([], {
+        unattributed: { entryCount: 1, loggedMinutes: 330, billableMinutes: 330 },
+      }),
+      AT_150,
+    );
+    expect(accountedShare(attributed)).toBe(0);
+  });
+
+  it("is withheld when nothing went beyond the estimates", () => {
+    const under = rolled({ loggedMinutes: 60, estimatedMinutes: 240 });
+    expect(
+      accountedShare(attributeOverage(rolledUp([under]), AT_150)),
+    ).toBeNull();
   });
 });
