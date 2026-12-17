@@ -46,3 +46,27 @@ export function overrunMinutes(varianceMinutes: number | null): number {
   if (varianceMinutes === null) return 0;
   return Math.max(0, varianceMinutes);
 }
+
+/**
+ * How much of its estimate one line did not need, in whole minutes, floored at
+ * nought.
+ *
+ * The other half of the same variance, with its sign turned round so both
+ * halves are quantities rather than directions. A line eighty minutes under
+ * reads eighty here and nought above, and no line is ever both.
+ *
+ * It is reported for one reason: an overrun of forty hours against a project
+ * that saved thirty elsewhere is a different engagement from one that saved
+ * nothing, and the ranking cannot say so because the saving does not belong to
+ * any of the lines in it. Without this figure a reader would set the ranked
+ * total against the project's own variance, find them disagreeing, and have
+ * nothing on screen to explain the gap.
+ *
+ * What it is *not* is a credit to spend. An hour unspent on a line still open
+ * is an hour that line may yet need — `delivered` is the column that tells
+ * those two apart, and the words module is where that distinction is drawn.
+ */
+export function absorbedMinutes(varianceMinutes: number | null): number {
+  if (varianceMinutes === null) return 0;
+  return Math.max(0, -varianceMinutes);
+}
