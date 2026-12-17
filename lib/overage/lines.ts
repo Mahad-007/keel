@@ -70,3 +70,43 @@ export function absorbedMinutes(varianceMinutes: number | null): number {
   if (varianceMinutes === null) return 0;
   return Math.max(0, -varianceMinutes);
 }
+
+/**
+ * What this file reads of a line: the two minute figures, and nothing else.
+ *
+ * A `DeliverableRollup` satisfies it as it stands, which is the point — the
+ * split below is taken off the rollup the table above it was drawn from, so
+ * the minutes in the ranking and the minutes in the rollup's variance column
+ * cannot be two different reads of the time list.
+ *
+ * Narrowed rather than taking the rollup whole because a test for an unsized
+ * line should be two fields, not nine of which seven are decoration.
+ */
+export type MeasuredLine = Pick<
+  DeliverableRollup,
+  "loggedMinutes" | "varianceMinutes"
+>;
+
+/**
+ * The hours against a line nobody sized, in whole minutes.
+ *
+ * Every minute of them, not a part: there is no estimate to take off, so there
+ * is no way to say which of these minutes were the plan and which were the
+ * overage. A line nobody sized that took three weeks may be three weeks of
+ * necessary work, and it may be the thing that sank the engagement; the scope
+ * list does not say, and this file will not guess.
+ *
+ * Nought on a line that has an estimate, however badly the estimate is doing.
+ * That line's figure is its overrun, and counting its hours here as well would
+ * be the same work in two buckets.
+ *
+ * The figure exists because the alternative is worse. Leaving unsized lines
+ * out entirely would hand a reader a ranking that accounts for four hours of a
+ * project forty hours over, with nothing saying where the other thirty-six
+ * went — and the honest answer is that the scope list cannot say, which is a
+ * sentence worth printing.
+ */
+export function unsizedMinutes(line: MeasuredLine): number {
+  if (line.varianceMinutes !== null) return 0;
+  return line.loggedMinutes;
+}
