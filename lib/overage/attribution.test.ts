@@ -15,6 +15,7 @@ import {
   attributeOverage,
   hasOverage,
   overrunTotalMinutes,
+  reconciledVarianceMinutes,
   unaccountedMinutes,
   unsizedTotalMinutes,
 } from "./attribution";
@@ -377,5 +378,70 @@ describe("accountedShare", () => {
     expect(
       accountedShare(attributeOverage(rolledUp([under]), AT_150)),
     ).toBeNull();
+  });
+});
+
+describe("reconciledVarianceMinutes", () => {
+  it("matches the rollup's own variance on a project that went over", () => {
+    const rollup = rolledUp([
+      rolled({ loggedMinutes: 900, estimatedMinutes: 240 }),
+      rolled({ loggedMinutes: 300, estimatedMinutes: 240 }),
+    ]);
+    expect(reconciledVarianceMinutes(attributeOverage(rollup, AT_150))).toBe(
+      rollup.varianceMinutes,
+    );
+  });
+
+  it("matches it where the lines that saved cancel the lines that overran", () => {
+    const rollup = rolledUp([
+      rolled({ loggedMinutes: 900, estimatedMinutes: 240 }),
+      rolled({ loggedMinutes: 0, estimatedMinutes: 660 }),
+    ]);
+    expect(rollup.varianceMinutes).toBe(0);
+    expect(reconciledVarianceMinutes(attributeOverage(rollup, AT_150))).toBe(0);
+  });
+
+  it("matches it with unsized lines and unattributed time in the mix", () => {
+    const rollup = rolledUp(
+      [
+        rolled({ loggedMinutes: 900, estimatedMinutes: 240 }),
+        rolled({ loggedMinutes: 450, estimatedMinutes: 0 }),
+        rolled({ loggedMinutes: 60, estimatedMinutes: 240 }),
+      ],
+      {
+        unattributed: { entryCount: 2, loggedMinutes: 120, billableMinutes: 90 },
+      },
+    );
+    expect(reconciledVarianceMinutes(attributeOverage(rollup, AT_150))).toBe(
+      rollup.varianceMinutes,
+    );
+  });
+
+  it("matches it on a project under every estimate it holds", () => {
+    const rollup = rolledUp([
+      rolled({ loggedMinutes: 60, estimatedMinutes: 240 }),
+    ]);
+    expect(rollup.varianceMinutes).toBe(-180);
+    expect(reconciledVarianceMinutes(attributeOverage(rollup, AT_150))).toBe(
+      -180,
+    );
+  });
+
+  it("counts the unmatched minutes the project total already holds", () => {
+    const rollup = rolledUp(
+      [rolled({ loggedMinutes: 900, estimatedMinutes: 240 })],
+      { loggedMinutes: 945, unmatchedMinutes: 45 },
+    );
+    expect(reconciledVarianceMinutes(attributeOverage(rollup, AT_150))).toBe(
+      rollup.varianceMinutes,
+    );
+  });
+
+  it("is what has been spent against nothing when no line is estimated", () => {
+    const rollup = rolledUp([rolled({ loggedMinutes: 450, estimatedMinutes: 0 })]);
+    expect(rollup.varianceMinutes).toBeNull();
+    expect(reconciledVarianceMinutes(attributeOverage(rollup, AT_150))).toBe(
+      450,
+    );
   });
 });
