@@ -152,3 +152,21 @@ export function describeOverrunWorking(
     line.loggedMinutes,
   )}`;
 }
+
+/**
+ * What an unfinished line adds to its own figures.
+ *
+ * The one thing a row cannot say with numbers: an overrun on a delivered line
+ * is what it cost, and an overrun on a line still open is what it has cost *so
+ * far*. The same eight hours, and a reader deciding whether to raise a change
+ * order needs to know which they are holding — the open one is still spending.
+ *
+ * Nothing at all on a finished line, rather than "Delivered". The rows are
+ * mostly open, so a note on every one of those is a note on most of the table
+ * and the word a reader would be scanning for is the exception. Saying it only
+ * where it changes the reading keeps it worth reading.
+ */
+export function describeStanding(delivered: boolean): string | null {
+  if (delivered) return null;
+  return "Still open, so this can grow";
+}
