@@ -450,3 +450,36 @@ export function unattributedFigure(
     note: "Logged against the project itself, so there is no line to hold it against. Attributing entries as they are logged is what keeps this figure small.",
   };
 }
+
+/**
+ * The panel's figures, in the order they are read.
+ *
+ * The overrun first, because it is the answer. Then the three buckets it
+ * cannot speak for, each only when it holds something: a row reading "None"
+ * states a fact, and three of them under every clean project would teach a
+ * reader to stop looking at the column — the headline's own note already says
+ * the ranking accounts for all of it in exactly that case, which is the same
+ * news in the place somebody is already reading.
+ *
+ * The order among the three is by how much a reader can do about them:
+ * unspent estimate explains the arithmetic, unsized lines are a thing to go and
+ * fix, and time against no deliverable is a habit to change. None of the three
+ * is a defect, which is why they are figures rather than caveats.
+ *
+ * One array rather than four calls from the panel, so the order is a decision
+ * made once in the place that explains it — the arrangement `rollupFigures`
+ * and `scopeSummaryFigures` keep, and these render through the same row.
+ */
+export function overageFigures(
+  attribution: OverageAttribution,
+): PanelFigure[] {
+  const figures = [overrunFigure(attribution)];
+  if (attribution.absorbedMinutes > 0) {
+    figures.push(absorbedFigure(attribution));
+  }
+  if (attribution.unsizedMinutes > 0) figures.push(unsizedFigure(attribution));
+  if (attribution.unattributedMinutes > 0) {
+    figures.push(unattributedFigure(attribution));
+  }
+  return figures;
+}
