@@ -588,9 +588,19 @@ export function describeInvertedRate(
  *
  * Time attributed to a line this page was not given — the scope list and the
  * time list read a moment apart, with a deliverable added or dropped between
- * them. It should never happen, and when it does every figure on this panel is
- * short by that much with nothing on screen saying why, which is worse than the
- * stale read that caused it: a reader would conclude the arithmetic is wrong.
+ * them. It should never happen, and when it does the minutes are in no bucket
+ * here at all: not an overrun, because there is no estimate they were measured
+ * against; not unsized, because the line they point at is not on this list; not
+ * unattributed, because they do have a line. They are in the project's logged
+ * total on the rollup above and nowhere on this panel, so without a sentence
+ * the figures are simply short by that much — which is worse than the stale
+ * read that caused it, because a reader would conclude the arithmetic is wrong.
+ *
+ * It says exactly that, rather than claiming the figures hold them. The
+ * reconciliation does count them — they are in the share the headline admits it
+ * cannot explain, and in the net the unspent figure quotes — but no figure a
+ * reader can see has them in its value, and a caveat that said otherwise would
+ * send somebody looking for a number that is not there.
  *
  * It says to reload, because reloading is the fix and there is no other move.
  * Nothing is broken in the data; the next render will have both lists from the
@@ -604,7 +614,7 @@ export function describeStrayTime(
   if (attribution.unmatchedMinutes === 0) return null;
   return `${formatMinutes(
     attribution.unmatchedMinutes,
-  )} is attributed to a deliverable this page does not have, so it is counted in the figures above and in none of the rows. The scope list and the time list were read a moment apart; reloading should settle it.`;
+  )} is attributed to a deliverable this page does not have, so no figure above holds it and no row below accounts for it — the logged total on the rollup is the only figure on this tab that still includes it. The scope list and the time list were read a moment apart; reloading should settle it.`;
 }
 
 /**

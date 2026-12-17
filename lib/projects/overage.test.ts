@@ -400,6 +400,12 @@ describe("describeStrayTime", () => {
     expect(warning).toContain("reloading should settle it");
   });
 
+  it("does not claim a figure on this panel holds them", () => {
+    const warning = describeStrayTime(attributed({ unmatchedMinutes: 45 }));
+    expect(warning).toContain("no figure above holds it");
+    expect(warning).toContain("the logged total on the rollup");
+  });
+
   it("says nothing on the ordinary project, where there are none", () => {
     expect(describeStrayTime(attributed())).toBeNull();
   });
