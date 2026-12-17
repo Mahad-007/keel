@@ -12,11 +12,14 @@ import {
   describeOverrunWorking,
   describeStanding,
   absorbedFigure,
+  describeBackwardsEstimates,
+  describeStrayTime,
   describeOverageTable,
   describeOverallStanding,
   describeSupportingMinutes,
   NOTHING_IN_IT_LABEL,
   overageFigures,
+  overageProblems,
   overageRow,
   overrunFigure,
   unattributedFigure,
@@ -366,5 +369,52 @@ describe("describeOverageTable", () => {
     expect(describeOverageTable(attributed({ lineCount: 9 }))).toContain(
       "Worst first, by how far each line ran past its estimate",
     );
+  });
+});
+
+describe("describeBackwardsEstimates", () => {
+  it("warns that the ranking may be led by a line nobody touched", () => {
+    const warning = describeBackwardsEstimates(
+      attributed({ negativeEstimateCount: 1 }),
+    );
+    expect(warning).toContain("One deliverable has an estimate below zero");
+    expect(warning).toContain("may be led by a line nobody has worked on");
+  });
+
+  it("counts more than one of them, with the verb moved", () => {
+    expect(
+      describeBackwardsEstimates(attributed({ negativeEstimateCount: 2 })),
+    ).toContain("2 deliverables have an estimate below zero");
+  });
+
+  it("says nothing about a scope list with no such row", () => {
+    expect(describeBackwardsEstimates(attributed())).toBeNull();
+  });
+});
+
+describe("describeStrayTime", () => {
+  it("names the hours the page has no row for, and says to reload", () => {
+    const warning = describeStrayTime(attributed({ unmatchedMinutes: 45 }));
+    expect(warning).toContain("45m is attributed to a deliverable this page");
+    expect(warning).toContain("reloading should settle it");
+  });
+
+  it("says nothing on the ordinary project, where there are none", () => {
+    expect(describeStrayTime(attributed())).toBeNull();
+  });
+});
+
+describe("overageProblems", () => {
+  it("is empty on a project with nothing wrong with its figures", () => {
+    expect(overageProblems(attributed())).toEqual([]);
+  });
+
+  it("puts the backwards estimate before the stray time", () => {
+    const problems = overageProblems(
+      attributed({ negativeEstimateCount: 1, unmatchedMinutes: 45 }),
+    );
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toContain("below zero");
+    expect(problems[1]).toContain("45m");
   });
 });
