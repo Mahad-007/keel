@@ -3,6 +3,7 @@ import { formatCents } from "@/lib/money";
 import { formatMinutes } from "@/lib/minutes";
 import {
   accountedShare,
+  reconciledVarianceMinutes,
   type OverageAttribution,
 } from "@/lib/overage/attribution";
 import type { OverageLine } from "@/lib/overage/lines";
@@ -338,4 +339,33 @@ export function overrunFigure(
     value: describeOverBy(attribution.overrunMinutes),
     note: accounted === null ? working : `${working} ${accounted}`,
   };
+}
+
+/**
+ * Where the project stands against its estimates once every bucket is
+ * counted, in words.
+ *
+ * The figure a reader will reach for to check this panel against the rollup
+ * above it, and the reason it is built from `reconciledVarianceMinutes` rather
+ * than quoted: the sum of the four buckets *is* the rollup's variance, so a
+ * sentence built this way cannot drift from the table a reader is holding it
+ * against. Quoting the rollup's own figure would be the same number by a route
+ * that could come apart.
+ *
+ * Three readings, because the net is not always over. A project eleven hours
+ * over on one line and thirteen under on another is, overall, two hours inside
+ * its estimates — and saying so is the honest frame for the ranking rather
+ * than a contradiction of it. The line still overran; the engagement absorbed
+ * it.
+ *
+ * The sign is taken off before formatting, because the direction is in the
+ * word — a reader scanning for "-2h" would read it as a deficit.
+ */
+export function describeOverallStanding(
+  attribution: OverageAttribution,
+): string {
+  const net = reconciledVarianceMinutes(attribution);
+  if (net > 0) return `${formatMinutes(net)} over its estimates`;
+  if (net < 0) return `${formatMinutes(-net)} inside its estimates`;
+  return "exactly on its estimates";
 }
