@@ -483,3 +483,43 @@ export function overageFigures(
   }
   return figures;
 }
+
+/**
+ * The line above the table: how much of the scope list is in it, and what
+ * order it is in.
+ *
+ * The count first, because it is the figure that frames everything under it.
+ * Two lines of nineteen going over is an engagement with two problems; eleven
+ * of nineteen is an engagement whose estimates were written in an afternoon,
+ * and the top row means something different in each case.
+ *
+ * Then the order, stated rather than left to be inferred. A reader who does not
+ * know a table is sorted will read the first row as the first row rather than
+ * as the worst, and this is the one table in the app that *is* sorted — the
+ * rollup next door deliberately keeps the agreed order, which makes saying so
+ * here more necessary rather than less.
+ *
+ * Why the order is in minutes is worth the clause it costs: a reader looking at
+ * a money column and a ranking will assume the ranking follows the money, and
+ * on an unrated project every one of those amounts is missing while the order
+ * still holds.
+ *
+ * The scope list of one gets its own sentence. "One of the 1 deliverables" is
+ * the kind of phrasing that makes a reader distrust everything around it.
+ */
+export function describeOverageTable(
+  attribution: OverageAttribution,
+): string {
+  const order =
+    "Worst first, by how far each line ran past its estimate — the order is in hours, so it reads the same way on a project with no rate.";
+  const over = attribution.lines.length;
+
+  if (attribution.lineCount === 1) {
+    return `The only deliverable on the scope list has gone past what it was sized at. ${order}`;
+  }
+  const counted =
+    over === 1
+      ? `One of the ${attribution.lineCount} deliverables on the scope list has gone past what it was sized at.`
+      : `${over} of the ${attribution.lineCount} deliverables on the scope list have gone past what they were sized at.`;
+  return `${counted} ${order}`;
+}
