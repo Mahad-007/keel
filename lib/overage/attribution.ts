@@ -212,3 +212,27 @@ export function attributeOverage(
     negativeEstimateCount: negativeEstimateCount(rollup.lines),
   };
 }
+
+/**
+ * Whether there is an overage to attribute at all.
+ *
+ * Asked of the gross overrun rather than of the ranking, though the two always
+ * agree: the total is the figure every share is taken against, so a project
+ * with a total of nought has no ranking to draw and no denominator to draw it
+ * with. Stating it on the total says which of those two facts is the cause.
+ *
+ * A project inside every estimate has no overage, which is not a thing to
+ * announce — the rollup above already shows each line comfortably under, and a
+ * panel headed "Where the overage went" with a sentence saying there isn't one
+ * is a box that costs a reader a scroll to dismiss. The panel appears with the
+ * first line that goes over.
+ *
+ * Note that it says nothing about the contract. A project can be over every
+ * estimate it holds and still inside the price it was sold for — that is an
+ * engagement whose estimates were optimistic and whose quote had margin in it,
+ * and the ranking is exactly as worth reading there as anywhere. The money
+ * question is `lib/burn.ts`'s and this one is about the estimates.
+ */
+export function hasOverage(attribution: OverageAttribution): boolean {
+  return attribution.overrunMinutes > 0;
+}
