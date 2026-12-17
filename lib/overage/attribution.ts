@@ -38,6 +38,7 @@ import {
   absorbedMinutes,
   overrunMinutes,
   overageLine,
+  overageShare,
   unsizedMinutes,
   type OverageLine,
 } from "./lines";
@@ -258,5 +259,33 @@ export function unaccountedMinutes(attribution: OverageAttribution): number {
     attribution.unsizedMinutes +
     attribution.unattributedMinutes +
     attribution.unmatchedMinutes
+  );
+}
+
+/**
+ * How much of the time beyond the estimates the ranking actually accounts for,
+ * as a fraction of one.
+ *
+ * The figure that says how far to trust the table. Eleven hours attributed out
+ * of twelve is a ranking that answers the question; eleven out of fifty is a
+ * ranking of a fifth of the problem, and a reader who is not told which of
+ * those they are holding will act on the top row either way.
+ *
+ * The denominator is the attributable and the unaccountable together — every
+ * minute this project spent that no estimate covered. The absorbed figure is
+ * not in it: an hour a line did not need is not time anybody spent, and putting
+ * it in the denominator would make a project with cautious estimates look
+ * better accounted for the more of them it overshot.
+ *
+ * Null when there is nothing beyond the estimates at all, by the same rule as
+ * every other share here: nothing to take a share of is an absence, and nought
+ * would read as a ranking that explains none of it.
+ */
+export function accountedShare(
+  attribution: OverageAttribution,
+): number | null {
+  return overageShare(
+    attribution.overrunMinutes,
+    attribution.overrunMinutes + unaccountedMinutes(attribution),
   );
 }
