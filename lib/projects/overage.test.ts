@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { UNRATED, type EffectiveRate } from "@/lib/rates";
 
 import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
-import { describeOverBy, describeOverrunCost } from "./overage";
+import {
+  describeOverageShare,
+  describeOverBy,
+  describeOverrunCost,
+  WHOLE_OVERRUN_LABEL,
+} from "./overage";
 
 /** A rate set on the project itself, which is the common case in these tests. */
 const AT_150: EffectiveRate = { cents: 15_000, source: "project" };
@@ -41,5 +46,27 @@ describe("describeOverrunCost", () => {
     expect(describeOverrunCost(400_000, { cents: 20_000, source: "client" })).toBe(
       "$4,000.00",
     );
+  });
+});
+
+describe("describeOverageShare", () => {
+  it("reads a share as a rounded percentage", () => {
+    expect(describeOverageShare(0.625)).toBe("63%");
+  });
+
+  it("names the whole of it rather than printing 100%", () => {
+    expect(describeOverageShare(1)).toBe(WHOLE_OVERRUN_LABEL);
+  });
+
+  it("does not round a small contribution away to nothing", () => {
+    expect(describeOverageShare(0.004)).toBe("less than 1%");
+  });
+
+  it("stops short of calling a near-total share the whole of it", () => {
+    expect(describeOverageShare(0.999)).toBe("more than 99%");
+  });
+
+  it("leaves the cell empty where there is no overrun to share out", () => {
+    expect(describeOverageShare(null)).toBeNull();
   });
 });
