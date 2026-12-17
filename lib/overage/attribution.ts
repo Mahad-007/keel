@@ -79,3 +79,24 @@ export function absorbedTotalMinutes(
     0,
   );
 }
+
+/**
+ * The hours against every line nobody sized, added up.
+ *
+ * The third bucket, and the one most likely to be large on a real project: a
+ * scope list grows a row called "Client feedback" that nobody estimates, three
+ * weeks of time goes against it, and not a minute of that is an overrun of
+ * anything. Counted whole, for the reason `unsizedMinutes` gives, and kept out
+ * of the ranking for the same one.
+ *
+ * It is the figure that most often explains a gap between the ranked total and
+ * what the project is over by, which is why it is printed rather than folded
+ * into an "other" line. "Four hours attributed, thirty against lines nobody
+ * estimated" tells a reader what to go and fix; one total of thirty-four tells
+ * them nothing they can act on.
+ */
+export function unsizedTotalMinutes(
+  lines: readonly DeliverableRollup[],
+): number {
+  return lines.reduce((total, line) => total + unsizedMinutes(line), 0);
+}
