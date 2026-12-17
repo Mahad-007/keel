@@ -54,3 +54,28 @@ export function overrunTotalMinutes(
     0,
   );
 }
+
+/**
+ * How much estimate the lines that came in under did not need, added up.
+ *
+ * What paid for part of the overrun above, and the figure that keeps the two
+ * totals honest about each other: a project eleven hours over its estimates in
+ * one place and nine hours under in another is two hours over overall, and a
+ * panel showing only the eleven would be overstating the damage to an
+ * engagement whose estimates were, on balance, nearly right.
+ *
+ * Not netted off the ranking, and not deducted from any row. Choosing a line
+ * to credit the saving to is exactly the guess this file refuses everywhere
+ * else: the wireframes coming in two hours under did not make the build's
+ * eleven hours cheaper, it made the project's bill smaller. So it is reported
+ * beside the ranking, as its own figure, where a reader can do the subtraction
+ * they want and see the two numbers it was done from.
+ */
+export function absorbedTotalMinutes(
+  lines: readonly DeliverableRollup[],
+): number {
+  return lines.reduce(
+    (total, line) => total + absorbedMinutes(line.varianceMinutes),
+    0,
+  );
+}
