@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { OverageLine } from "@/lib/overage/lines";
 import { UNRATED, type EffectiveRate } from "@/lib/rates";
 
 import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
@@ -9,11 +10,27 @@ import {
   describeOverrunCost,
   describeOverrunWorking,
   describeStanding,
+  overageRow,
   WHOLE_OVERRUN_LABEL,
 } from "./overage";
 
 /** A rate set on the project itself, which is the common case in these tests. */
 const AT_150: EffectiveRate = { cents: 15_000, source: "project" };
+
+/** A ranked line, with the figures a test cares about overridable. */
+function ranked(fields: Partial<OverageLine> = {}): OverageLine {
+  return {
+    deliverableId: "dlv_build",
+    title: "Homepage build",
+    delivered: false,
+    estimatedMinutes: 240,
+    loggedMinutes: 900,
+    overrunMinutes: 660,
+    overrunCents: 165_000,
+    share: 0.625,
+    ...fields,
+  };
+}
 
 describe("describeOverBy", () => {
   it("reads an overrun as an exact duration", () => {
@@ -100,5 +117,45 @@ describe("describeStanding", () => {
 
   it("adds nothing to a line that has been handed over", () => {
     expect(describeStanding(true)).toBeNull();
+  });
+});
+
+describe("overageRow", () => {
+  it("names the line and shows the working behind its overrun", () => {
+    expect(overageRow(ranked(), AT_150)).toMatchObject({
+      deliverableId: "dlv_build",
+      title: "Homepage build",
+      working: "4h · 15h",
+    });
+  });
+
+  it("fills the three figure cells from the line and the rate", () => {
+    expect(overageRow(ranked(), AT_150)).toMatchObject({
+      over: "11h",
+      cost: "$1,650.00",
+      share: "63%",
+    });
+  });
+
+  it("marks a line that is still open", () => {
+    expect(overageRow(ranked(), AT_150).standing).toBe(
+      "Still open, so this can grow",
+    );
+  });
+
+  it("adds no standing note to a delivered line", () => {
+    expect(overageRow(ranked({ delivered: true }), AT_150).standing).toBeNull();
+  });
+
+  it("says the overrun could not be priced on an unrated project", () => {
+    expect(overageRow(ranked({ overrunCents: 0 }), UNRATED).cost).toBe(
+      BURN_NOT_VALUED_LABEL,
+    );
+  });
+
+  it("names a line that is the whole overrun as such", () => {
+    expect(overageRow(ranked({ share: 1 }), AT_150).share).toBe(
+      WHOLE_OVERRUN_LABEL,
+    );
   });
 });
