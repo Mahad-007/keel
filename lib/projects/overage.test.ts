@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { OverageAttribution } from "@/lib/overage/attribution";
 import type { OverageLine } from "@/lib/overage/lines";
 import { UNRATED, type EffectiveRate } from "@/lib/rates";
 
@@ -10,12 +11,35 @@ import {
   describeOverrunCost,
   describeOverrunWorking,
   describeStanding,
+  describeSupportingMinutes,
+  NOTHING_IN_IT_LABEL,
   overageRow,
+  overrunFigure,
   WHOLE_OVERRUN_LABEL,
 } from "./overage";
 
 /** A rate set on the project itself, which is the common case in these tests. */
 const AT_150: EffectiveRate = { cents: 15_000, source: "project" };
+
+/** An attribution with the buckets a test cares about overridable. */
+function attributed(
+  fields: Partial<OverageAttribution> = {},
+): OverageAttribution {
+  return {
+    rate: AT_150,
+    lines: [ranked()],
+    overrunMinutes: 660,
+    overrunCents: 165_000,
+    absorbedMinutes: 0,
+    unsizedMinutes: 0,
+    unattributedMinutes: 0,
+    unmatchedMinutes: 0,
+    lineCount: 3,
+    unestimatedCount: 0,
+    negativeEstimateCount: 0,
+    ...fields,
+  };
+}
 
 /** A ranked line, with the figures a test cares about overridable. */
 function ranked(fields: Partial<OverageLine> = {}): OverageLine {
@@ -157,5 +181,51 @@ describe("overageRow", () => {
     expect(overageRow(ranked({ share: 1 }), AT_150).share).toBe(
       WHOLE_OVERRUN_LABEL,
     );
+  });
+});
+
+describe("describeSupportingMinutes", () => {
+  it("reads a bucket with time in it as a duration", () => {
+    expect(describeSupportingMinutes(450)).toBe("7h 30m");
+  });
+
+  it("calls an empty bucket empty rather than nought minutes", () => {
+    expect(describeSupportingMinutes(0)).toBe(NOTHING_IN_IT_LABEL);
+  });
+});
+
+describe("overrunFigure", () => {
+  it("leads with the hours the ranked lines went over by", () => {
+    expect(overrunFigure(attributed())).toMatchObject({
+      label: "Over the estimates",
+      value: "11h",
+    });
+  });
+
+  it("shows the rate, its authority and what the hours came to", () => {
+    expect(overrunFigure(attributed()).note).toContain(
+      "Across 1 deliverable, at $150.00/hr, the rate set on this project — $1,650.00.",
+    );
+  });
+
+  it("says plainly when the ranking accounts for all of it", () => {
+    expect(overrunFigure(attributed()).note).toContain(
+      "Every hour this project spent beyond its estimates is on a line that had one.",
+    );
+  });
+
+  it("says what share it accounts for when hours sit outside the lines", () => {
+    const note = overrunFigure(
+      attributed({ unattributedMinutes: 660 }),
+    ).note;
+    expect(note).toContain("That is 50% of the time this project spent");
+  });
+
+  it("stops short of an amount with no rate anywhere", () => {
+    const note = overrunFigure(
+      attributed({ rate: UNRATED, overrunCents: 0 }),
+    ).note;
+    expect(note).toContain("the hours are recorded, what they came to is not");
+    expect(note).not.toContain("$0.00");
   });
 });
