@@ -27,15 +27,22 @@
  * whole overrun, and on most projects it does not.
  */
 
-import type { EffectiveRate } from "@/lib/rates";
-import type { DeliverableRollup } from "@/lib/time/rollup";
+import { burnedCents, type EffectiveRate } from "@/lib/rates";
+import { negativeEstimateCount, unestimatedCount } from "@/lib/scope";
+import type {
+  DeliverableRollup,
+  ProjectRollup,
+} from "@/lib/time/rollup";
 
 import {
   absorbedMinutes,
   overrunMinutes,
+  overageLine,
   unsizedMinutes,
   type OverageLine,
 } from "./lines";
+
+import { rankOverage } from "./rank";
 
 /**
  * How far every estimated line has run past its estimate, added up.
@@ -152,3 +159,56 @@ export type OverageAttribution = {
   /** How many carry an estimate below zero, which only a hand-edited row does. */
   readonly negativeEstimateCount: number;
 };
+
+/**
+ * One project's overage, attributed to the lines that consumed it.
+ *
+ * The call a panel makes. The rollup carries the hours and the estimates; the
+ * rate says what an hour of the overrun was worth; everything else in the
+ * result follows from those two by arithmetic a reader can redo.
+ *
+ * The order of the two steps matters and is easy to get wrong: the total has to
+ * be known before any line can take a share of it, so the sum runs over the
+ * rolled-up lines and the ranking is built afterwards with that total handed to
+ * every row. Building the rows first and totalling their overruns would give
+ * the same number today and a different one the moment anything is excluded
+ * from the ranking — and a share column that no longer sums to the whole is a
+ * table a reader stops trusting at the second row.
+ *
+ * The money total is taken off the gross minutes rather than summed from the
+ * rows, so it is one rounding of one figure rather than nine roundings added
+ * up. The column can therefore differ from its own total by a few cents on a
+ * project with many lines, which is the right side to be wrong on: the total
+ * is the figure somebody quotes, and `burnedCents` of the whole overrun is what
+ * the same hours would come to on an invoice.
+ *
+ * The rollup's own `varianceMinutes` is deliberately not in the result. It is
+ * the project's net reading and it is already on the table above this panel;
+ * repeating it here would invite a reader to set it against the ranked total,
+ * find them different, and have no way to see that the difference is the three
+ * figures printed beside it. `reconciledVarianceMinutes` is where that
+ * identity is stated, and it is stated as arithmetic rather than as a second
+ * copy of the figure.
+ */
+export function attributeOverage(
+  rollup: ProjectRollup,
+  rate: EffectiveRate,
+): OverageAttribution {
+  const overrun = overrunTotalMinutes(rollup.lines);
+
+  return {
+    rate,
+    lines: rankOverage(
+      rollup.lines.map((line) => overageLine(line, rate, overrun)),
+    ),
+    overrunMinutes: overrun,
+    overrunCents: burnedCents(overrun, rate),
+    absorbedMinutes: absorbedTotalMinutes(rollup.lines),
+    unsizedMinutes: unsizedTotalMinutes(rollup.lines),
+    unattributedMinutes: rollup.unattributed.loggedMinutes,
+    unmatchedMinutes: rollup.unmatchedMinutes,
+    lineCount: rollup.lines.length,
+    unestimatedCount: unestimatedCount(rollup.lines),
+    negativeEstimateCount: negativeEstimateCount(rollup.lines),
+  };
+}
