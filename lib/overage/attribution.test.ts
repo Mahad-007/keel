@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { compareToEstimate, type DeliverableRollup } from "@/lib/time/rollup";
+import { UNRATED, type EffectiveRate } from "@/lib/rates";
+import {
+  compareToEstimate,
+  NO_TIME_LOGGED,
+  type DeliverableRollup,
+  type LoggedTotals,
+  type ProjectRollup,
+} from "@/lib/time/rollup";
 
 import {
   absorbedTotalMinutes,
+  attributeOverage,
   overrunTotalMinutes,
   unsizedTotalMinutes,
 } from "./attribution";
+
+/** A rate set on the project itself, which is the common case in these tests. */
+const AT_150: EffectiveRate = { cents: 15_000, source: "project" };
 
 /**
  * A rolled-up line with its comparison derived from its two minute figures,
@@ -20,6 +31,37 @@ function rolled(fields: Partial<DeliverableRollup> = {}): DeliverableRollup {
     title: "Homepage build",
     delivered: false,
     entryCount: 3,
+    loggedMinutes,
+    billableMinutes: loggedMinutes,
+    ...compareToEstimate(loggedMinutes, estimatedMinutes),
+    ...fields,
+  };
+}
+
+/**
+ * A whole project rollup, with the project's own totals derived from its lines
+ * unless a test says otherwise — the arrangement `rollUpProject` produces, so
+ * the reconciliation below is being asserted against reachable states.
+ */
+function rolledUp(
+  lines: readonly DeliverableRollup[],
+  fields: Partial<ProjectRollup> = {},
+): ProjectRollup {
+  const unattributed: LoggedTotals = fields.unattributed ?? NO_TIME_LOGGED;
+  const loggedMinutes =
+    fields.loggedMinutes ??
+    lines.reduce((total, line) => total + line.loggedMinutes, 0) +
+      unattributed.loggedMinutes;
+  const estimatedMinutes =
+    fields.estimatedMinutes ??
+    lines.reduce((total, line) => total + line.estimatedMinutes, 0);
+
+  return {
+    lines,
+    unattributed,
+    unmatchedMinutes: 0,
+    scopeDelivered: false,
+    entryCount: lines.length,
     loggedMinutes,
     billableMinutes: loggedMinutes,
     ...compareToEstimate(loggedMinutes, estimatedMinutes),
@@ -126,5 +168,114 @@ describe("unsizedTotalMinutes", () => {
 
   it("is nothing for a project with no scope list", () => {
     expect(unsizedTotalMinutes([])).toBe(0);
+  });
+});
+
+describe("attributeOverage", () => {
+  const build = rolled({
+    deliverableId: "dlv_build",
+    title: "Homepage build",
+    loggedMinutes: 900,
+    estimatedMinutes: 240,
+  });
+  const copy = rolled({
+    deliverableId: "dlv_copy",
+    title: "Copy deck",
+    loggedMinutes: 300,
+    estimatedMinutes: 240,
+  });
+  const wireframes = rolled({
+    deliverableId: "dlv_wire",
+    title: "Wireframes",
+    loggedMinutes: 60,
+    estimatedMinutes: 240,
+  });
+
+  it("ranks the lines that consumed it, worst first", () => {
+    const attributed = attributeOverage(
+      rolledUp([copy, build, wireframes]),
+      AT_150,
+    );
+    expect(attributed.lines.map((line) => line.title)).toEqual([
+      "Homepage build",
+      "Copy deck",
+    ]);
+  });
+
+  it("totals the overrun gross and values it at the rate", () => {
+    const attributed = attributeOverage(rolledUp([build, copy]), AT_150);
+    expect(attributed.overrunMinutes).toBe(720);
+    expect(attributed.overrunCents).toBe(180_000);
+  });
+
+  it("gives every row its share of the one total", () => {
+    const attributed = attributeOverage(rolledUp([build, copy]), AT_150);
+    expect(attributed.lines.map((line) => line.share)).toEqual([
+      660 / 720,
+      60 / 720,
+    ]);
+  });
+
+  it("reports the estimate the lines under it did not need", () => {
+    expect(
+      attributeOverage(rolledUp([build, wireframes]), AT_150).absorbedMinutes,
+    ).toBe(180);
+  });
+
+  it("reports the hours against lines nobody sized", () => {
+    const unsized = rolled({ loggedMinutes: 450, estimatedMinutes: 0 });
+    expect(
+      attributeOverage(rolledUp([build, unsized]), AT_150).unsizedMinutes,
+    ).toBe(450);
+  });
+
+  it("reports the hours against the project itself", () => {
+    const attributed = attributeOverage(
+      rolledUp([build], {
+        unattributed: { entryCount: 2, loggedMinutes: 330, billableMinutes: 330 },
+      }),
+      AT_150,
+    );
+    expect(attributed.unattributedMinutes).toBe(330);
+  });
+
+  it("carries the unmatched minutes the rollup could not place", () => {
+    expect(
+      attributeOverage(rolledUp([build], { unmatchedMinutes: 45 }), AT_150)
+        .unmatchedMinutes,
+    ).toBe(45);
+  });
+
+  it("counts how much of the scope list the account speaks for", () => {
+    const unsized = rolled({ loggedMinutes: 450, estimatedMinutes: 0 });
+    const backwards = rolled({ loggedMinutes: 60, estimatedMinutes: -120 });
+    const attributed = attributeOverage(
+      rolledUp([build, unsized, backwards]),
+      AT_150,
+    );
+    expect(attributed).toMatchObject({
+      lineCount: 3,
+      unestimatedCount: 1,
+      negativeEstimateCount: 1,
+    });
+  });
+
+  it("carries the rate so the words can tell nought from unpriced", () => {
+    const attributed = attributeOverage(rolledUp([build]), UNRATED);
+    expect(attributed.rate).toBe(UNRATED);
+    expect(attributed.overrunMinutes).toBe(660);
+    expect(attributed.overrunCents).toBe(0);
+  });
+
+  it("has nothing to rank on a project inside every estimate", () => {
+    const attributed = attributeOverage(rolledUp([wireframes]), AT_150);
+    expect(attributed.lines).toEqual([]);
+    expect(attributed.overrunMinutes).toBe(0);
+  });
+
+  it("has nothing to rank on a project with no scope list", () => {
+    const attributed = attributeOverage(rolledUp([]), AT_150);
+    expect(attributed.lines).toEqual([]);
+    expect(attributed.lineCount).toBe(0);
   });
 });
