@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OverageLine } from "./lines";
-import { consumedOverage } from "./rank";
+import { compareOverage, consumedOverage } from "./rank";
 
 /** A ranked line, with the figures a test cares about overridable. */
 function over(fields: Partial<OverageLine> = {}): OverageLine {
@@ -37,5 +37,54 @@ describe("consumedOverage", () => {
         over({ estimatedMinutes: 0, overrunMinutes: 0, overrunCents: 0 }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("compareOverage", () => {
+  it("puts the line further over its estimate first", () => {
+    expect(
+      compareOverage(over({ overrunMinutes: 60 }), over({ overrunMinutes: 660 })),
+    ).toBeGreaterThan(0);
+  });
+
+  it("ranks on minutes rather than on what they were valued at", () => {
+    const cheaper = over({ overrunMinutes: 660, overrunCents: 0 });
+    const dearer = over({ overrunMinutes: 60, overrunCents: 900_000 });
+    expect(compareOverage(cheaper, dearer)).toBeLessThan(0);
+  });
+
+  it("breaks a tie on the line with more of the project in it", () => {
+    const small = over({ overrunMinutes: 180, loggedMinutes: 420 });
+    const large = over({ overrunMinutes: 180, loggedMinutes: 2_580 });
+    expect(compareOverage(large, small)).toBeLessThan(0);
+  });
+
+  it("falls back to the title when both figures match", () => {
+    const copy = over({ title: "Copy deck" });
+    const homepage = over({ title: "Homepage build" });
+    expect(compareOverage(homepage, copy)).toBeGreaterThan(0);
+  });
+
+  it("ignores case in the title, as every other list does", () => {
+    const upper = over({ title: "Zephyr pass" });
+    const lower = over({ title: "acme pass" });
+    expect(compareOverage(lower, upper)).toBeLessThan(0);
+  });
+
+  it("falls back to the id when two lines share a title", () => {
+    const first = over({ deliverableId: "dlv_a" });
+    const second = over({ deliverableId: "dlv_b" });
+    expect(compareOverage(first, second)).toBeLessThan(0);
+    expect(compareOverage(second, first)).toBeGreaterThan(0);
+  });
+
+  it("calls one line equal to itself", () => {
+    expect(compareOverage(over(), over())).toBe(0);
+  });
+
+  it("does not sort a finished line below an open one", () => {
+    const done = over({ delivered: true });
+    const open = over({ delivered: false });
+    expect(compareOverage(done, open)).toBe(0);
   });
 });
