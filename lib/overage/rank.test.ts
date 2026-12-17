@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OverageLine } from "./lines";
-import { compareOverage, consumedOverage } from "./rank";
+import { compareOverage, consumedOverage, rankOverage } from "./rank";
 
 /** A ranked line, with the figures a test cares about overridable. */
 function over(fields: Partial<OverageLine> = {}): OverageLine {
@@ -86,5 +86,51 @@ describe("compareOverage", () => {
     const done = over({ delivered: true });
     const open = over({ delivered: false });
     expect(compareOverage(done, open)).toBe(0);
+  });
+});
+
+describe("rankOverage", () => {
+  const copy = over({
+    deliverableId: "dlv_copy",
+    title: "Copy deck",
+    overrunMinutes: 120,
+  });
+  const build = over({
+    deliverableId: "dlv_build",
+    title: "Homepage build",
+    overrunMinutes: 660,
+  });
+  const inside = over({
+    deliverableId: "dlv_inside",
+    title: "Wireframes",
+    overrunMinutes: 0,
+  });
+
+  it("puts the worst line at the top", () => {
+    expect(rankOverage([copy, build]).map((line) => line.title)).toEqual([
+      "Homepage build",
+      "Copy deck",
+    ]);
+  });
+
+  it("leaves out the lines that consumed none of it", () => {
+    expect(rankOverage([copy, inside, build])).toHaveLength(2);
+  });
+
+  it("is empty when no line went over at all", () => {
+    expect(rankOverage([inside])).toEqual([]);
+  });
+
+  it("is empty for a project with no scope list", () => {
+    expect(rankOverage([])).toEqual([]);
+  });
+
+  it("does not reorder the list it was given", () => {
+    const lines = [copy, build];
+    rankOverage(lines);
+    expect(lines.map((line) => line.title)).toEqual([
+      "Copy deck",
+      "Homepage build",
+    ]);
   });
 });
