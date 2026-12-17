@@ -1,6 +1,6 @@
 import { formatCents } from "@/lib/money";
 import { formatMinutes } from "@/lib/minutes";
-import { hasRate, type EffectiveRate } from "@/lib/rates";
+import type { EffectiveRate } from "@/lib/rates";
 
 import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
 
@@ -78,15 +78,17 @@ export function describeOverBy(minutes: number): string {
  * would be a lie: the hours cost what they cost, and what is missing is the
  * number that says how much.
  *
- * Asked of the rate rather than of the amount, because an amount of nought is
- * ambiguous and the rate is not: a project with no rate set values every
- * overrun at nothing, and a project with a rate and a one-minute overrun on a
- * cheap hour might genuinely round to nought cents.
+ * Asked of where the rate came from rather than of whether it is positive,
+ * which is the same question `describeBurned` asks and deliberately not the
+ * one `hasRate` answers. A rate overridden to nothing *is* a rate: the hours on
+ * that project really are worth nought, which is a decision somebody made and
+ * a figure worth printing. Only the absence of any rate at all has no amount to
+ * show, and `UNRATED` is the one value that reports it.
  */
 export function describeOverrunCost(
   cents: number,
   rate: EffectiveRate,
 ): string {
-  if (!hasRate(rate)) return BURN_NOT_VALUED_LABEL;
+  if (rate.source === "none") return BURN_NOT_VALUED_LABEL;
   return formatCents(cents);
 }
