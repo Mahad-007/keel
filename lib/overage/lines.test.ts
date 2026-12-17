@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { absorbedMinutes, overrunMinutes } from "./lines";
+import { absorbedMinutes, overrunMinutes, unsizedMinutes } from "./lines";
 
 describe("overrunMinutes", () => {
   it("is the variance itself on a line that ran over", () => {
@@ -55,5 +55,29 @@ describe("absorbedMinutes", () => {
         variance,
       );
     }
+  });
+});
+
+describe("unsizedMinutes", () => {
+  it("is every minute logged against a line with no estimate", () => {
+    expect(
+      unsizedMinutes({ loggedMinutes: 900, varianceMinutes: null }),
+    ).toBe(900);
+  });
+
+  it("is nothing on a line that has an estimate to compare against", () => {
+    expect(unsizedMinutes({ loggedMinutes: 900, varianceMinutes: 660 })).toBe(
+      0,
+    );
+  });
+
+  it("is nothing on an estimated line even when it is far over", () => {
+    expect(
+      unsizedMinutes({ loggedMinutes: 2_400, varianceMinutes: 2_340 }),
+    ).toBe(0);
+  });
+
+  it("is nothing on an unsized line nobody has logged against", () => {
+    expect(unsizedMinutes({ loggedMinutes: 0, varianceMinutes: null })).toBe(0);
   });
 });
