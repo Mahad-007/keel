@@ -553,3 +553,47 @@ export function describeBackwardsEstimates(
     attribution.negativeEstimateCount,
   )} an estimate below zero, so this ranking may be led by a line nobody has worked on — sized below nothing, a line reads as over before a minute is logged against it. The form will not accept one, so the row was written straight to the database; the scope list shows which.`;
 }
+
+/**
+ * Why the buckets do not add up to the project's variance, when they do not.
+ *
+ * Time attributed to a line this page was not given — the scope list and the
+ * time list read a moment apart, with a deliverable added or dropped between
+ * them. It should never happen, and when it does every figure on this panel is
+ * short by that much with nothing on screen saying why, which is worse than the
+ * stale read that caused it: a reader would conclude the arithmetic is wrong.
+ *
+ * It says to reload, because reloading is the fix and there is no other move.
+ * Nothing is broken in the data; the next render will have both lists from the
+ * same moment. The same reading `describeUnmatchedTime` gives on the rollup,
+ * and it has to be said twice because the two panels are drawn from two
+ * readings of the same pair of lists and either can be the stale one.
+ */
+export function describeStrayTime(
+  attribution: OverageAttribution,
+): string | null {
+  if (attribution.unmatchedMinutes === 0) return null;
+  return `${formatMinutes(
+    attribution.unmatchedMinutes,
+  )} is attributed to a deliverable this page does not have, so it is counted in the figures above and in none of the rows. The scope list and the time list were read a moment apart; reloading should settle it.`;
+}
+
+/**
+ * Everything wrong with this attribution that a reader needs told, in the
+ * order they would meet it.
+ *
+ * The backwards estimate first, because it can make the top row of the ranking
+ * a line nobody has worked on; the stray time second, because it makes the
+ * figures fail to reconcile. Both are about the figures rather than about the
+ * project, and both are almost always absent — an array, so the panel renders
+ * what there is without asking which.
+ *
+ * Gathered here rather than in the component because deciding what counts as a
+ * problem is a rule about the data, and the panel's job is to set the type.
+ */
+export function overageProblems(attribution: OverageAttribution): string[] {
+  return [
+    describeBackwardsEstimates(attribution),
+    describeStrayTime(attribution),
+  ].filter((problem): problem is string => problem !== null);
+}
