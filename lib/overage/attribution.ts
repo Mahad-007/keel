@@ -289,3 +289,35 @@ export function accountedShare(
     attribution.overrunMinutes + unaccountedMinutes(attribution),
   );
 }
+
+/**
+ * The project's variance, rebuilt from the four buckets, in whole minutes.
+ *
+ * The identity this whole file rests on. A reader looking at a ranked total of
+ * eleven hours beside a rollup that says the project is two hours over is
+ * entitled to ask which of the two is wrong, and the answer is neither:
+ *
+ *     variance = overrun − absorbed + unsized + unattributed + unmatched
+ *
+ * Every term is printed on the panel, so the sum can be done on screen. What
+ * this function adds is a way to assert it, against rollups a database actually
+ * produced — because the arithmetic being right in a fixture says nothing about
+ * the buckets being exhaustive, and a bucket nobody thought of is exactly the
+ * kind of gap that shows up as a panel quietly disagreeing with the table above
+ * it.
+ *
+ * It should equal `rollup.varianceMinutes` whenever that figure exists, which
+ * is whenever the scope list is estimated at anything at all. Where it does not
+ * exist the sum is still the truth: a project with no estimates anywhere has
+ * every logged minute in the unsized and unattributed buckets, and the total is
+ * what the project has spent against nothing.
+ */
+export function reconciledVarianceMinutes(
+  attribution: OverageAttribution,
+): number {
+  return (
+    attribution.overrunMinutes -
+    attribution.absorbedMinutes +
+    unaccountedMinutes(attribution)
+  );
+}
