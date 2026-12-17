@@ -7,7 +7,7 @@ import {
   type OverageAttribution,
 } from "@/lib/overage/attribution";
 import type { OverageLine } from "@/lib/overage/lines";
-import type { EffectiveRate } from "@/lib/rates";
+import { isNegativeRate, type EffectiveRate } from "@/lib/rates";
 
 import {
   BURN_NOT_VALUED_LABEL,
@@ -555,6 +555,35 @@ export function describeBackwardsEstimates(
 }
 
 /**
+ * Why every amount on the panel reads as a saving, when they do.
+ *
+ * A rate below zero. `lib/rates.ts` values an hour at it without complaint and
+ * `burnedCents` multiplies through, so the hours in the ranking stay correct
+ * and every amount beside them comes out negative — and a column of negative
+ * money reads as a credit, which is the exact opposite of what the row is
+ * saying. This is the one panel in the app that prices an overrun per
+ * deliverable, so it is the one where the inversion is most likely to be acted
+ * on.
+ *
+ * Its own sentence rather than `describeNegativeRate` borrowed from the burn
+ * panel, because the damage here is narrower and saying otherwise would be
+ * worse than saying nothing: there, every figure on the panel inverts; here,
+ * the durations are untouched and only the money turns round. A reader told
+ * the whole panel is nonsense would stop reading a ranking that is still true.
+ *
+ * `describeRateBasis` names the rate and which row holds it, as on the burn
+ * panel, because the fix is on one of two different pages.
+ */
+export function describeInvertedRate(
+  attribution: OverageAttribution,
+): string | null {
+  if (!isNegativeRate(attribution.rate)) return null;
+  return `The hours are valued at ${describeRateBasis(
+    attribution.rate,
+  )}, which no form in the app will accept, so the row was edited directly. The durations in this ranking are sound and the amounts beside them are not: at a rate below zero an overrun prices as a credit, so the worst line reads as the biggest saving.`;
+}
+
+/**
  * Why the buckets do not add up to the project's variance, when they do not.
  *
  * Time attributed to a line this page was not given — the scope list and the
@@ -582,9 +611,11 @@ export function describeStrayTime(
  * Everything wrong with this attribution that a reader needs told, in the
  * order they would meet it.
  *
- * The backwards estimate first, because it can make the top row of the ranking
- * a line nobody has worked on; the stray time second, because it makes the
- * figures fail to reconcile. Both are about the figures rather than about the
+ * In the order of what they damage. The backwards estimate first, because it
+ * decides which rows are in the table at all and in what order. The inverted
+ * rate second, because it turns one column of a table whose rows are sound.
+ * The stray time last, because it leaves every figure correct and merely
+ * short. Both are about the figures rather than about the
  * project, and both are almost always absent — an array, so the panel renders
  * what there is without asking which.
  *
@@ -594,6 +625,7 @@ export function describeStrayTime(
 export function overageProblems(attribution: OverageAttribution): string[] {
   return [
     describeBackwardsEstimates(attribution),
+    describeInvertedRate(attribution),
     describeStrayTime(attribution),
   ].filter((problem): problem is string => problem !== null);
 }
