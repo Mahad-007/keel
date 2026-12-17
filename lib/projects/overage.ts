@@ -1,11 +1,18 @@
 import { describeEstimate } from "@/lib/deliverables/list";
 import { formatCents } from "@/lib/money";
 import { formatMinutes } from "@/lib/minutes";
+import type { OverageAttribution } from "@/lib/overage/attribution";
 import type { OverageLine } from "@/lib/overage/lines";
 import type { EffectiveRate } from "@/lib/rates";
 
-import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
-import { formatSharePercent } from "./scope-summary";
+import {
+  BURN_NOT_VALUED_LABEL,
+  describeRateBasis,
+} from "./burn-summary";
+import {
+  deliverablesPhrase,
+  formatSharePercent,
+} from "./scope-summary";
 import { describeLogged } from "./time-rollup";
 
 /**
@@ -238,4 +245,36 @@ export const NOTHING_IN_IT_LABEL = "None";
 export function describeSupportingMinutes(minutes: number): string {
   if (minutes === 0) return NOTHING_IN_IT_LABEL;
   return formatMinutes(minutes);
+}
+
+/**
+ * The working behind the headline figure: how many lines it is spread across,
+ * at what rate, and what that comes to.
+ *
+ * The same shape the burn panel's working takes, and for the same reason: an
+ * amount of money is a product of two numbers neither of which is in the cell,
+ * so without the working it is a figure a reader either trusts blindly or
+ * ignores. "Across 3 deliverables, at $150.00/hr, the project's own rate —
+ * $1,650.00" is a sentence somebody can check.
+ *
+ * With no rate anywhere it stops short of an amount and says so, as
+ * `describeBurned` does. The hours are a fact and are still worth stating;
+ * what they came to is not known, and a figure of nought there would be the
+ * one lie on the panel.
+ *
+ * `describeRateBasis` rather than a rate formatted here, so the two panels on
+ * one project name the same rate the same way and on the same authority.
+ */
+export function describeOverrunTotal(
+  attribution: OverageAttribution,
+): string {
+  const across = `Across ${deliverablesPhrase(attribution.lines.length)}`;
+  if (attribution.rate.source === "none") {
+    return `${across}, and ${describeRateBasis(
+      attribution.rate,
+    )} — the hours are recorded, what they came to is not.`;
+  }
+  return `${across}, at ${describeRateBasis(
+    attribution.rate,
+  )} — ${formatCents(attribution.overrunCents)}.`;
 }
