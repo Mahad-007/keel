@@ -597,3 +597,29 @@ export function overageProblems(attribution: OverageAttribution): string[] {
     describeStrayTime(attribution),
   ].filter((problem): problem is string => problem !== null);
 }
+
+/**
+ * What the whole panel is and is not, said once underneath it.
+ *
+ * The money column makes this necessary in a way the rollup's closing sentence
+ * was not. An amount in dollars beside a deliverable invites exactly one
+ * reading — that this is what the line has cost the engagement over and above
+ * what it was sold for — and that is not what the figure is. It is the overrun
+ * priced at the rate the hours bill at, which says what the extra work was
+ * worth and nothing at all about whether the contract could absorb it. A
+ * project can be eleven hours past its estimates and comfortably inside its
+ * price, because the quote had margin in it; another can be dead on its
+ * estimates and over its contract, because the estimates were optimistic when
+ * the price was agreed.
+ *
+ * So it ends by saying where the other question is answered, the arrangement
+ * `ROLLUP_IS_HOURS_ONLY` has: the overview tab sets these same hours against
+ * the contract value, and a reader who has just been shown a priced overrun
+ * should be told in the same breath which figure is the one about the money
+ * they agreed.
+ *
+ * One sentence under everything rather than a caveat on each row, the same
+ * arrangement the rollup and the scope summary keep.
+ */
+export const OVERAGE_IS_AGAINST_ESTIMATES =
+  "These amounts are the overrun priced at the project's rate, not the amount the contract is over. An estimate is a guess made before the work started, so a line past it is somewhere to look rather than something to answer for — and whether the overrun matters depends on what the project was agreed for. The Overview tab sets these same hours against the contract value.";
