@@ -422,3 +422,31 @@ export function unsizedFigure(attribution: OverageAttribution): PanelFigure {
     )} no estimate, so these hours cannot be called an overrun of anything. Sizing those lines is what would bring them into the ranking above.`,
   };
 }
+
+/**
+ * The hours against the project itself rather than any line, as a line of the
+ * panel.
+ *
+ * Last, because it is the figure the ranking has least to say about: there is
+ * no deliverable to attribute it to and nothing on the scope list to go and
+ * fix. The call, the invoicing, the afternoon of email — real work, outside
+ * the agreement's accounting of itself.
+ *
+ * "Against no deliverable" is the label the rollup's own fourth figure uses for
+ * the same minutes, deliberately. A reader who scrolls from one panel to the
+ * other should find the same words over the same number rather than wondering
+ * whether two figures are two things.
+ *
+ * The note says what to do about it, which is attribute as you log rather than
+ * go back and reattribute: this figure is history, and the only version of it
+ * anybody can improve is next month's.
+ */
+export function unattributedFigure(
+  attribution: OverageAttribution,
+): PanelFigure {
+  return {
+    label: "Against no deliverable",
+    value: describeSupportingMinutes(attribution.unattributedMinutes),
+    note: "Logged against the project itself, so there is no line to hold it against. Attributing entries as they are logged is what keeps this figure small.",
+  };
+}
