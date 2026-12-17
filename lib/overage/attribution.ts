@@ -27,9 +27,15 @@
  * whole overrun, and on most projects it does not.
  */
 
+import type { EffectiveRate } from "@/lib/rates";
 import type { DeliverableRollup } from "@/lib/time/rollup";
 
-import { absorbedMinutes, overrunMinutes, unsizedMinutes } from "./lines";
+import {
+  absorbedMinutes,
+  overrunMinutes,
+  unsizedMinutes,
+  type OverageLine,
+} from "./lines";
 
 /**
  * How far every estimated line has run past its estimate, added up.
@@ -100,3 +106,49 @@ export function unsizedTotalMinutes(
 ): number {
   return lines.reduce((total, line) => total + unsizedMinutes(line), 0);
 }
+
+/**
+ * The whole account of one project's overage: the ranking, the three figures
+ * the ranking cannot speak for, and how far to trust the scope list it was
+ * built from.
+ *
+ * Flat rather than nested, like `BurnSummary` and for the same reason: every
+ * figure in it was derived from one reading of one rollup, and a reader
+ * checking the arithmetic should find the parts at the same depth as the total.
+ *
+ * The rate travels with the figures rather than being consumed and discarded.
+ * An overrun valued at nought is a measurement when a rate is set and an
+ * absence when one is not, and the words cannot tell those apart without it —
+ * "$0.00 of the price" beside eleven hours over is the one sentence on this
+ * panel that would be a lie.
+ *
+ * The three counts at the bottom are not figures about the overage at all.
+ * They are how much of the scope list the account speaks for, which is the
+ * caveat that decides how much weight the rest of it carries: a ranking over a
+ * list where six of ten lines are unsized is a ranking of four lines, and the
+ * panel has to say so.
+ */
+export type OverageAttribution = {
+  /** What an hour on this project is worth, and which row set it. */
+  readonly rate: EffectiveRate;
+  /** The lines that consumed the overage, worst first. */
+  readonly lines: readonly OverageLine[];
+  /** How far past their estimates those lines ran, in whole minutes. */
+  readonly overrunMinutes: number;
+  /** What that overrun comes to at the rate, in cents. */
+  readonly overrunCents: number;
+  /** Estimate the lines that came in under did not need, in whole minutes. */
+  readonly absorbedMinutes: number;
+  /** Hours against lines nobody sized, which no estimate speaks for. */
+  readonly unsizedMinutes: number;
+  /** Hours against the project itself rather than any line. */
+  readonly unattributedMinutes: number;
+  /** Hours against a line this rollup was not given, which should be nought. */
+  readonly unmatchedMinutes: number;
+  /** How many lines the scope list holds at all. */
+  readonly lineCount: number;
+  /** How many of them carry no estimate. */
+  readonly unestimatedCount: number;
+  /** How many carry an estimate below zero, which only a hand-edited row does. */
+  readonly negativeEstimateCount: number;
+};
