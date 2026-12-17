@@ -1,9 +1,12 @@
+import { describeEstimate } from "@/lib/deliverables/list";
 import { formatCents } from "@/lib/money";
 import { formatMinutes } from "@/lib/minutes";
+import type { OverageLine } from "@/lib/overage/lines";
 import type { EffectiveRate } from "@/lib/rates";
 
 import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
 import { formatSharePercent } from "./scope-summary";
+import { describeLogged } from "./time-rollup";
 
 /**
  * The words the overage attribution is read in.
@@ -123,4 +126,29 @@ export function describeOverageShare(share: number | null): string | null {
   if (share === null) return null;
   if (share === 1) return WHOLE_OVERRUN_LABEL;
   return formatSharePercent(share);
+}
+
+/**
+ * The working behind one row's overrun: what the line was sized at and what it
+ * has taken.
+ *
+ * An accusation needs its arithmetic beside it. "Eight hours over" is a claim a
+ * reader either believes or does not; "5h estimated · 13h logged" is the claim
+ * with the subtraction shown, and this is a table that gets read out to the
+ * person who wrote the estimate.
+ *
+ * Both figures go through the functions the other two panels use —
+ * `describeEstimate` from the scope list and `describeLogged` from the rollup —
+ * so a line this row sizes at four hours is sized at four hours on both of the
+ * tables a reader can hold it against.
+ *
+ * A middle dot between them, the same separator the rollup's comparison cell
+ * and the day headings use for figures that qualify one another.
+ */
+export function describeOverrunWorking(
+  line: Pick<OverageLine, "estimatedMinutes" | "loggedMinutes">,
+): string {
+  return `${describeEstimate(line.estimatedMinutes)} · ${describeLogged(
+    line.loggedMinutes,
+  )}`;
 }
