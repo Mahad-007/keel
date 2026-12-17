@@ -12,6 +12,7 @@ import {
   BURN_NOT_VALUED_LABEL,
   describeRateBasis,
 } from "./burn-summary";
+import type { PanelFigure } from "./figure";
 import {
   deliverablesPhrase,
   formatSharePercent,
@@ -311,4 +312,30 @@ export function describeAccountedShare(
   return `That is ${formatSharePercent(
     share,
   )} of the time this project spent beyond its estimates; the figures below hold the rest.`;
+}
+
+/**
+ * What the lines that went over have consumed, as the first line of the panel.
+ *
+ * First, because every figure under it is either a part of what it does not
+ * explain or a qualification of how far it can be trusted. It is also the only
+ * figure here somebody takes into a conversation — "we are eleven hours over,
+ * and here is where" — and a panel built to answer one question should open
+ * with the answer.
+ *
+ * The note carries both halves of the working: what the figure is made of, and
+ * how much of the problem it is. Two sentences rather than one, because they
+ * are answers to different objections and a reader stopping after the first has
+ * still learned the arithmetic.
+ */
+export function overrunFigure(
+  attribution: OverageAttribution,
+): PanelFigure {
+  const accounted = describeAccountedShare(attribution);
+  const working = describeOverrunTotal(attribution);
+  return {
+    label: "Over the estimates",
+    value: describeOverBy(attribution.overrunMinutes),
+    note: accounted === null ? working : `${working} ${accounted}`,
+  };
 }
