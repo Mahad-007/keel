@@ -31,3 +31,47 @@ import type { OverageLine } from "./lines";
 export function consumedOverage(line: OverageLine): boolean {
   return line.overrunMinutes > 0;
 }
+
+/**
+ * Which of two lines the attribution puts first.
+ *
+ * Four rungs, and only the first is the ranking proper:
+ *
+ *   1. **Minutes over, most first.** The measurement, and deliberately not the
+ *      money: the two agree whenever a project has one rate, which is every
+ *      project this app can hold today, and where they would ever disagree the
+ *      minutes are the figure that was actually observed. Ranking on the cents
+ *      would also put every line of an unrated project in a dead heat at
+ *      nought, which is the one case where the order still has something true
+ *      to say.
+ *   2. **Hours logged, most first.** The tiebreak between two lines equally
+ *      over, and the right way round: three hours over on a four-hour estimate
+ *      and three hours over on a forty-hour one are both three hours of
+ *      somebody's week, but the second line is the one with more of the
+ *      project in it.
+ *   3. **The title.** `compareNames` as in every other list, so two identical
+ *      readings read alphabetically rather than in whatever order the scope
+ *      list was agreed in.
+ *   4. **The id.** The last tiebreak, so two deliverables sharing a title have
+ *      a fixed order instead of swapping between reloads. A table a reader
+ *      scans down is a table they lose their place in when its rows move.
+ *
+ * Note what is *not* a rung: the share. It is the minutes over a constant, so
+ * it would rank identically and add a rounding to the comparison. And
+ * `delivered` is not one either — a finished line and an open one that both
+ * went four hours over consumed the same four hours, and sorting the finished
+ * ones down would bury the deliverable that is already paid for and already
+ * lost.
+ */
+export function compareOverage(left: OverageLine, right: OverageLine): number {
+  const byOverrun = right.overrunMinutes - left.overrunMinutes;
+  if (byOverrun !== 0) return byOverrun;
+
+  const byLogged = right.loggedMinutes - left.loggedMinutes;
+  if (byLogged !== 0) return byLogged;
+
+  const byTitle = compareNames(left.title, right.title);
+  if (byTitle !== 0) return byTitle;
+
+  return compareNames(left.deliverableId, right.deliverableId);
+}
