@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { absorbedMinutes, overrunMinutes, unsizedMinutes } from "./lines";
+import {
+  absorbedMinutes,
+  overageShare,
+  overrunMinutes,
+  unsizedMinutes,
+} from "./lines";
 
 describe("overrunMinutes", () => {
   it("is the variance itself on a line that ran over", () => {
@@ -79,5 +84,31 @@ describe("unsizedMinutes", () => {
 
   it("is nothing on an unsized line nobody has logged against", () => {
     expect(unsizedMinutes({ loggedMinutes: 0, varianceMinutes: null })).toBe(0);
+  });
+});
+
+describe("overageShare", () => {
+  it("divides one line's overrun by the whole of it", () => {
+    expect(overageShare(180, 720)).toBe(0.25);
+  });
+
+  it("is all of it when one line is the entire overrun", () => {
+    expect(overageShare(720, 720)).toBe(1);
+  });
+
+  it("is nothing for a line that is inside its estimate", () => {
+    expect(overageShare(0, 720)).toBe(0);
+  });
+
+  it("refuses a whole of nothing rather than answering nought", () => {
+    expect(overageShare(0, 0)).toBeNull();
+  });
+
+  it("refuses a whole below zero, which no overrun can be", () => {
+    expect(overageShare(180, -720)).toBeNull();
+  });
+
+  it("is left unrounded for the formatter to read", () => {
+    expect(overageShare(100, 300)).toBeCloseTo(1 / 3, 12);
   });
 });
