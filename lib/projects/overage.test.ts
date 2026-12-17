@@ -7,6 +7,8 @@ import {
   describeOverageShare,
   describeOverBy,
   describeOverrunCost,
+  describeOverrunWorking,
+  describeStanding,
   WHOLE_OVERRUN_LABEL,
 } from "./overage";
 
@@ -68,5 +70,35 @@ describe("describeOverageShare", () => {
 
   it("leaves the cell empty where there is no overrun to share out", () => {
     expect(describeOverageShare(null)).toBeNull();
+  });
+});
+
+describe("describeOverrunWorking", () => {
+  it("shows the estimate and the logged total the overrun came from", () => {
+    expect(
+      describeOverrunWorking({ estimatedMinutes: 300, loggedMinutes: 780 }),
+    ).toBe("5h · 13h");
+  });
+
+  it("calls an unsized line what the scope list calls it", () => {
+    expect(
+      describeOverrunWorking({ estimatedMinutes: 0, loggedMinutes: 780 }),
+    ).toBe("Not estimated · 13h");
+  });
+
+  it("calls a line with nothing logged what the rollup calls it", () => {
+    expect(
+      describeOverrunWorking({ estimatedMinutes: 300, loggedMinutes: 0 }),
+    ).toBe("5h · None yet");
+  });
+});
+
+describe("describeStanding", () => {
+  it("warns that an open line's overrun is not final", () => {
+    expect(describeStanding(false)).toBe("Still open, so this can grow");
+  });
+
+  it("adds nothing to a line that has been handed over", () => {
+    expect(describeStanding(true)).toBeNull();
   });
 });
