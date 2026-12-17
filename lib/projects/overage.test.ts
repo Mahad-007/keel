@@ -13,6 +13,7 @@ import {
   describeStanding,
   absorbedFigure,
   describeBackwardsEstimates,
+  describeInvertedRate,
   describeStrayTime,
   describeOverageTable,
   describeOverallStanding,
@@ -409,12 +410,43 @@ describe("overageProblems", () => {
     expect(overageProblems(attributed())).toEqual([]);
   });
 
-  it("puts the backwards estimate before the stray time", () => {
+  it("orders them by what each one damages", () => {
     const problems = overageProblems(
-      attributed({ negativeEstimateCount: 1, unmatchedMinutes: 45 }),
+      attributed({
+        negativeEstimateCount: 1,
+        rate: { cents: -20_000, source: "project" },
+        unmatchedMinutes: 45,
+      }),
     );
-    expect(problems).toHaveLength(2);
-    expect(problems[0]).toContain("below zero");
-    expect(problems[1]).toContain("45m");
+    expect(problems).toHaveLength(3);
+    expect(problems[0]).toContain("an estimate below zero");
+    expect(problems[1]).toContain("prices as a credit");
+    expect(problems[2]).toContain("45m");
+  });
+});
+
+describe("describeInvertedRate", () => {
+  it("says the amounts are inverted and the durations are not", () => {
+    const warning = describeInvertedRate(
+      attributed({ rate: { cents: -20_000, source: "project" } }),
+    );
+    expect(warning).toContain("-$200.00/hr, the rate set on this project");
+    expect(warning).toContain("an overrun prices as a credit");
+  });
+
+  it("names the client's row when the bad rate is the client's default", () => {
+    expect(
+      describeInvertedRate(
+        attributed({ rate: { cents: -20_000, source: "client" } }),
+      ),
+    ).toContain("the client's default rate");
+  });
+
+  it("says nothing about a project with no rate at all", () => {
+    expect(describeInvertedRate(attributed({ rate: UNRATED }))).toBeNull();
+  });
+
+  it("says nothing about an ordinary rate", () => {
+    expect(describeInvertedRate(attributed())).toBeNull();
   });
 });
