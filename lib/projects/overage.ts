@@ -215,3 +215,27 @@ export function overageRow(line: OverageLine, rate: EffectiveRate): OverageRow {
     share: describeOverageShare(line.share),
   };
 }
+
+/**
+ * What a figure of nought minutes reads on this panel.
+ *
+ * "None" rather than `0m`, for the reason the rollup says "None yet": a
+ * duration of nought reads as a measurement — somebody worked on this and it
+ * took no time — where what is meant is that the bucket is empty. "Yet" is
+ * dropped, because these three buckets are not waiting to fill: no estimate
+ * was left unspent, no unsized line carries time, no hour went against the
+ * project itself. Those are states, not absences.
+ */
+export const NOTHING_IN_IT_LABEL = "None";
+
+/**
+ * A supporting figure in minutes, or the words for an empty bucket.
+ *
+ * Shared by the three figures that qualify the ranking, so a reader does not
+ * find one of them saying "None" and the next saying `0m` about equally empty
+ * buckets.
+ */
+export function describeSupportingMinutes(minutes: number): string {
+  if (minutes === 0) return NOTHING_IN_IT_LABEL;
+  return formatMinutes(minutes);
+}
