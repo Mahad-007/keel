@@ -236,3 +236,27 @@ export function attributeOverage(
 export function hasOverage(attribution: OverageAttribution): boolean {
   return attribution.overrunMinutes > 0;
 }
+
+/**
+ * The hours the scope list cannot account for, in whole minutes.
+ *
+ * The unsized lines and the project-level time, added together because they
+ * are one fact from a reader's point of view: time this engagement spent that
+ * no estimate ever covered. They are reported separately as well, since the
+ * remedies differ — one is a line to go and size, the other is a habit of
+ * logging against the project — but the question "how much of this did the
+ * ranking miss" has one answer.
+ *
+ * The unmatched minutes are in it too, and they are the one member that should
+ * always be nought: time attributed to a line the rollup was not given, which
+ * means the scope list and the time list were read either side of a change.
+ * Counted here rather than quietly dropped, because the alternative is a total
+ * that does not add up with nothing on screen saying why.
+ */
+export function unaccountedMinutes(attribution: OverageAttribution): number {
+  return (
+    attribution.unsizedMinutes +
+    attribution.unattributedMinutes +
+    attribution.unmatchedMinutes
+  );
+}
