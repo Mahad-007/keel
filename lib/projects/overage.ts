@@ -3,6 +3,7 @@ import { formatMinutes } from "@/lib/minutes";
 import type { EffectiveRate } from "@/lib/rates";
 
 import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
+import { formatSharePercent } from "./scope-summary";
 
 /**
  * The words the overage attribution is read in.
@@ -91,4 +92,35 @@ export function describeOverrunCost(
 ): string {
   if (rate.source === "none") return BURN_NOT_VALUED_LABEL;
   return formatCents(cents);
+}
+
+/**
+ * What a line that is the entire overrun reads, in place of a percentage.
+ *
+ * "100%" is correct and tells a reader less than four words can. The single
+ * most useful thing about a one-line overrun is that there is nothing else to
+ * look at, and a reader scanning a column of percentages for the big number
+ * has to get to the bottom of the table to learn it.
+ */
+export const WHOLE_OVERRUN_LABEL = "All of it";
+
+/**
+ * One line's share of the overrun, as its cell reads.
+ *
+ * `formatSharePercent` rather than a second rounding written here, so this
+ * column and the scope summary's delivered share treat the same near-misses
+ * the same way — "less than 1%" where a line contributed a few minutes of a
+ * forty-hour overrun, rather than a nought that reads as nothing at all.
+ *
+ * Null stays null and the cell stays empty. It happens only where there is no
+ * overrun to take a share of, and a project with no overrun has no table: a
+ * row can only reach this column by having gone over, which is what fixes the
+ * denominator above nought. Printing a placeholder for a state the filter
+ * already excluded would be a cell nobody can produce and everybody has to
+ * read past.
+ */
+export function describeOverageShare(share: number | null): string | null {
+  if (share === null) return null;
+  if (share === 1) return WHOLE_OVERRUN_LABEL;
+  return formatSharePercent(share);
 }
