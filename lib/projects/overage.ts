@@ -369,3 +369,28 @@ export function describeOverallStanding(
   if (net < 0) return `${formatMinutes(-net)} inside its estimates`;
   return "exactly on its estimates";
 }
+
+/**
+ * The estimate the other lines did not need, as a line of the panel.
+ *
+ * Second, because it is the figure that most often explains why the headline
+ * above it is bigger than the project's own variance. A reader who has just
+ * read "11h over the estimates" and is about to read a rollup that says the
+ * project is two hours over needs this row between the two.
+ *
+ * The note says what it is and then where the project actually stands, which
+ * is the subtraction a reader would otherwise do on paper and get wrong — the
+ * unsized hours and the unattributed ones are in it too, and they pull the
+ * other way.
+ */
+export function absorbedFigure(
+  attribution: OverageAttribution,
+): PanelFigure {
+  return {
+    label: "Unspent on other lines",
+    value: describeSupportingMinutes(attribution.absorbedMinutes),
+    note: `Estimate the lines inside their own sizing did not need, which pays for part of the overrun above. Overall this project is ${describeOverallStanding(
+      attribution,
+    )}.`,
+  };
+}
