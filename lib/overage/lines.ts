@@ -138,3 +138,43 @@ export function overageShare(part: number, whole: number): number | null {
   if (whole <= 0) return null;
   return part / whole;
 }
+
+/**
+ * One deliverable's contribution to the overage: how far over it ran, what
+ * that came to, and how much of the whole it is.
+ *
+ * Three figures and not one, because each answers a different objection. The
+ * minutes are the measurement, and they are the only one of the three a reader
+ * can check against the rollup table. The money is what the minutes mean to an
+ * engagement that was sold for a price. The share is what makes it a ranking:
+ * it is the figure that says whether the row at the top is the problem or
+ * merely the first of nine.
+ *
+ * The estimate and the logged total come along because a figure in an
+ * accusation needs its working. "Eleven hours over" is a claim; "4h estimated,
+ * 15h logged" is the claim with the arithmetic beside it, and this table gets
+ * read out loud to the person who agreed the estimate.
+ *
+ * `delivered` travels with them for the reason the rollup carries it: a line
+ * eleven hours over and handed over cost what it cost, and a line eleven hours
+ * over and still open has not finished costing it. The figures are identical
+ * and the news is not, and only the status column tells them apart.
+ */
+export type OverageLine = {
+  /** The deliverable this is about, for keying a row and linking later. */
+  readonly deliverableId: string;
+  /** Its title, as the scope list holds it. */
+  readonly title: string;
+  /** Whether the line is finished, which decides how its overrun reads. */
+  readonly delivered: boolean;
+  /** What it was sized at, in minutes, so the overrun has its working. */
+  readonly estimatedMinutes: number;
+  /** Every minute logged against it. */
+  readonly loggedMinutes: number;
+  /** How far past the estimate those minutes ran, floored at nought. */
+  readonly overrunMinutes: number;
+  /** What the overrun comes to at the project's rate, in cents. */
+  readonly overrunCents: number;
+  /** This line's part of the project's whole overrun, or null when there is none. */
+  readonly share: number | null;
+};
