@@ -12,6 +12,7 @@ import {
   describeOverrunWorking,
   describeStanding,
   absorbedFigure,
+  describeOverageTable,
   describeOverallStanding,
   describeSupportingMinutes,
   NOTHING_IN_IT_LABEL,
@@ -335,5 +336,35 @@ describe("overageFigures", () => {
       "Over the estimates",
       "Against no deliverable",
     ]);
+  });
+});
+
+describe("describeOverageTable", () => {
+  it("counts the lines that went over against the whole list", () => {
+    expect(
+      describeOverageTable(
+        attributed({ lines: [ranked(), ranked()], lineCount: 9 }),
+      ),
+    ).toContain(
+      "2 of the 9 deliverables on the scope list have gone past what they were sized at.",
+    );
+  });
+
+  it("moves the verb for the single line that went over", () => {
+    expect(describeOverageTable(attributed({ lineCount: 9 }))).toContain(
+      "One of the 9 deliverables on the scope list has gone past what it was sized at.",
+    );
+  });
+
+  it("does not say one of the one for a scope list of a single line", () => {
+    const sentence = describeOverageTable(attributed({ lineCount: 1 }));
+    expect(sentence).toContain("The only deliverable on the scope list");
+    expect(sentence).not.toContain("1 deliverables");
+  });
+
+  it("says the table is sorted, and on which figure", () => {
+    expect(describeOverageTable(attributed({ lineCount: 9 }))).toContain(
+      "Worst first, by how far each line ran past its estimate",
+    );
   });
 });
