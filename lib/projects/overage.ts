@@ -523,3 +523,33 @@ export function describeOverageTable(
       : `${over} of the ${attribution.lineCount} deliverables on the scope list have gone past what they were sized at.`;
   return `${counted} ${order}`;
 }
+
+/**
+ * Why a line nobody has touched may be sitting at the top of the ranking, when
+ * one is.
+ *
+ * A negative estimate. Nothing in the app writes one — the estimate field
+ * refuses it — so the row was written straight to the database, and nothing
+ * here repairs it: a line sized at minus two hours with nothing logged against
+ * it has a variance of plus two hours, which this panel reads as two hours of
+ * overrun and will rank accordingly.
+ *
+ * The consequence is worse here than on the rollup next door, which is why the
+ * sentence is its own rather than borrowed. There a bad row is one confusing
+ * cell among nineteen in the order the scope was agreed; here it can be the
+ * top row, the largest share, and the line somebody takes into a conversation
+ * with a client.
+ *
+ * Counted off the lines rather than inferred from the figures, for the reason
+ * `describeNegativeEstimates` gives: a cancelling pair hides in every total.
+ * It points at the scope list, because that is where the row is visible and
+ * where it can be fixed.
+ */
+export function describeBackwardsEstimates(
+  attribution: OverageAttribution,
+): string | null {
+  if (attribution.negativeEstimateCount === 0) return null;
+  return `${deliverablesHave(
+    attribution.negativeEstimateCount,
+  )} an estimate below zero, so this ranking may be led by a line nobody has worked on — sized below nothing, a line reads as over before a minute is logged against it. The form will not accept one, so the row was written straight to the database; the scope list shows which.`;
+}
