@@ -1,6 +1,8 @@
 import { formatCents } from "@/lib/money";
 import { formatMinutes } from "@/lib/minutes";
-import { hasRate } from "@/lib/rates";
+import { hasRate, type EffectiveRate } from "@/lib/rates";
+
+import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
 
 /**
  * The words the overage attribution is read in.
@@ -48,3 +50,43 @@ export const OVERAGE_COLUMNS = {
   cost: "What that cost",
   share: "Share of the overrun",
 } as const;
+
+/**
+ * How far one line ran past its estimate, as its cell reads.
+ *
+ * `formatMinutes`, with no word after it: the column heading says "over" once
+ * and repeating it on every row would be nine copies of a word the reader has
+ * already been given. That is the opposite choice from the rollup table's
+ * variance cell, which has to carry "over" and "left" and "under" because the
+ * sign and the status between them pick one of three — here every row is over
+ * by construction, which is what the filter bought.
+ *
+ * Exact durations rather than decimal hours, as everywhere else, so a figure
+ * can be checked against the estimates on the table above.
+ */
+export function describeOverBy(minutes: number): string {
+  return formatMinutes(minutes);
+}
+
+/**
+ * What a line's overrun came to, as its cell reads — or the reason it has no
+ * amount.
+ *
+ * `BURN_NOT_VALUED_LABEL` with no rate anywhere, which is the same four words
+ * the burn panel puts where its own amount would go. The alternative is
+ * "$0.00" beside eight hours over, which is the one figure on this panel that
+ * would be a lie: the hours cost what they cost, and what is missing is the
+ * number that says how much.
+ *
+ * Asked of the rate rather than of the amount, because an amount of nought is
+ * ambiguous and the rate is not: a project with no rate set values every
+ * overrun at nothing, and a project with a rate and a one-minute overrun on a
+ * cheap hour might genuinely round to nought cents.
+ */
+export function describeOverrunCost(
+  cents: number,
+  rate: EffectiveRate,
+): string {
+  if (!hasRate(rate)) return BURN_NOT_VALUED_LABEL;
+  return formatCents(cents);
+}
