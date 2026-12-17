@@ -75,3 +75,20 @@ export function compareOverage(left: OverageLine, right: OverageLine): number {
 
   return compareNames(left.deliverableId, right.deliverableId);
 }
+
+/**
+ * The lines that consumed the overage, worst first.
+ *
+ * The filter before the sort, because the two are one decision: the table is
+ * the lines that went over, in the order they went over by. Separating them
+ * would leave two callers free to combine them differently, and the one that
+ * forgot the filter would publish a ranking with nine rows of nought under the
+ * three that matter.
+ *
+ * A copy rather than a sort in place, as `rankedPortfolio` is: the caller holds
+ * a rollup it read for a table of its own, and handing that list back
+ * rearranged would reorder the rows the panel above this one draws.
+ */
+export function rankOverage(lines: readonly OverageLine[]): OverageLine[] {
+  return lines.filter(consumedOverage).sort(compareOverage);
+}
