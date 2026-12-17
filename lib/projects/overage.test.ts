@@ -11,10 +11,15 @@ import {
   describeOverrunCost,
   describeOverrunWorking,
   describeStanding,
+  absorbedFigure,
+  describeOverallStanding,
   describeSupportingMinutes,
   NOTHING_IN_IT_LABEL,
+  overageFigures,
   overageRow,
   overrunFigure,
+  unattributedFigure,
+  unsizedFigure,
   WHOLE_OVERRUN_LABEL,
 } from "./overage";
 
@@ -227,5 +232,108 @@ describe("overrunFigure", () => {
     ).note;
     expect(note).toContain("the hours are recorded, what they came to is not");
     expect(note).not.toContain("$0.00");
+  });
+});
+
+describe("describeOverallStanding", () => {
+  it("reads a project over its estimates as over", () => {
+    expect(describeOverallStanding(attributed())).toBe("11h over its estimates");
+  });
+
+  it("reads a project the savings carried as inside them", () => {
+    expect(
+      describeOverallStanding(attributed({ absorbedMinutes: 780 })),
+    ).toBe("2h inside its estimates");
+  });
+
+  it("names the project that lands exactly on them", () => {
+    expect(
+      describeOverallStanding(attributed({ absorbedMinutes: 660 })),
+    ).toBe("exactly on its estimates");
+  });
+
+  it("counts the unsized and unattributed hours into the net", () => {
+    expect(
+      describeOverallStanding(
+        attributed({ absorbedMinutes: 660, unsizedMinutes: 120 }),
+      ),
+    ).toBe("2h over its estimates");
+  });
+});
+
+describe("absorbedFigure", () => {
+  it("reports the estimate the other lines did not need", () => {
+    expect(absorbedFigure(attributed({ absorbedMinutes: 300 }))).toMatchObject({
+      label: "Unspent on other lines",
+      value: "5h",
+    });
+  });
+
+  it("says where the project stands once it is set against the overrun", () => {
+    expect(absorbedFigure(attributed({ absorbedMinutes: 780 })).note).toContain(
+      "Overall this project is 2h inside its estimates.",
+    );
+  });
+});
+
+describe("unsizedFigure", () => {
+  it("reports the hours against lines nobody sized", () => {
+    expect(
+      unsizedFigure(attributed({ unsizedMinutes: 450, unestimatedCount: 1 })),
+    ).toMatchObject({ label: "Against unsized lines", value: "7h 30m" });
+  });
+
+  it("counts the lines, in the words the scope tab uses", () => {
+    expect(
+      unsizedFigure(attributed({ unsizedMinutes: 450, unestimatedCount: 1 }))
+        .note,
+    ).toContain("One deliverable has no estimate");
+  });
+
+  it("moves the verb with the count above one", () => {
+    expect(
+      unsizedFigure(attributed({ unsizedMinutes: 450, unestimatedCount: 4 }))
+        .note,
+    ).toContain("4 deliverables have no estimate");
+  });
+});
+
+describe("unattributedFigure", () => {
+  it("reports the hours against the project itself", () => {
+    expect(
+      unattributedFigure(attributed({ unattributedMinutes: 120 })),
+    ).toMatchObject({ label: "Against no deliverable", value: "2h" });
+  });
+});
+
+describe("overageFigures", () => {
+  it("is the headline alone on a project the ranking explains whole", () => {
+    expect(overageFigures(attributed()).map((figure) => figure.label)).toEqual([
+      "Over the estimates",
+    ]);
+  });
+
+  it("adds a figure for each bucket that holds something", () => {
+    const figures = overageFigures(
+      attributed({
+        absorbedMinutes: 300,
+        unsizedMinutes: 450,
+        unattributedMinutes: 120,
+      }),
+    );
+    expect(figures.map((figure) => figure.label)).toEqual([
+      "Over the estimates",
+      "Unspent on other lines",
+      "Against unsized lines",
+      "Against no deliverable",
+    ]);
+  });
+
+  it("leaves out the buckets that are empty", () => {
+    const figures = overageFigures(attributed({ unattributedMinutes: 120 }));
+    expect(figures.map((figure) => figure.label)).toEqual([
+      "Over the estimates",
+      "Against no deliverable",
+    ]);
   });
 });
