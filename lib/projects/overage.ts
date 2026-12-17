@@ -1,7 +1,10 @@
 import { describeEstimate } from "@/lib/deliverables/list";
 import { formatCents } from "@/lib/money";
 import { formatMinutes } from "@/lib/minutes";
-import type { OverageAttribution } from "@/lib/overage/attribution";
+import {
+  accountedShare,
+  type OverageAttribution,
+} from "@/lib/overage/attribution";
 import type { OverageLine } from "@/lib/overage/lines";
 import type { EffectiveRate } from "@/lib/rates";
 
@@ -277,4 +280,35 @@ export function describeOverrunTotal(
   return `${across}, at ${describeRateBasis(
     attribution.rate,
   )} — ${formatCents(attribution.overrunCents)}.`;
+}
+
+/**
+ * How much of the time beyond the estimates the ranking speaks for.
+ *
+ * The sentence that decides how much weight the table under it carries. Eleven
+ * hours attributed out of twelve is a ranking that answers the question;
+ * eleven out of fifty is a ranking of a fifth of the problem, and a reader not
+ * told which they are holding will act on the top row either way.
+ *
+ * Where the ranking accounts for all of it the sentence says so rather than
+ * saying nothing. "All of it" is the reassurance that makes the rest of the
+ * panel safe to read quickly, and it costs one clause; an absent sentence
+ * would leave a reader to infer completeness from the absence of a warning,
+ * which is the wrong way round.
+ *
+ * Null only where there is no share at all, which is a project with no overrun
+ * — and that project has no panel. `formatSharePercent` for the rest, as
+ * everywhere else on the page.
+ */
+export function describeAccountedShare(
+  attribution: OverageAttribution,
+): string | null {
+  const share = accountedShare(attribution);
+  if (share === null) return null;
+  if (share === 1) {
+    return "Every hour this project spent beyond its estimates is on a line that had one.";
+  }
+  return `That is ${formatSharePercent(
+    share,
+  )} of the time this project spent beyond its estimates; the figures below hold the rest.`;
 }
