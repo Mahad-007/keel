@@ -178,3 +178,42 @@ export type OverageLine = {
   /** This line's part of the project's whole overrun, or null when there is none. */
   readonly share: number | null;
 };
+
+/**
+ * One rolled-up line read as its part of the overage.
+ *
+ * The rollup line goes in whole and comes out as the four figures a ranked row
+ * needs. Nothing is measured here: the variance was `rollUpProject`'s, the rate
+ * was `resolveRate`'s, and the only arithmetic is the split above and one
+ * multiplication.
+ *
+ * The money goes through `burnedCents`, which is the same rounding an invoice
+ * line will use, so a figure quoted off this table is a figure somebody could
+ * bill. An unrated project values every overrun at nought — `burnedCents` of a
+ * rate of nothing is nothing — and that is why the rate travels into the
+ * attribution and out to the words, which say plainly that the hours could not
+ * be priced rather than printing $0.00 beside eleven hours.
+ *
+ * The denominator arrives from outside rather than being worked out here,
+ * because it cannot be: a share is a line's part of *the project's* overrun,
+ * and a function holding one line has no way to know it. Handed in, so one
+ * reading of the project fixes the denominator for every row and the column
+ * sums to one by construction.
+ */
+export function overageLine(
+  line: DeliverableRollup,
+  rate: EffectiveRate,
+  overrunTotalMinutes: number,
+): OverageLine {
+  const minutes = overrunMinutes(line.varianceMinutes);
+  return {
+    deliverableId: line.deliverableId,
+    title: line.title,
+    delivered: line.delivered,
+    estimatedMinutes: line.estimatedMinutes,
+    loggedMinutes: line.loggedMinutes,
+    overrunMinutes: minutes,
+    overrunCents: burnedCents(minutes, rate),
+    share: overageShare(minutes, overrunTotalMinutes),
+  };
+}
