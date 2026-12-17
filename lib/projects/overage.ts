@@ -15,6 +15,7 @@ import {
 } from "./burn-summary";
 import type { PanelFigure } from "./figure";
 import {
+  deliverablesHave,
   deliverablesPhrase,
   formatSharePercent,
 } from "./scope-summary";
@@ -392,5 +393,32 @@ export function absorbedFigure(
     note: `Estimate the lines inside their own sizing did not need, which pays for part of the overrun above. Overall this project is ${describeOverallStanding(
       attribution,
     )}.`,
+  };
+}
+
+/**
+ * The hours against lines nobody sized, as a line of the panel.
+ *
+ * Third, because it is the biggest hole the ranking can have and the one with
+ * a fix. A scope list grows a row called "Client feedback" that nobody
+ * estimates, three weeks of time goes against it, and not a minute of that can
+ * be called an overrun of anything — the work is real, the hours are real, and
+ * there is no number saying how many of them were the plan.
+ *
+ * The note names the count as well as the hours, because the two sizes of this
+ * problem call for different things. One unsized line with half a day on it is
+ * a row to go and size; six of them holding three quarters of the project is a
+ * scope list that was never written down properly, and no ranking will fix it.
+ *
+ * `deliverablesHave` is the scope summary's phrasing for exactly this count, so
+ * the caveat here and the one on the scope tab agree about how to say it.
+ */
+export function unsizedFigure(attribution: OverageAttribution): PanelFigure {
+  return {
+    label: "Against unsized lines",
+    value: describeSupportingMinutes(attribution.unsizedMinutes),
+    note: `${deliverablesHave(
+      attribution.unestimatedCount,
+    )} no estimate, so these hours cannot be called an overrun of anything. Sizing those lines is what would bring them into the ranking above.`,
   };
 }
