@@ -110,3 +110,31 @@ export function unsizedMinutes(line: MeasuredLine): number {
   if (line.varianceMinutes !== null) return 0;
   return line.loggedMinutes;
 }
+
+/**
+ * One line's part of the whole overrun, as a fraction of one.
+ *
+ * The figure that makes this a ranking rather than a list. Eleven hours over
+ * is a number a reader has to weigh against a total they are holding in their
+ * head; "two thirds of the overrun" is the sentence that ends the argument
+ * about which deliverable to talk about first.
+ *
+ * A fraction rather than a percentage, unrounded, like every other share in
+ * this app: the rounding belongs to the formatter, which can say "less than
+ * 1%" where this says 0.004.
+ *
+ * Null, not nought, when there is no overrun to take a share of. A project on
+ * its estimates has no overage, and a column of "0%" down a table of lines
+ * that are all fine would be four true figures answering a question nobody
+ * asked. The panel does not draw at all in that case; this is the arithmetic
+ * refusing to divide by nought rather than the decision not to show it.
+ *
+ * Not clamped above, for the reason `consumedShare` is not: the whole is the
+ * gross overrun and every part of it is one line's, so a share above one would
+ * mean the caller handed in a part from a different project — and a figure
+ * reading 240% is how that gets noticed rather than hidden.
+ */
+export function overageShare(part: number, whole: number): number | null {
+  if (whole <= 0) return null;
+  return part / whole;
+}
