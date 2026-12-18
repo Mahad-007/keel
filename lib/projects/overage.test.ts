@@ -142,6 +142,19 @@ describe("describeOverrunWorking", () => {
       describeOverrunWorking({ estimatedMinutes: 300, loggedMinutes: 0 }),
     ).toBe("5h · None yet");
   });
+
+  /*
+    The row the caveat above the table is about. A line sized below nothing
+    reads as over before a minute is logged against it, and the working shows
+    the estimate that did it rather than hiding the comparison — the caveat
+    sends a reader to the scope list, and this cell is the evidence they came
+    for.
+  */
+  it("shows the backwards estimate that put a line in the ranking", () => {
+    expect(
+      describeOverrunWorking({ estimatedMinutes: -120, loggedMinutes: 0 }),
+    ).toBe("-2h · None yet");
+  });
 });
 
 describe("describeStanding", () => {
