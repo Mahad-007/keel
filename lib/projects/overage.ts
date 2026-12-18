@@ -51,7 +51,11 @@ import {
  *
  * "Over by" rather than "Variance": the table has already excluded every line
  * that is not over, so the heading can be the plain words for what the column
- * holds.
+ * holds — and the cells under it are a bare duration, because the heading says
+ * "over" once and repeating it on every row would be nine copies of a word the
+ * reader has already been given. That is the opposite choice from the rollup
+ * table's variance cell, which carries "over" and "left" and "under" because
+ * the sign and the status between them pick one of three.
  *
  * "What that cost" rather than "Value" or "Amount", because the figure is the
  * overrun priced at the project's rate and not the line's whole cost. A reader
@@ -70,23 +74,6 @@ export const OVERAGE_COLUMNS = {
   cost: "What that cost",
   share: "Share of the overrun",
 } as const;
-
-/**
- * How far one line ran past its estimate, as its cell reads.
- *
- * `formatMinutes`, with no word after it: the column heading says "over" once
- * and repeating it on every row would be nine copies of a word the reader has
- * already been given. That is the opposite choice from the rollup table's
- * variance cell, which has to carry "over" and "left" and "under" because the
- * sign and the status between them pick one of three — here every row is over
- * by construction, which is what the filter bought.
- *
- * Exact durations rather than decimal hours, as everywhere else, so a figure
- * can be checked against the estimates on the table above.
- */
-export function describeOverBy(minutes: number): string {
-  return formatMinutes(minutes);
-}
 
 /**
  * What a line's overrun came to, as its cell reads — or the reason it has no
@@ -206,6 +193,7 @@ export type OverageRow = {
   readonly working: string;
   /** What an unfinished line adds to its figures, or null when it is done. */
   readonly standing: string | null;
+  /** How far past its estimate the line ran, as an exact duration. */
   readonly over: string;
   readonly cost: string;
   /** This line's part of the overrun, or null where there is none to take. */
@@ -226,7 +214,7 @@ export function overageRow(line: OverageLine, rate: EffectiveRate): OverageRow {
     title: line.title,
     working: describeOverrunWorking(line),
     standing: describeStanding(line.delivered),
-    over: describeOverBy(line.overrunMinutes),
+    over: formatMinutes(line.overrunMinutes),
     cost: describeOverrunCost(line.overrunCents, rate),
     share: describeOverageShare(line.share),
   };
@@ -316,7 +304,7 @@ export function overrunFigure(
   const working = describeOverrunTotal(attribution);
   return {
     label: "Over the estimates",
-    value: describeOverBy(attribution.overrunMinutes),
+    value: formatMinutes(attribution.overrunMinutes),
     note: accounted === null ? working : `${working} ${accounted}`,
   };
 }

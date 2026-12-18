@@ -7,7 +7,6 @@ import { UNRATED, type EffectiveRate } from "@/lib/rates";
 import { BURN_NOT_VALUED_LABEL } from "./burn-summary";
 import {
   describeOverageShare,
-  describeOverBy,
   describeOverrunCost,
   describeOverrunWorking,
   describeStanding,
@@ -63,20 +62,6 @@ function ranked(fields: Partial<OverageLine> = {}): OverageLine {
     ...fields,
   };
 }
-
-describe("describeOverBy", () => {
-  it("reads an overrun as an exact duration", () => {
-    expect(describeOverBy(660)).toBe("11h");
-  });
-
-  it("does not repeat the word the column heading already carries", () => {
-    expect(describeOverBy(90)).not.toContain("over");
-  });
-
-  it("keeps the odd minutes a reader would check against the estimate", () => {
-    expect(describeOverBy(95)).toBe("1h 35m");
-  });
-});
 
 describe("describeOverrunCost", () => {
   it("prices the overrun at the project's rate", () => {
