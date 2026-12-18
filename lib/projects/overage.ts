@@ -633,9 +633,9 @@ export function describeStrayTime(
  * decides which rows are in the table at all and in what order. The inverted
  * rate second, because it turns one column of a table whose rows are sound.
  * The stray time last, because it leaves every figure correct and merely
- * short. Both are about the figures rather than about the
- * project, and both are almost always absent — an array, so the panel renders
- * what there is without asking which.
+ * short. All three are about how to read the figures rather than about the
+ * project, and all three are almost always absent — an array, so the panel
+ * renders what there is without asking which.
  *
  * Gathered here rather than in the component because deciding what counts as a
  * problem is a rule about the data, and the panel's job is to set the type.
