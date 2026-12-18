@@ -586,6 +586,35 @@ export function rollupFigures(rollup: ProjectRollup): PanelFigure[] {
 }
 
 /**
+ * The minutes a page has no row for, named.
+ *
+ * The opening clause of both stale-read caveats: the figure, and what is wrong
+ * with it. What follows differs — the rollup says the minutes are in its total
+ * and in none of its rows, the overage panel says which of its own figures
+ * hold them — but the fault being described is one fault, and the sentence
+ * naming it should not be two.
+ */
+export function describeStrayMinutes(minutes: number): string {
+  return `${formatMinutes(
+    minutes,
+  )} is attributed to a deliverable this page does not have`;
+}
+
+/**
+ * What a reader is told to do about two reads taken a moment apart.
+ *
+ * Reloading is the fix and there is no other move: nothing is broken in the
+ * data, and the next render will have both lists from the same moment.
+ *
+ * Exported because the overage panel ends its own stray-time caveat with it.
+ * Both panels are drawn from two readings of the same pair of lists and either
+ * can be the stale one, so both have to say it — and saying it in two
+ * wordings would suggest two different faults.
+ */
+export const READ_A_MOMENT_APART =
+  "The scope list and the time list were read a moment apart; reloading should settle it.";
+
+/**
  * Why the rows do not add up to the total, when they do not.
  *
  * Time attributed to a line this page was not given. It should never happen,
@@ -616,35 +645,6 @@ export function rollupFigures(rollup: ProjectRollup): PanelFigure[] {
  * at; `describeUnattributed` sits under the fourth figure and can say "above"
  * about the first, which is why only one of the two is positional.
  */
-/**
- * The minutes a page has no row for, named.
- *
- * The opening clause of both stale-read caveats: the figure, and what is wrong
- * with it. What follows differs — the rollup says the minutes are in its total
- * and in none of its rows, the overage panel says which of its own figures
- * hold them — but the fault being described is one fault, and the sentence
- * naming it should not be two.
- */
-export function describeStrayMinutes(minutes: number): string {
-  return `${formatMinutes(
-    minutes,
-  )} is attributed to a deliverable this page does not have`;
-}
-
-/**
- * What a reader is told to do about two reads taken a moment apart.
- *
- * Reloading is the fix and there is no other move: nothing is broken in the
- * data, and the next render will have both lists from the same moment.
- *
- * Exported because the overage panel ends its own stray-time caveat with it.
- * Both panels are drawn from two readings of the same pair of lists and either
- * can be the stale one, so both have to say it — and saying it in two
- * wordings would suggest two different faults.
- */
-export const READ_A_MOMENT_APART =
-  "The scope list and the time list were read a moment apart; reloading should settle it.";
-
 export function describeUnmatchedTime(rollup: ProjectRollup): string | null {
   if (rollup.unmatchedMinutes === 0) return null;
   const stray = describeStrayMinutes(rollup.unmatchedMinutes);
