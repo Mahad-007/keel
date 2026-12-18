@@ -525,6 +525,17 @@ function describeUnattributed(rollup: ProjectRollup): string | null {
 }
 
 /**
+ * What the figure for time against the project itself is called.
+ *
+ * Exported because the overage panel draws the same minutes under the same
+ * heading, deliberately: a reader scrolling from one panel to the other should
+ * find the same words over the same number rather than wondering whether two
+ * figures are two things. Asserting that in two doc comments is how it stops
+ * being true — one label, imported, and the promise is kept by construction.
+ */
+export const AGAINST_NO_DELIVERABLE_LABEL = "Against no deliverable";
+
+/**
  * What went against the project itself rather than a line, as a line of the
  * panel.
  *
@@ -536,7 +547,7 @@ function describeUnattributed(rollup: ProjectRollup): string | null {
  */
 export function unattributedFigure(rollup: ProjectRollup): PanelFigure {
   return {
-    label: "Against no deliverable",
+    label: AGAINST_NO_DELIVERABLE_LABEL,
     value: describeLogged(rollup.unattributed.loggedMinutes),
     note: describeUnattributed(rollup),
   };

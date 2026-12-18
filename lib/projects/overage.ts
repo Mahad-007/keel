@@ -19,7 +19,10 @@ import {
   deliverablesPhrase,
   formatSharePercent,
 } from "./scope-summary";
-import { describeLogged } from "./time-rollup";
+import {
+  AGAINST_NO_DELIVERABLE_LABEL,
+  describeLogged,
+} from "./time-rollup";
 
 /**
  * The words the overage attribution is read in.
@@ -432,10 +435,11 @@ export function unsizedFigure(attribution: OverageAttribution): PanelFigure {
  * fix. The call, the invoicing, the afternoon of email — real work, outside
  * the agreement's accounting of itself.
  *
- * "Against no deliverable" is the label the rollup's own fourth figure uses for
- * the same minutes, deliberately. A reader who scrolls from one panel to the
+ * `AGAINST_NO_DELIVERABLE_LABEL` is the rollup's own fourth figure's label,
+ * imported rather than repeated. A reader who scrolls from one panel to the
  * other should find the same words over the same number rather than wondering
- * whether two figures are two things.
+ * whether two figures are two things, and a copied string is how that stops
+ * being so.
  *
  * The note says what to do about it, which is attribute as you log rather than
  * go back and reattribute: this figure is history, and the only version of it
@@ -445,7 +449,7 @@ export function unattributedFigure(
   attribution: OverageAttribution,
 ): PanelFigure {
   return {
-    label: "Against no deliverable",
+    label: AGAINST_NO_DELIVERABLE_LABEL,
     value: describeSupportingMinutes(attribution.unattributedMinutes),
     note: "Logged against the project itself, so there is no line to hold it against. Attributing entries as they are logged is what keeps this figure small.",
   };
