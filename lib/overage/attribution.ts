@@ -112,7 +112,11 @@ export function absorbedTotalMinutes(
 export function unsizedTotalMinutes(
   lines: readonly DeliverableRollup[],
 ): number {
-  return lines.reduce((total, line) => total + unsizedMinutes(line), 0);
+  return lines.reduce(
+    (total, line) =>
+      total + unsizedMinutes(line.loggedMinutes, line.varianceMinutes),
+    0,
+  );
 }
 
 /**

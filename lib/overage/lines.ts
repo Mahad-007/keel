@@ -72,22 +72,6 @@ export function absorbedMinutes(varianceMinutes: number | null): number {
 }
 
 /**
- * What this file reads of a line: the two minute figures, and nothing else.
- *
- * A `DeliverableRollup` satisfies it as it stands, which is the point — the
- * split below is taken off the rollup the table above it was drawn from, so
- * the minutes in the ranking and the minutes in the rollup's variance column
- * cannot be two different reads of the time list.
- *
- * Narrowed rather than taking the rollup whole because a test for an unsized
- * line should be two fields, not nine of which seven are decoration.
- */
-export type MeasuredLine = Pick<
-  DeliverableRollup,
-  "loggedMinutes" | "varianceMinutes"
->;
-
-/**
  * The hours against a line nobody sized, in whole minutes.
  *
  * Every minute of them, not a part: there is no estimate to take off, so there
@@ -105,10 +89,18 @@ export type MeasuredLine = Pick<
  * project forty hours over, with nothing saying where the other thirty-six
  * went — and the honest answer is that the scope list cannot say, which is a
  * sentence worth printing.
+ *
+ * Two plain figures rather than a line to read them off, so it takes the same
+ * shape as the two splits above it and the three totals in `attribution.ts`
+ * read alike. Logged first, variance second, as `varianceMinutes` and
+ * `loggedShare` order their own arguments next door.
  */
-export function unsizedMinutes(line: MeasuredLine): number {
-  if (line.varianceMinutes !== null) return 0;
-  return line.loggedMinutes;
+export function unsizedMinutes(
+  loggedMinutes: number,
+  varianceMinutes: number | null,
+): number {
+  if (varianceMinutes !== null) return 0;
+  return loggedMinutes;
 }
 
 /**

@@ -93,25 +93,19 @@ describe("absorbedMinutes", () => {
 
 describe("unsizedMinutes", () => {
   it("is every minute logged against a line with no estimate", () => {
-    expect(
-      unsizedMinutes({ loggedMinutes: 900, varianceMinutes: null }),
-    ).toBe(900);
+    expect(unsizedMinutes(900, null)).toBe(900);
   });
 
   it("is nothing on a line that has an estimate to compare against", () => {
-    expect(unsizedMinutes({ loggedMinutes: 900, varianceMinutes: 660 })).toBe(
-      0,
-    );
+    expect(unsizedMinutes(900, 660)).toBe(0);
   });
 
   it("is nothing on an estimated line even when it is far over", () => {
-    expect(
-      unsizedMinutes({ loggedMinutes: 2_400, varianceMinutes: 2_340 }),
-    ).toBe(0);
+    expect(unsizedMinutes(2_400, 2_340)).toBe(0);
   });
 
   it("is nothing on an unsized line nobody has logged against", () => {
-    expect(unsizedMinutes({ loggedMinutes: 0, varianceMinutes: null })).toBe(0);
+    expect(unsizedMinutes(0, null)).toBe(0);
   });
 });
 
