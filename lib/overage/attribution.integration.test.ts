@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createClient } from "@/lib/data/clients";
 import {
   createDeliverable,
+  deleteDeliverable,
   listDeliverables,
 } from "@/lib/data/deliverables";
 import { createProject, getProjectWithClient } from "@/lib/data/projects";
@@ -176,6 +177,71 @@ describe("the attribution over real rows", () => {
     expect(attribution.unattributedMinutes).toBe(120);
     expect(attribution.absorbedMinutes).toBe(240);
     expect(reconciledVarianceMinutes(attribution)).toBe(rollup.varianceMinutes);
+  });
+
+  /*
+    The one bucket a single read cannot produce. The foreign key is `set null`,
+    so deleting a deliverable turns its entries into unattributed time rather
+    than stray time — the only way minutes point at a line the page does not
+    have is the two reads happening either side of the deletion, which is what
+    `describeStrayTime` says happened and what this sets up deliberately.
+  */
+  it("keeps time pointing at a line the scope read lost", async () => {
+    const project = await createProject(
+      { clientId, name: "Campaign site", contractValueCents: 600_000 },
+      db,
+    );
+    const build = await createDeliverable(
+      { projectId: project.id, title: "Build", estimatedMinutes: 600 },
+      db,
+    );
+    const cut = await createDeliverable(
+      { projectId: project.id, title: "Explainer video", estimatedMinutes: 120 },
+      db,
+    );
+    await createTimeEntry(
+      {
+        projectId: project.id,
+        deliverableId: build.id,
+        minutes: 900,
+        workedOn: "2026-11-02",
+      },
+      db,
+    );
+    await createTimeEntry(
+      {
+        projectId: project.id,
+        deliverableId: cut.id,
+        minutes: 90,
+        workedOn: "2026-11-03",
+      },
+      db,
+    );
+
+    // The time list first, then the deletion, then the scope list: the stale
+    // read the caveat is about, in the order it happens.
+    const entries = await listTimeEntries(project.id, db);
+    await deleteDeliverable(cut.id, db);
+    const lines = await listDeliverables(project.id, db);
+    const projectRow = await getProjectWithClient(project.id, db);
+    if (projectRow === null) throw new Error("no such project");
+
+    const rollup = rollUpProject(lines, entries);
+    const attribution = attributeOverage(rollup, resolveJoinedRate(projectRow));
+
+    expect(attribution.unmatchedMinutes).toBe(90);
+    // In none of the three buckets a figure is drawn from: not an overrun,
+    // because the estimate it was measured against is gone; not unsized,
+    // because no line on this list carries it; not unattributed, because the
+    // entry does name a deliverable.
+    expect(attribution.overrunMinutes).toBe(300);
+    expect(attribution.unsizedMinutes).toBe(0);
+    expect(attribution.unattributedMinutes).toBe(0);
+    expect(attribution.lines.map((line) => line.title)).toEqual(["Build"]);
+    // The rollup's variance is taken over every entry, so it holds the stray
+    // minutes and the reconciliation has to as well.
+    expect(reconciledVarianceMinutes(attribution)).toBe(rollup.varianceMinutes);
+    expect(rollup.varianceMinutes).toBe(390);
   });
 
   it("has nothing to rank on a project inside every estimate", async () => {
