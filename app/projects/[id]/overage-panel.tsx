@@ -8,7 +8,7 @@ import {
   describeOverageTable,
   overageFigures,
   overageProblems,
-  overageRow,
+  overageRows,
   OVERAGE_IS_AGAINST_ESTIMATES,
 } from "@/lib/projects/overage";
 import type { EffectiveRate } from "@/lib/rates";
@@ -31,10 +31,11 @@ import { SummaryFigure } from "./summary-figure";
  * carry what the ranking cannot account for, which is why they come before it
  * rather than after.
  *
- * Nothing is computed in the component. The arithmetic is `attributeOverage`,
- * the words are `lib/projects/overage.ts`, and this maps one over the other —
- * the same division the rollup and the scope summary keep, through the same
- * figure row.
+ * Nothing is computed in the component, down to the rows: the figures, the
+ * caveats and the table all arrive from `lib/projects/overage.ts` as one call
+ * apiece over the attribution. The rate reaches the rows through that record
+ * rather than from the prop, so the amounts in the column cannot be priced at
+ * a rate other than the one the lines were valued at.
  */
 export function OveragePanel({
   rollup,
@@ -92,9 +93,7 @@ export function OveragePanel({
           {describeOverageTable(attribution)}
         </p>
         <div className="mt-3">
-          <OverageTable
-            rows={attribution.lines.map((line) => overageRow(line, rate))}
-          />
+          <OverageTable rows={overageRows(attribution)} />
         </div>
       </div>
       {/*
