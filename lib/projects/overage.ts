@@ -23,6 +23,7 @@ import {
 import {
   AGAINST_NO_DELIVERABLE_LABEL,
   describeLogged,
+  READ_A_MOMENT_APART,
 } from "./time-rollup";
 
 /**
@@ -603,10 +604,8 @@ export function describeInvertedRate(
  * reconcile against the second believing it stray-free, and they would come
  * away with this panel's arithmetic looking wrong by exactly the stray figure.
  *
- * It says to reload, because reloading is the fix and there is no other move.
- * Nothing is broken in the data; the next render will have both lists from the
- * same moment. The same reading `describeUnmatchedTime` gives on the rollup,
- * and it has to be said twice because the two panels are drawn from two
+ * It ends with `READ_A_MOMENT_APART`, the rollup's own closing sentence: the
+ * same reading in the same words, because the two panels are drawn from two
  * readings of the same pair of lists and either can be the stale one.
  */
 export function describeStrayTime(
@@ -615,7 +614,7 @@ export function describeStrayTime(
   if (attribution.unmatchedMinutes === 0) return null;
   return `${formatMinutes(
     attribution.unmatchedMinutes,
-  )} is attributed to a deliverable this page does not have, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate — which is why neither of those two agrees with the rows under them. The scope list and the time list were read a moment apart; reloading should settle it.`;
+  )} is attributed to a deliverable this page does not have, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate — which is why neither of those two agrees with the rows under them. ${READ_A_MOMENT_APART}`;
 }
 
 /**

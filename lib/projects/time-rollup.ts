@@ -616,17 +616,29 @@ export function rollupFigures(rollup: ProjectRollup): PanelFigure[] {
  * at; `describeUnattributed` sits under the fourth figure and can say "above"
  * about the first, which is why only one of the two is positional.
  */
+/**
+ * What a reader is told to do about two reads taken a moment apart.
+ *
+ * Reloading is the fix and there is no other move: nothing is broken in the
+ * data, and the next render will have both lists from the same moment.
+ *
+ * Exported because the overage panel ends its own stray-time caveat with it.
+ * Both panels are drawn from two readings of the same pair of lists and either
+ * can be the stale one, so both have to say it — and saying it in two
+ * wordings would suggest two different faults.
+ */
+export const READ_A_MOMENT_APART =
+  "The scope list and the time list were read a moment apart; reloading should settle it.";
+
 export function describeUnmatchedTime(rollup: ProjectRollup): string | null {
   if (rollup.unmatchedMinutes === 0) return null;
   const stray = `${formatMinutes(
     rollup.unmatchedMinutes,
   )} is attributed to a deliverable this page does not have`;
-  const reload =
-    "The scope list and the time list were read a moment apart; reloading should settle it.";
   if (!hasScopeToRollUp(rollup)) {
-    return `${stray}, so it is in the project's total and there is no row for it — the scope list came back empty while the time list still points at a line. ${reload}`;
+    return `${stray}, so it is in the project's total and there is no row for it — the scope list came back empty while the time list still points at a line. ${READ_A_MOMENT_APART}`;
   }
-  return `${stray}, so it is in the project's total and in none of the rows below. ${reload}`;
+  return `${stray}, so it is in the project's total and in none of the rows below. ${READ_A_MOMENT_APART}`;
 }
 
 /**
