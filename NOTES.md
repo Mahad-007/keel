@@ -2718,3 +2718,80 @@ with an ordinary space while both renderers now bind theirs. That is in the
 doc comment as of this date rather than in anybody's head: a subject goes in a
 header a client truncates rather than wraps, so there is no break to prevent
 and a no-break space is a character an encoder has to deal with for nothing.
+
+## Day 043 ran over two dates
+
+Day 043 — scope creep attribution, the ranking of which deliverables consumed
+the overage — was built on 2026-12-17 in 68 commits (`6a224f3..be69aa8`): the
+variance split, `lib/overage/{lines,rank,attribution}.ts`, the words in
+`lib/projects/overage.ts`, the table and panel, and the wiring into the time
+tab. That run ended before the workflow ticked the box, so 2026-12-18 picked
+Day 043 up again and found it delivered, with `npm run verify` green.
+
+As on **Day 013**, rather than rebuild it or pad the history, 2026-12-18
+audited what was there: `/code-review` over the whole milestone diff, a
+four-angle `/simplify` pass, and the first render of the panel against a real
+database. So Day 043's history is spread across two dates, and the second is
+short on purpose.
+
+## What the Day 043 audit changed
+
+Two findings about what the panel *claims*, which is the part of this feature
+that can be wrong without any test noticing:
+
+- The stray-time caveat said the rollup's logged total was the only figure on
+  the tab still counting time attributed to a deliverable the page does not
+  have. The rollup's figure against the estimate is that total less the scope
+  list's sizing, so it carries those minutes too — a reader reconciling the two
+  panels on the sentence's word would have found this one short by exactly the
+  figure they were warned about. The correction then over-corrected, naming the
+  stray minutes as the reason those two totals exceed their own rows; the hours
+  against no deliverable are outside the rows for the same reason and are
+  ordinarily the larger half.
+- Nothing held the ranked row of a line sized below zero to printing the
+  estimate that put it there. That cell is the evidence the backwards-estimate
+  caveat sends a reader to the scope list to check.
+
+The rest was surface: the empty-bucket wording the figure gate already made
+unreachable, a `describeOverBy` that only forwarded to `formatMinutes`, a
+one-use `Pick` type, and four strings that two panels each held a copy of
+(`AGAINST_NO_DELIVERABLE_LABEL`, `RATE_UNKNOWN_TAIL`, `READ_A_MOMENT_APART`,
+`describeStrayMinutes`). `overageRows` replaced the panel's own row mapping,
+which was the one place a row could have been priced at a rate the lines were
+not valued at.
+
+**The panel rendered byte-identical before and after all of it**, against a
+migrated database with a seeded overage — which is how a pass like this should
+end.
+
+## What the Day 043 audit left, and why
+
+- **A general `shareOf(part, whole)`.** `overageShare` is the fourth copy of
+  one rule — `consumedShare` (`lib/burn.ts`), `loggedShare`
+  (`lib/time/rollup.ts`), `deliveredShare` (`lib/scope.ts`) — and the first
+  written generically, so the name is wrong at half its call sites
+  (`accountedShare` is not a share of an overage). Unifying them touches three
+  tested modules outside this milestone. Whoever does it: the rule to document
+  once is "null is an absence, nought is a measurement".
+- **The scope counts on `ProjectRollup`.** `lineCount`, `unestimatedCount` and
+  `negativeEstimateCount` now have three routes — `ScopeSummary` carries them,
+  the rollup's words recompute one inline, and `attributeOverage` computes all
+  three. `allDelivered` is the precedent for carrying them on the rollup.
+- **Derived figures as fields on `OverageAttribution`.** `BurnSummary` and
+  `ScopeSummary` both carry theirs, and `unaccountedMinutes`,
+  `accountedShare` and `reconciledVarianceMinutes` are functions over the
+  record instead. Deliberate here: every one of them derives from the buckets,
+  so a test fixture that overrides a bucket cannot leave a stale total behind
+  it — which is exactly what fields would allow.
+- **`OverageRow.share` stays nullable** though `rankOverage` guarantees a
+  positive denominator. The nullability is real one layer down on
+  `OverageLine`, which is built for every line before the filter runs;
+  narrowing the row would need an assertion rather than a type.
+- **`isUnrated(rate)`.** `rate.source === "none"` is spelled out six times
+  across the burn and overage words, deliberately not `!hasRate` — a rate
+  overridden to nought *is* a rate. The predicate belongs in `lib/rates.ts`
+  beside `hasRate` and `isNegativeRate`, and converting all six sites is a
+  change to the burn panel, which is not this milestone.
+- **`formatCents` builds an `Intl.NumberFormat` per call** — about 21µs a cell,
+  so roughly 0.9ms for a forty-row table. Pre-existing, and the fix is a
+  module-scope cache in `lib/money.ts`.
