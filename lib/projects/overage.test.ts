@@ -19,6 +19,7 @@ import {
   overageFigures,
   overageProblems,
   overageRow,
+  overageRows,
   overrunFigure,
   unattributedFigure,
   unsizedFigure,
@@ -326,6 +327,45 @@ describe("overageFigures", () => {
       "Over the estimates",
       "Against no deliverable",
     ]);
+  });
+});
+
+describe("overageRows", () => {
+  it("is one row per ranked line, in the order the ranking left them", () => {
+    const rows = overageRows(
+      attributed({
+        lines: [
+          ranked({ deliverableId: "dlv_build", title: "Homepage build" }),
+          ranked({
+            deliverableId: "dlv_discovery",
+            title: "Discovery",
+            overrunMinutes: 180,
+            overrunCents: 45_000,
+            share: 0.375,
+          }),
+        ],
+      }),
+    );
+    expect(rows.map((row) => [row.title, row.over])).toEqual([
+      ["Homepage build", "11h"],
+      ["Discovery", "3h"],
+    ]);
+  });
+
+  /*
+    The reason it takes the attribution rather than the lines and a rate
+    separately: the rate the rows are priced at is the rate the lines were
+    valued at, and no caller can pair them wrongly.
+  */
+  it("prices every row at the rate the lines were valued at", () => {
+    expect(overageRows(attributed({ rate: UNRATED }))[0].cost).toBe(
+      BURN_NOT_VALUED_LABEL,
+    );
+    expect(overageRows(attributed())[0].cost).toBe("$1,650.00");
+  });
+
+  it("is empty on an attribution with nothing ranked", () => {
+    expect(overageRows(attributed({ lines: [] }))).toEqual([]);
   });
 });
 

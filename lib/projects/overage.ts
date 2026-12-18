@@ -460,6 +460,23 @@ export function overageFigures(
 }
 
 /**
+ * The table's rows, in the order the ranking put them.
+ *
+ * One call for the panel, beside `overageFigures` and `overageProblems`, so
+ * all three of the panel's derivations read the same way and the component is
+ * a map of one over the other and nothing else.
+ *
+ * It takes the attribution rather than the lines and a rate, which is the
+ * point: the rate on the record is the rate those lines were priced at, so a
+ * row cannot be built with a different one. A panel holding both could pass
+ * the wrong rate and every amount in the column would be wrong by a factor
+ * nobody could see, since the hours beside them would still be right.
+ */
+export function overageRows(attribution: OverageAttribution): OverageRow[] {
+  return attribution.lines.map((line) => overageRow(line, attribution.rate));
+}
+
+/**
  * The line above the table: how much of the scope list is in it, and what
  * order it is in.
  *
