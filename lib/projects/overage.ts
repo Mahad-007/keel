@@ -605,6 +605,14 @@ export function describeInvertedRate(
  * reconcile against the second believing it stray-free, and they would come
  * away with this panel's arithmetic looking wrong by exactly the stray figure.
  *
+ * And it stops short of claiming the stray minutes are the whole of that gap,
+ * because they are not: the hours against no deliverable are outside the rows
+ * for the same reason and are ordinarily the larger half. A sentence that said
+ * "this is why those two disagree with their rows" would be wrong on every
+ * project that has both, and wrong in the direction that sends a reader
+ * looking for an arithmetic error — which is the thing this caveat exists to
+ * stop.
+ *
  * It ends with `READ_A_MOMENT_APART`, the rollup's own closing sentence: the
  * same reading in the same words, because the two panels are drawn from two
  * readings of the same pair of lists and either can be the stale one.
@@ -615,7 +623,7 @@ export function describeStrayTime(
   if (attribution.unmatchedMinutes === 0) return null;
   return `${describeStrayMinutes(
     attribution.unmatchedMinutes,
-  )}, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate — which is why neither of those two agrees with the rows under them. ${READ_A_MOMENT_APART}`;
+  )}, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate, because both are taken over every entry rather than summed from the rows — this figure and the hours against no deliverable are what those two hold and the rows do not. ${READ_A_MOMENT_APART}`;
 }
 
 /**

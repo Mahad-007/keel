@@ -444,6 +444,18 @@ describe("describeStrayTime", () => {
     expect(warning).toContain("the rollup's figure against the estimate");
   });
 
+  /*
+    The hours against no deliverable sit outside the rows for the same reason
+    and are usually the larger half. Pinning the stray minutes as the whole of
+    that gap would be wrong on every project with both, and wrong in the
+    direction that sends a reader hunting an arithmetic error.
+  */
+  it("does not claim the stray minutes are the whole of that gap", () => {
+    expect(describeStrayTime(attributed({ unmatchedMinutes: 45 }))).toContain(
+      "the hours against no deliverable",
+    );
+  });
+
   it("says nothing on the ordinary project, where there are none", () => {
     expect(describeStrayTime(attributed())).toBeNull();
   });
