@@ -233,30 +233,6 @@ export function overageRow(line: OverageLine, rate: EffectiveRate): OverageRow {
 }
 
 /**
- * What a figure of nought minutes reads on this panel.
- *
- * "None" rather than `0m`, for the reason the rollup says "None yet": a
- * duration of nought reads as a measurement — somebody worked on this and it
- * took no time — where what is meant is that the bucket is empty. "Yet" is
- * dropped, because these three buckets are not waiting to fill: no estimate
- * was left unspent, no unsized line carries time, no hour went against the
- * project itself. Those are states, not absences.
- */
-export const NOTHING_IN_IT_LABEL = "None";
-
-/**
- * A supporting figure in minutes, or the words for an empty bucket.
- *
- * Shared by the three figures that qualify the ranking, so a reader does not
- * find one of them saying "None" and the next saying `0m` about equally empty
- * buckets.
- */
-export function describeSupportingMinutes(minutes: number): string {
-  if (minutes === 0) return NOTHING_IN_IT_LABEL;
-  return formatMinutes(minutes);
-}
-
-/**
  * The working behind the headline figure: how many lines it is spread across,
  * at what rate, and what that comes to.
  *
@@ -392,7 +368,7 @@ export function absorbedFigure(
 ): PanelFigure {
   return {
     label: "Unspent on other lines",
-    value: describeSupportingMinutes(attribution.absorbedMinutes),
+    value: formatMinutes(attribution.absorbedMinutes),
     note: `Estimate the lines inside their own sizing did not need, which pays for part of the overrun above. Overall this project is ${describeOverallStanding(
       attribution,
     )}.`,
@@ -419,7 +395,7 @@ export function absorbedFigure(
 export function unsizedFigure(attribution: OverageAttribution): PanelFigure {
   return {
     label: "Against unsized lines",
-    value: describeSupportingMinutes(attribution.unsizedMinutes),
+    value: formatMinutes(attribution.unsizedMinutes),
     note: `${deliverablesHave(
       attribution.unestimatedCount,
     )} no estimate, so these hours cannot be called an overrun of anything. Sizing those lines is what would bring them into the ranking above.`,
@@ -450,7 +426,7 @@ export function unattributedFigure(
 ): PanelFigure {
   return {
     label: AGAINST_NO_DELIVERABLE_LABEL,
-    value: describeSupportingMinutes(attribution.unattributedMinutes),
+    value: formatMinutes(attribution.unattributedMinutes),
     note: "Logged against the project itself, so there is no line to hold it against. Attributing entries as they are logged is what keeps this figure small.",
   };
 }
@@ -464,6 +440,13 @@ export function unattributedFigure(
  * reader to stop looking at the column — the headline's own note already says
  * the ranking accounts for all of it in exactly that case, which is the same
  * news in the place somebody is already reading.
+ *
+ * That gate is the only thing deciding it, which is why the three values are
+ * `formatMinutes` outright. A spelling of nought to go underneath — "None", as
+ * the rollup's own cells carry — would be a second answer to the same question
+ * in the same file, and a safety net into the layout the paragraph above
+ * argues against: drop the gate by accident and the panel would quietly grow
+ * the three empty rows rather than break.
  *
  * The order among the three is by how much a reader can do about them:
  * unspent estimate explains the arithmetic, unsized lines are a thing to go and

@@ -17,8 +17,6 @@ import {
   describeStrayTime,
   describeOverageTable,
   describeOverallStanding,
-  describeSupportingMinutes,
-  NOTHING_IN_IT_LABEL,
   overageFigures,
   overageProblems,
   overageRow,
@@ -204,16 +202,6 @@ describe("overageRow", () => {
     expect(overageRow(ranked({ share: 1 }), AT_150).share).toBe(
       WHOLE_OVERRUN_LABEL,
     );
-  });
-});
-
-describe("describeSupportingMinutes", () => {
-  it("reads a bucket with time in it as a duration", () => {
-    expect(describeSupportingMinutes(450)).toBe("7h 30m");
-  });
-
-  it("calls an empty bucket empty rather than nought minutes", () => {
-    expect(describeSupportingMinutes(0)).toBe(NOTHING_IN_IT_LABEL);
   });
 });
 
