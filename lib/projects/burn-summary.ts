@@ -263,11 +263,23 @@ export function describeBurned(summary: BurnSummary): string {
   )}`;
   const working =
     summary.rate.source === "none"
-      ? `${hours}, and ${describeRateBasis(summary.rate)} — the hours are recorded, what they came to is not.`
+      ? `${hours}, and ${describeRateBasis(summary.rate)} — ${RATE_UNKNOWN_TAIL}`
       : `${hours}, at ${describeRateBasis(summary.rate)}.`;
   const absorbed = describeWriteOff(summary);
   return absorbed === null ? working : `${working} ${absorbed}`;
 }
+
+/**
+ * What a working sentence ends with when no rate was ever set.
+ *
+ * The half-sentence both priced panels need: hours are a measurement and an
+ * amount is not available, which is a different thing from an amount of
+ * nought. Exported because the overage panel says it under its own headline,
+ * and two spellings of this clause on one project page would read as two
+ * different states of the same missing rate.
+ */
+export const RATE_UNKNOWN_TAIL =
+  "the hours are recorded, what they came to is not.";
 
 /**
  * What the hours logged against this project have cost, as a line of the

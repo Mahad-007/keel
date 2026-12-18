@@ -12,6 +12,7 @@ import { isNegativeRate, type EffectiveRate } from "@/lib/rates";
 import {
   BURN_NOT_VALUED_LABEL,
   describeRateBasis,
+  RATE_UNKNOWN_TAIL,
 } from "./burn-summary";
 import type { PanelFigure } from "./figure";
 import {
@@ -230,10 +231,10 @@ export function overageRow(line: OverageLine, rate: EffectiveRate): OverageRow {
  * ignores. "Across 3 deliverables, at $150.00/hr, the project's own rate —
  * $1,650.00" is a sentence somebody can check.
  *
- * With no rate anywhere it stops short of an amount and says so, as
- * `describeBurned` does. The hours are a fact and are still worth stating;
- * what they came to is not known, and a figure of nought there would be the
- * one lie on the panel.
+ * With no rate anywhere it stops short of an amount and says so, in
+ * `describeBurned`'s own words rather than a second copy of them: the hours
+ * are a fact and are still worth stating, what they came to is not known, and
+ * a figure of nought there would be the one lie on the panel.
  *
  * `describeRateBasis` rather than a rate formatted here, so the two panels on
  * one project name the same rate the same way and on the same authority.
@@ -245,7 +246,7 @@ export function describeOverrunTotal(
   if (attribution.rate.source === "none") {
     return `${across}, and ${describeRateBasis(
       attribution.rate,
-    )} — the hours are recorded, what they came to is not.`;
+    )} — ${RATE_UNKNOWN_TAIL}`;
   }
   return `${across}, at ${describeRateBasis(
     attribution.rate,
