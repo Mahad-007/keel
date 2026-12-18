@@ -143,8 +143,15 @@ export function unsizedTotalMinutes(
 export type OverageAttribution = {
   /** What an hour on this project is worth, and which row set it. */
   readonly rate: EffectiveRate;
-  /** The lines that consumed the overage, worst first. */
-  readonly lines: readonly OverageLine[];
+  /**
+   * The lines that consumed the overage, worst first.
+   *
+   * Named for the ranking rather than for the list, because it is not the
+   * list: every line inside its estimate has been dropped, so this is usually
+   * shorter than `lineCount` and a reader who took the two for one population
+   * would have the share column's denominator wrong.
+   */
+  readonly ranked: readonly OverageLine[];
   /** How far past their estimates those lines ran, in whole minutes. */
   readonly overrunMinutes: number;
   /** What that overrun comes to at the rate, in cents. */
@@ -203,7 +210,7 @@ export function attributeOverage(
 
   return {
     rate,
-    lines: rankOverage(
+    ranked: rankOverage(
       rollup.lines.map((line) => overageLine(line, rate, overrun)),
     ),
     overrunMinutes: overrun,

@@ -241,7 +241,7 @@ export function overageRow(line: OverageLine, rate: EffectiveRate): OverageRow {
 export function describeOverrunTotal(
   attribution: OverageAttribution,
 ): string {
-  const across = `Across ${deliverablesPhrase(attribution.lines.length)}`;
+  const across = `Across ${deliverablesPhrase(attribution.ranked.length)}`;
   if (attribution.rate.source === "none") {
     return `${across}, and ${describeRateBasis(
       attribution.rate,
@@ -473,7 +473,7 @@ export function overageFigures(
  * nobody could see, since the hours beside them would still be right.
  */
 export function overageRows(attribution: OverageAttribution): OverageRow[] {
-  return attribution.lines.map((line) => overageRow(line, attribution.rate));
+  return attribution.ranked.map((line) => overageRow(line, attribution.rate));
 }
 
 /**
@@ -504,7 +504,7 @@ export function describeOverageTable(
 ): string {
   const order =
     "Worst first, by how far each line ran past its estimate — the order is in hours, so it reads the same way on a project with no rate.";
-  const over = attribution.lines.length;
+  const over = attribution.ranked.length;
 
   if (attribution.lineCount === 1) {
     return `The only deliverable on the scope list has gone past what it was sized at. ${order}`;

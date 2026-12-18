@@ -35,7 +35,7 @@ function attributed(
 ): OverageAttribution {
   return {
     rate: AT_150,
-    lines: [ranked()],
+    ranked: [ranked()],
     overrunMinutes: 660,
     overrunCents: 165_000,
     absorbedMinutes: 0,
@@ -334,7 +334,7 @@ describe("overageRows", () => {
   it("is one row per ranked line, in the order the ranking left them", () => {
     const rows = overageRows(
       attributed({
-        lines: [
+        ranked: [
           ranked({ deliverableId: "dlv_build", title: "Homepage build" }),
           ranked({
             deliverableId: "dlv_discovery",
@@ -365,7 +365,7 @@ describe("overageRows", () => {
   });
 
   it("is empty on an attribution with nothing ranked", () => {
-    expect(overageRows(attributed({ lines: [] }))).toEqual([]);
+    expect(overageRows(attributed({ ranked: [] }))).toEqual([]);
   });
 });
 
@@ -373,7 +373,7 @@ describe("describeOverageTable", () => {
   it("counts the lines that went over against the whole list", () => {
     expect(
       describeOverageTable(
-        attributed({ lines: [ranked(), ranked()], lineCount: 9 }),
+        attributed({ ranked: [ranked(), ranked()], lineCount: 9 }),
       ),
     ).toContain(
       "2 of the 9 deliverables on the scope list have gone past what they were sized at.",

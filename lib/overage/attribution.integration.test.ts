@@ -117,7 +117,7 @@ describe("the attribution over real rows", () => {
     const { attribution } = await attributionFor(project.id);
 
     expect(
-      attribution.lines.map((line) => [line.title, line.overrunMinutes]),
+      attribution.ranked.map((line) => [line.title, line.overrunMinutes]),
     ).toEqual([
       ["Build", 480],
       ["Discovery", 180],
@@ -237,7 +237,7 @@ describe("the attribution over real rows", () => {
     expect(attribution.overrunMinutes).toBe(300);
     expect(attribution.unsizedMinutes).toBe(0);
     expect(attribution.unattributedMinutes).toBe(0);
-    expect(attribution.lines.map((line) => line.title)).toEqual(["Build"]);
+    expect(attribution.ranked.map((line) => line.title)).toEqual(["Build"]);
     // The rollup's variance is taken over every entry, so it holds the stray
     // minutes and the reconciliation has to as well.
     expect(reconciledVarianceMinutes(attribution)).toBe(rollup.varianceMinutes);
@@ -265,7 +265,7 @@ describe("the attribution over real rows", () => {
 
     const { attribution } = await attributionFor(project.id);
 
-    expect(attribution.lines).toEqual([]);
+    expect(attribution.ranked).toEqual([]);
     expect(attribution.overrunMinutes).toBe(0);
     expect(attribution.absorbedMinutes).toBe(300);
   });

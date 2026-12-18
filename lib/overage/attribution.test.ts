@@ -200,7 +200,7 @@ describe("attributeOverage", () => {
       rolledUp([copy, build, wireframes]),
       AT_150,
     );
-    expect(attributed.lines.map((line) => line.title)).toEqual([
+    expect(attributed.ranked.map((line) => line.title)).toEqual([
       "Homepage build",
       "Copy deck",
     ]);
@@ -214,7 +214,7 @@ describe("attributeOverage", () => {
 
   it("gives every row its share of the one total", () => {
     const attributed = attributeOverage(rolledUp([build, copy]), AT_150);
-    expect(attributed.lines.map((line) => line.share)).toEqual([
+    expect(attributed.ranked.map((line) => line.share)).toEqual([
       660 / 720,
       60 / 720,
     ]);
@@ -273,13 +273,13 @@ describe("attributeOverage", () => {
 
   it("has nothing to rank on a project inside every estimate", () => {
     const attributed = attributeOverage(rolledUp([wireframes]), AT_150);
-    expect(attributed.lines).toEqual([]);
+    expect(attributed.ranked).toEqual([]);
     expect(attributed.overrunMinutes).toBe(0);
   });
 
   it("has nothing to rank on a project with no scope list", () => {
     const attributed = attributeOverage(rolledUp([]), AT_150);
-    expect(attributed.lines).toEqual([]);
+    expect(attributed.ranked).toEqual([]);
     expect(attributed.lineCount).toBe(0);
   });
 });
