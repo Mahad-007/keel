@@ -617,6 +617,21 @@ export function rollupFigures(rollup: ProjectRollup): PanelFigure[] {
  * about the first, which is why only one of the two is positional.
  */
 /**
+ * The minutes a page has no row for, named.
+ *
+ * The opening clause of both stale-read caveats: the figure, and what is wrong
+ * with it. What follows differs — the rollup says the minutes are in its total
+ * and in none of its rows, the overage panel says which of its own figures
+ * hold them — but the fault being described is one fault, and the sentence
+ * naming it should not be two.
+ */
+export function describeStrayMinutes(minutes: number): string {
+  return `${formatMinutes(
+    minutes,
+  )} is attributed to a deliverable this page does not have`;
+}
+
+/**
  * What a reader is told to do about two reads taken a moment apart.
  *
  * Reloading is the fix and there is no other move: nothing is broken in the
@@ -632,9 +647,7 @@ export const READ_A_MOMENT_APART =
 
 export function describeUnmatchedTime(rollup: ProjectRollup): string | null {
   if (rollup.unmatchedMinutes === 0) return null;
-  const stray = `${formatMinutes(
-    rollup.unmatchedMinutes,
-  )} is attributed to a deliverable this page does not have`;
+  const stray = describeStrayMinutes(rollup.unmatchedMinutes);
   if (!hasScopeToRollUp(rollup)) {
     return `${stray}, so it is in the project's total and there is no row for it — the scope list came back empty while the time list still points at a line. ${READ_A_MOMENT_APART}`;
   }

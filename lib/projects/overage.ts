@@ -23,6 +23,7 @@ import {
 import {
   AGAINST_NO_DELIVERABLE_LABEL,
   describeLogged,
+  describeStrayMinutes,
   READ_A_MOMENT_APART,
 } from "./time-rollup";
 
@@ -612,9 +613,9 @@ export function describeStrayTime(
   attribution: OverageAttribution,
 ): string | null {
   if (attribution.unmatchedMinutes === 0) return null;
-  return `${formatMinutes(
+  return `${describeStrayMinutes(
     attribution.unmatchedMinutes,
-  )} is attributed to a deliverable this page does not have, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate — which is why neither of those two agrees with the rows under them. ${READ_A_MOMENT_APART}`;
+  )}, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate — which is why neither of those two agrees with the rows under them. ${READ_A_MOMENT_APART}`;
 }
 
 /**
