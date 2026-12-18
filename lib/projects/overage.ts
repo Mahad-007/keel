@@ -602,6 +602,14 @@ export function describeInvertedRate(
  * reader can see has them in its value, and a caveat that said otherwise would
  * send somebody looking for a number that is not there.
  *
+ * Which figures upstream still carry them is worth naming precisely, because a
+ * reader reconciling the two panels will take the sentence at its word. Two of
+ * the rollup's do: its logged total, which is every entry whatever it points
+ * at, and its figure against the estimate, which is that same total less what
+ * the scope list was sized at. Naming only the first would send somebody to
+ * reconcile against the second believing it stray-free, and they would come
+ * away with this panel's arithmetic looking wrong by exactly the stray figure.
+ *
  * It says to reload, because reloading is the fix and there is no other move.
  * Nothing is broken in the data; the next render will have both lists from the
  * same moment. The same reading `describeUnmatchedTime` gives on the rollup,
@@ -614,7 +622,7 @@ export function describeStrayTime(
   if (attribution.unmatchedMinutes === 0) return null;
   return `${formatMinutes(
     attribution.unmatchedMinutes,
-  )} is attributed to a deliverable this page does not have, so no figure above holds it and no row below accounts for it — the logged total on the rollup is the only figure on this tab that still includes it. The scope list and the time list were read a moment apart; reloading should settle it.`;
+  )} is attributed to a deliverable this page does not have, so no figure above holds it and no row below accounts for it. The rollup's logged total still includes it, and so does the rollup's figure against the estimate — which is why neither of those two agrees with the rows under them. The scope list and the time list were read a moment apart; reloading should settle it.`;
 }
 
 /**

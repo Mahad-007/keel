@@ -403,7 +403,19 @@ describe("describeStrayTime", () => {
   it("does not claim a figure on this panel holds them", () => {
     const warning = describeStrayTime(attributed({ unmatchedMinutes: 45 }));
     expect(warning).toContain("no figure above holds it");
-    expect(warning).toContain("the logged total on the rollup");
+    expect(warning).toContain("no row below accounts for it");
+  });
+
+  /*
+    Both of the rollup's totals are taken over every entry, so both still carry
+    the stray minutes. A reader told only about the logged total would trust
+    the variance figure as stray-free and find this panel short by the same
+    amount they were just warned about.
+  */
+  it("names both of the rollup figures that still carry them", () => {
+    const warning = describeStrayTime(attributed({ unmatchedMinutes: 45 }));
+    expect(warning).toContain("rollup's logged total still includes it");
+    expect(warning).toContain("the rollup's figure against the estimate");
   });
 
   it("says nothing on the ordinary project, where there are none", () => {
