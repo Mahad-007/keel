@@ -6,7 +6,7 @@ import {
 } from "@/lib/scope-creep";
 
 import type { ScopeProgress } from "./progress";
-import { healthyDeliveredMinutes } from "./scope";
+import { healthyDeliveredMinutes, scopeRemedy } from "./scope";
 import type { RemedySubject } from "./subject";
 
 /**
@@ -107,5 +107,46 @@ describe("healthyDeliveredMinutes", () => {
         subject({}, { deliveredMinutes: 1_300, totalMinutes: 1_200 }),
       ),
     ).toBeNull();
+  });
+});
+
+describe("scopeRemedy", () => {
+  it("reports the target and the work still to sign off", () => {
+    expect(scopeRemedy(subject())).toEqual({
+      deliveredMinutes: 540,
+      additionalMinutes: 240,
+    });
+  });
+
+  it("asks for nothing on a project that already reads healthy", () => {
+    expect(scopeRemedy(subject({ consumedShare: 0.3 }))).toEqual({
+      deliveredMinutes: 300,
+      additionalMinutes: 0,
+    });
+  });
+
+  it("asks for the whole of the rest when only finishing would do", () => {
+    expect(scopeRemedy(subject({ consumedShare: 0.9 }))).toEqual({
+      deliveredMinutes: 1_200,
+      additionalMinutes: 900,
+    });
+  });
+
+  it("drops both figures when no amount of delivery would do it", () => {
+    expect(scopeRemedy(subject({ consumedShare: 1.4 }))).toEqual({
+      deliveredMinutes: null,
+      additionalMinutes: null,
+    });
+  });
+
+  it("drops both figures with nothing estimated to deliver", () => {
+    expect(
+      scopeRemedy(
+        subject(
+          { deliveredShare: null },
+          { deliveredMinutes: 0, totalMinutes: 0 },
+        ),
+      ),
+    ).toEqual({ deliveredMinutes: null, additionalMinutes: null });
   });
 });
