@@ -1,3 +1,5 @@
+import { formatCents } from "@/lib/money";
+import type { PriceRemedy } from "@/lib/remedy/price";
 import type { Remedies } from "@/lib/remedy/remedies";
 
 /**
@@ -66,4 +68,39 @@ export function describeRemedyLead(remedies: Remedies): string {
         : "Two of these three changes";
 
   return `${opener} would bring this project back to healthy, and each figure is the least that would do it. They are alternatives rather than a plan: nothing here assumes two of them happen at once, or that anything else about the project changes.`;
+}
+
+/**
+ * How to read the repricing figure.
+ *
+ * The target on its own is a number with no context — $30,000.01 could be a
+ * rise of a hundred dollars or a trebling, and which of those it is decides
+ * whether anybody makes the call. So the note carries the difference and the
+ * price it is a difference from, which is the comparison a reader would
+ * otherwise do in their head against a figure two panels down.
+ *
+ * It also says what does *not* change, because that is the thing most easily
+ * misread. Raising the price does not undo an hour or deliver a line; it moves
+ * the figure the hours are measured against, and a reader who took it for a
+ * repair rather than a repricing would think the project had been fixed.
+ *
+ * A project with no price agreed gets its own sentence. "Nothing more than the
+ * $0.00 agreed" is arithmetically the same statement and reads as a rounding
+ * error — the honest reading is that nobody has priced the engagement, and the
+ * figure is what pricing it would have to start at.
+ */
+export function describePriceRemedy(
+  remedy: PriceRemedy,
+  contractedCents: number,
+): string {
+  if (remedy.contractedCents === null || remedy.additionalCents === null) {
+    return "No contract value would clear this. The tolerance this project is judged by leaves no room above the work delivered so far, so raising the price moves the verdict no distance at all — the figures it is judged by are at the foot of this tab.";
+  }
+  if (remedy.additionalCents === 0) {
+    return "The price agreed already covers the hours logged against it.";
+  }
+  if (contractedCents <= 0) {
+    return `No price has been agreed on this project, so the whole of it. The hours already logged do not change; what changes is that there is finally a figure to measure them against.`;
+  }
+  return `${formatCents(remedy.additionalCents)} more than the ${formatCents(contractedCents)} agreed. The hours already logged do not change — what changes is the price they are measured against.`;
 }
