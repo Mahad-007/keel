@@ -38,6 +38,50 @@ function remedies(fields: Partial<Remedies> = {}): Remedies {
   };
 }
 
+/**
+ * The subject the figures are read from: $10,000 agreed, 100 hours at $150/hr
+ * burned against it, a quarter of a 20-hour list signed off.
+ */
+function subject(fields: {
+  readings?: Partial<RemedySubject["readings"]>;
+  progress?: Partial<RemedySubject["progress"]>;
+} = {}): RemedySubject {
+  return {
+    readings: {
+      consumedShare: 1.5,
+      deliveredShare: 0.25,
+      lineCount: 4,
+      unestimatedCount: 0,
+      unestimatedDeliveredCount: 0,
+      negativeEstimateCount: 0,
+      burnValued: true,
+      scopeDelivered: false,
+      ...fields.readings,
+    },
+    thresholds: {
+      nearlySpentShare: 0.8,
+      aheadOfDeliveryGap: 0.25,
+      farAheadOfDeliveryGap: 0.5,
+    },
+    contractedCents: 1_000_000,
+    burnedCents: 1_500_000,
+    loggedMinutes: 6_000,
+    rate: AT_150,
+    progress: { ...HALF_SIZED, ...fields.progress },
+  };
+}
+
+/** The same project still inside its contract: 70% spent, not overspent. */
+function watched(fields: {
+  readings?: Partial<RemedySubject["readings"]>;
+  progress?: Partial<RemedySubject["progress"]>;
+} = {}): RemedySubject {
+  return subject({
+    readings: { consumedShare: 0.7, ...fields.readings },
+    progress: fields.progress,
+  });
+}
+
 /** The pair a lever with no answer comes back as. */
 const NO_PRICE = { contractedCents: null, additionalCents: null };
 const NO_RATE = { rateCents: null, reductionCents: null };
@@ -226,13 +270,13 @@ describe("rateRemedyFigure", () => {
 
 describe("describeScopeRemedy", () => {
   it("names the work to sign off against the work outstanding", () => {
-    const note = describeScopeRemedy(remedies().scope, HALF_SIZED);
+    const note = describeScopeRemedy(remedies().scope, subject());
     expect(note).toContain("Another 4h of the agreed estimate");
     expect(note).toContain("out of the 15h still outstanding");
   });
 
   it("warns that the work itself burns while it is being done", () => {
-    expect(describeScopeRemedy(remedies().scope, HALF_SIZED)).toContain(
+    expect(describeScopeRemedy(remedies().scope, subject())).toContain(
       "burn at the same rate as every other hour",
     );
   });
@@ -240,42 +284,67 @@ describe("describeScopeRemedy", () => {
   it("reads a target at the whole list as finishing it", () => {
     const note = describeScopeRemedy(
       { deliveredMinutes: 1_200, additionalMinutes: 900 },
-      HALF_SIZED,
+      subject(),
     );
     expect(note).toContain("The whole of the 15h still outstanding");
     expect(note).toContain("the price rather than the pace");
   });
 
-  it("sends an unsized list to the estimate field", () => {
-    expect(
-      describeScopeRemedy(NO_SCOPE, {
-        deliveredMinutes: 0,
-        totalMinutes: 0,
-        unestimatedUndeliveredCount: 2,
-      }),
-    ).toContain("Sizing the list");
+  it("says plainly that work does not bring back spent money", () => {
+    expect(describeScopeRemedy(NO_SCOPE, subject())).toContain(
+      "does not bring it back",
+    );
   });
 
-  it("names the open unsized lines when they are what blocks it", () => {
+  it("says the money has gone even when a line is left unsized", () => {
+    // The unsized line is why the search came back empty, and on an overspent
+    // project it is not why the lever cannot help — sizing it changes nothing.
+    const note = describeScopeRemedy(
+      NO_SCOPE,
+      subject({ progress: { unestimatedUndeliveredCount: 1 } }),
+    );
+    expect(note).toContain("does not bring it back");
+    expect(note).not.toContain("still not finish the list");
+  });
+
+  it("names the open unsized lines on a project still inside its price", () => {
     expect(
-      describeScopeRemedy(NO_SCOPE, {
-        ...HALF_SIZED,
-        unestimatedUndeliveredCount: 1,
-      }),
+      describeScopeRemedy(
+        NO_SCOPE,
+        watched({ progress: { unestimatedUndeliveredCount: 1 } }),
+      ),
     ).toContain("still not finish the list");
   });
 
-  it("says plainly that work does not bring back spent money", () => {
-    expect(describeScopeRemedy(NO_SCOPE, HALF_SIZED)).toContain(
-      "does not bring it back",
+  it("sends an unsized list to the estimate field", () => {
+    expect(
+      describeScopeRemedy(
+        NO_SCOPE,
+        watched({
+          readings: { deliveredShare: null },
+          progress: { deliveredMinutes: 0, totalMinutes: 0 },
+        }),
+      ),
+    ).toContain("Sizing the list");
+  });
+
+  it("names an empty scope list as empty rather than as unestimated", () => {
+    const note = describeScopeRemedy(
+      NO_SCOPE,
+      watched({
+        readings: { deliveredShare: null, lineCount: 0 },
+        progress: { deliveredMinutes: 0, totalMinutes: 0 },
+      }),
     );
+    expect(note).toContain("Nothing has been agreed as a deliverable");
+    expect(note).not.toContain("carries an estimate");
   });
 
   it("says so when the delivery already signed off is enough", () => {
     expect(
       describeScopeRemedy(
         { deliveredMinutes: 300, additionalMinutes: 0 },
-        HALF_SIZED,
+        subject(),
       ),
     ).toContain("already signed off is enough");
   });
@@ -283,43 +352,15 @@ describe("describeScopeRemedy", () => {
 
 describe("scopeRemedyFigure", () => {
   it("puts the delivered total in the value, not the difference", () => {
-    const figure = scopeRemedyFigure(remedies().scope, HALF_SIZED);
+    const figure = scopeRemedyFigure(remedies().scope, subject());
     expect(figure.label).toBe("Delivered estimate");
     expect(figure.value).toBe("9h");
   });
 
   it("keeps the row when no amount of delivery would do it", () => {
-    expect(scopeRemedyFigure(NO_SCOPE, HALF_SIZED).value).toBe(
-      NO_REMEDY_VALUE,
-    );
+    expect(scopeRemedyFigure(NO_SCOPE, subject()).value).toBe(NO_REMEDY_VALUE);
   });
 });
-
-/** The subject the figures are read from, at $150/hr over 100 hours. */
-function subject(): RemedySubject {
-  return {
-    readings: {
-      consumedShare: 1.5,
-      deliveredShare: 0.25,
-      lineCount: 4,
-      unestimatedCount: 0,
-      unestimatedDeliveredCount: 0,
-      negativeEstimateCount: 0,
-      burnValued: true,
-      scopeDelivered: false,
-    },
-    thresholds: {
-      nearlySpentShare: 0.8,
-      aheadOfDeliveryGap: 0.25,
-      farAheadOfDeliveryGap: 0.5,
-    },
-    contractedCents: 1_000_000,
-    burnedCents: 1_500_000,
-    loggedMinutes: 6_000,
-    rate: AT_150,
-    progress: HALF_SIZED,
-  };
-}
 
 describe("remedyFigures", () => {
   it("puts the price first, the rate second and the delivery last", () => {
