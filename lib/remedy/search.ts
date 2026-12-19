@@ -69,9 +69,11 @@ export function bracketUp(
   holds: (value: number) => boolean,
   limit: number = BRACKET_LIMIT,
 ): number | null {
+  if (holds(from)) return from;
+
   let offset = 1;
-  for (let tries = 0; tries <= limit; tries += 1) {
-    const at = tries === 0 ? from : from + offset;
+  for (let tries = 0; tries < limit; tries += 1) {
+    const at = from + offset;
     if (holds(at)) return at;
     offset *= 2;
   }
