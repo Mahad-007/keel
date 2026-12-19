@@ -64,7 +64,7 @@ export function describeRemedyLead(remedies: Remedies): string {
   const reachable = reachableRemedyCount(remedies);
 
   if (reachable === 0) {
-    return "Nothing below would bring this project back to healthy on its own. Each row says why, and the figures the verdict was reached from are in the burn summary underneath.";
+    return "Nothing below would bring this project back to healthy on its own. Each row says why, and the figures the verdict was reached from are in the burn summary above.";
   }
 
   const opener =
