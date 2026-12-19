@@ -118,3 +118,42 @@ export function smallestHolding(
   }
   return low;
 }
+
+/**
+ * The largest integer in `[lo, hi]` where the test holds, or null if none
+ * does.
+ *
+ * `smallestHolding` with the direction reversed, and it is a second function
+ * rather than the first one with a flag because the two answer opposite
+ * questions about opposite levers. Raising a price makes a project healthier,
+ * so the price lever wants the first figure that works. Lowering a rate makes
+ * it healthier, so the rate lever wants the *last* one — the most it can still
+ * charge — and a lever handed the wrong end of its own range would quote the
+ * smallest rate that reads healthy, which is nothing an hour.
+ *
+ * The same single-crossing assumption, from the other side: the test is taken
+ * to hold from `lo` up to some point and then stop. `lo` is tried first for
+ * the same reason the other tries `hi` — a range nothing satisfies is one call
+ * and a null, rather than a bisection converging on a value that does not.
+ *
+ * The midpoint rounds towards `hi` rather than away from it, which is what
+ * keeps the loop moving: rounding down on a two-value range would re-ask the
+ * value already known to hold and never narrow.
+ */
+export function largestHolding(
+  lo: number,
+  hi: number,
+  holds: (value: number) => boolean,
+): number | null {
+  if (hi < lo) return null;
+  if (!holds(lo)) return null;
+
+  let low = lo;
+  let high = hi;
+  while (low < high) {
+    const mid = high - Math.floor((high - low) / 2);
+    if (holds(mid)) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
