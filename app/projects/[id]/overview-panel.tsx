@@ -184,22 +184,6 @@ export function OverviewPanel({
       */}
       <BurnPanel summary={burn} />
       {/*
-        Directly under the figures the question is about. The burn panel says
-        what the engagement has cost and the banner at the top says whether that
-        is a problem; this is the only thing on the tab that says what would fix
-        it, and it reads as the answer to the two of them.
-
-        Above the history and the forecast, because it is about what is true now
-        — the same order the rest of the tab keeps. A reader who has just been
-        told the project is over its contract wants the figure that clears it
-        before they want the shape of how it got there.
-      */}
-      <RemedyPanel
-        summary={burn}
-        lines={scopeLines}
-        thresholds={creepThresholds(thresholds)}
-      />
-      {/*
         Directly under the figures it is the history of. A reader who finds the
         share surprising looks at the shape next: the same 60% consumed means
         one thing over five months and another over a fortnight, and the panel
@@ -225,8 +209,26 @@ export function OverviewPanel({
         settings={paceSettings(thresholds)}
       />
       {/*
+        After the three readings and before the figures they were judged
+        against, which is the one place on the tab it can go. The burn, its
+        history and the forecast off that history are a chain — figures, shape,
+        projection — and this is the answer to all three rather than a step in
+        them.
+
+        It also wants the forecast directly above it. Every figure here is
+        measured against the hours logged so far, and the panel above is the one
+        that says how many more there are likely to be; a reader who takes a
+        repricing for a final answer has the reason it is not an inch up the
+        page.
+      */}
+      <RemedyPanel
+        summary={burn}
+        lines={scopeLines}
+        thresholds={creepThresholds(thresholds)}
+      />
+      {/*
         The figures every verdict above was reached at, under all of them. Last
-        of the four panels because it is the working rather than a reading: a
+        of the five panels because it is the working rather than a reading: a
         reader arrives wanting to know what is true, and only asks what it was
         measured against once they disagree with it. The same order the page
         keeps elsewhere — the conclusion first, the basis after.
