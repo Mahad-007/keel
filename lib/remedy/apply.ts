@@ -70,3 +70,39 @@ export function withContractedCents(
     consumedShare: consumedShare(contractedCents, burnedCents),
   };
 }
+
+/**
+ * The same project with its hours valued at a different rate.
+ *
+ * The rate lever's counterfactual, and it moves two things rather than one —
+ * which is not a violation of the rule above but the whole content of this
+ * function. A rate is what makes the burn a measurement at all: `hasValuedBurn`
+ * asks where the rate came from, not what it is, and a project whose rate was
+ * taken away stops having a readable verdict rather than acquiring a healthy
+ * one. So the share and whether the burn is valued move together, because on a
+ * real project they are the same fact read twice.
+ *
+ * Whether the burn is still valued is handed in rather than derived from the
+ * cents, because the rule is about the row and not the amount: a rate
+ * deliberately overridden to nothing is somebody saying this project does not
+ * bill by the hour, and nought burned is then what they meant. A lever walking
+ * down to nought an hour is not that person — it is a calculator asking what it
+ * would take — so the answer belongs to the caller, decided by the same rule
+ * `hasValuedBurn` applies to a real project.
+ *
+ * The burn in cents arrives already worked out rather than as minutes and a
+ * rate, so the rounding is `burnedCents`' and the caller cannot reach this
+ * function with a figure an invoice would disagree with.
+ */
+export function withBurnedCents(
+  readings: CreepReadings,
+  contractedCents: number,
+  burnedCents: number,
+  burnValued: boolean,
+): CreepReadings {
+  return {
+    ...readings,
+    consumedShare: consumedShare(contractedCents, burnedCents),
+    burnValued,
+  };
+}
