@@ -6,7 +6,29 @@ import {
   type CreepReadings,
 } from "@/lib/scope-creep";
 
-import { healthyContractedCents } from "./price";
+import type { RemedySubject } from "./subject";
+import { healthyContractedCents, priceRemedy } from "./price";
+
+/** A subject for a project with the given price and burn. */
+function subject(
+  contractedCents: number,
+  burnedCents: number,
+  fields: Partial<CreepReadings> = {},
+): RemedySubject {
+  return {
+    readings: priced(contractedCents, burnedCents, fields),
+    thresholds: DEFAULT_CREEP_THRESHOLDS,
+    contractedCents,
+    burnedCents,
+    loggedMinutes: 6000,
+    rate: { cents: 15_000, source: "project" },
+    progress: {
+      deliveredMinutes: 600,
+      totalMinutes: 1000,
+      unweightedUndeliveredCount: 0,
+    },
+  };
+}
 
 /**
  * Readings for a project with the given price and burn.
@@ -164,5 +186,51 @@ describe("healthyContractedCents", () => {
         1_000_000,
       ),
     ).toBeNull();
+  });
+});
+
+describe("priceRemedy", () => {
+  it("reports the target and the difference from the agreed price", () => {
+    expect(priceRemedy(subject(1_000_000, 1_600_000))).toEqual({
+      contractedCents: 2_000_001,
+      additionalCents: 1_000_001,
+    });
+  });
+
+  it("asks for nothing on a project that already reads healthy", () => {
+    expect(priceRemedy(subject(1_000_000, 300_000))).toEqual({
+      contractedCents: 1_000_000,
+      additionalCents: 0,
+    });
+  });
+
+  it("asks for the whole target when no price was agreed", () => {
+    expect(priceRemedy(subject(0, 240_000))).toEqual({
+      contractedCents: 300_001,
+      additionalCents: 300_001,
+    });
+  });
+
+  it("never reports a difference below nothing", () => {
+    const remedy = priceRemedy(subject(1_000_000, 10_000));
+    expect(remedy.additionalCents).toBe(0);
+  });
+
+  it("drops both figures when no price would do it", () => {
+    const hopeless: RemedySubject = {
+      ...subject(1_000_000, 900_000, { deliveredShare: 0 }),
+      thresholds: { ...DEFAULT_CREEP_THRESHOLDS, aheadOfDeliveryGap: 0 },
+    };
+    expect(priceRemedy(hopeless)).toEqual({
+      contractedCents: null,
+      additionalCents: null,
+    });
+  });
+
+  it("drops both figures when the burn could not be valued", () => {
+    expect(priceRemedy(subject(1_000_000, 0, { burnValued: false }))).toEqual({
+      contractedCents: null,
+      additionalCents: null,
+    });
   });
 });
