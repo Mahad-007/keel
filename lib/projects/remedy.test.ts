@@ -4,9 +4,16 @@ import type { Remedies } from "@/lib/remedy/remedies";
 
 import {
   describePriceRemedy,
+  describeRateRemedy,
   describeRemedyLead,
+  NO_REMEDY_VALUE,
+  priceRemedyFigure,
+  rateRemedyFigure,
   reachableRemedyCount,
 } from "./remedy";
+
+/** A rate set on the project itself, $150 an hour. */
+const AT_150 = { cents: 15_000, source: "project" } as const;
 
 /** A set of answers with every lever reachable, overridable one at a time. */
 function remedies(fields: Partial<Remedies> = {}): Remedies {
@@ -118,5 +125,89 @@ describe("describePriceRemedy", () => {
         1_000_000,
       ),
     ).toContain("already covers the hours");
+  });
+});
+
+describe("priceRemedyFigure", () => {
+  it("puts the target in the value and the rise in the note", () => {
+    const figure = priceRemedyFigure(remedies().price, 1_000_000);
+    expect(figure.label).toBe("Contract value");
+    expect(figure.value).toBe("$20,000.01");
+    expect(figure.note).toContain("$10,000.01 more");
+  });
+
+  it("keeps the row with words in place of a figure when none would do", () => {
+    const figure = priceRemedyFigure(NO_PRICE, 1_000_000);
+    expect(figure.value).toBe(NO_REMEDY_VALUE);
+    expect(figure.note).not.toBeNull();
+  });
+});
+
+describe("describeRateRemedy", () => {
+  it("names the reduction, the rate today and the hours it applies to", () => {
+    const note = describeRateRemedy(remedies().rate, AT_150, 6_000);
+    expect(note).toContain("$70.01/hr less than the $150.00/hr");
+    expect(note).toContain("100h");
+  });
+
+  it("names the choice between absorbing and asking", () => {
+    expect(describeRateRemedy(remedies().rate, AT_150, 6_000)).toContain(
+      "given up rather than asked for",
+    );
+  });
+
+  it("calls a target of nothing an hour a write-off, not a rate", () => {
+    const note = describeRateRemedy(
+      { rateCents: 0, reductionCents: 15_000 },
+      AT_150,
+      6_000,
+    );
+    expect(note).toContain("write-off rather than a rate");
+    expect(note).not.toContain("$0.00/hr less");
+  });
+
+  it("sends a project with no rate anywhere to the field, not to a figure", () => {
+    expect(
+      describeRateRemedy(NO_RATE, { cents: 0, source: "none" }, 6_000),
+    ).toContain("No rate is set");
+  });
+
+  it("reads a rate overridden to nothing as a decision already made", () => {
+    expect(
+      describeRateRemedy(NO_RATE, { cents: 0, source: "project" }, 6_000),
+    ).toContain("not to bill by the hour");
+  });
+
+  it("reads a rate below zero as a row to repair", () => {
+    expect(
+      describeRateRemedy(NO_RATE, { cents: -15_000, source: "project" }, 6_000),
+    ).toContain("row to repair");
+  });
+
+  it("says so when the rate today already fits the hours inside the price", () => {
+    expect(
+      describeRateRemedy(
+        { rateCents: 15_000, reductionCents: 0 },
+        AT_150,
+        600,
+      ),
+    ).toContain("already fits them inside");
+  });
+});
+
+describe("rateRemedyFigure", () => {
+  it("puts the target rate in the value column with its unit", () => {
+    const figure = rateRemedyFigure(remedies().rate, AT_150, 6_000);
+    expect(figure.label).toBe("Hourly rate");
+    expect(figure.value).toBe("$79.99/hr");
+  });
+
+  it("keeps the row when there is no rate to lower", () => {
+    const figure = rateRemedyFigure(
+      NO_RATE,
+      { cents: 0, source: "none" },
+      6_000,
+    );
+    expect(figure.value).toBe(NO_REMEDY_VALUE);
   });
 });
