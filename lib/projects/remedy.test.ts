@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Remedies } from "@/lib/remedy/remedies";
+import type { RemedySubject } from "@/lib/remedy/subject";
 
 import {
   describePriceRemedy,
@@ -11,6 +12,8 @@ import {
   rateRemedyFigure,
   reachableRemedyCount,
   describeScopeRemedy,
+  remedyFigures,
+  REMEDY_IS_AGAINST_LOGGED_HOURS,
   scopeRemedyFigure,
 } from "./remedy";
 
@@ -289,5 +292,65 @@ describe("scopeRemedyFigure", () => {
     expect(scopeRemedyFigure(NO_SCOPE, HALF_SIZED).value).toBe(
       NO_REMEDY_VALUE,
     );
+  });
+});
+
+/** The subject the figures are read from, at $150/hr over 100 hours. */
+function subject(): RemedySubject {
+  return {
+    readings: {
+      consumedShare: 1.5,
+      deliveredShare: 0.25,
+      lineCount: 4,
+      unestimatedCount: 0,
+      unestimatedDeliveredCount: 0,
+      negativeEstimateCount: 0,
+      burnValued: true,
+      scopeDelivered: false,
+    },
+    thresholds: {
+      nearlySpentShare: 0.8,
+      aheadOfDeliveryGap: 0.25,
+      farAheadOfDeliveryGap: 0.5,
+    },
+    contractedCents: 1_000_000,
+    burnedCents: 1_500_000,
+    loggedMinutes: 6_000,
+    rate: AT_150,
+    progress: HALF_SIZED,
+  };
+}
+
+describe("remedyFigures", () => {
+  it("puts the price first, the rate second and the delivery last", () => {
+    expect(remedyFigures(remedies(), subject()).map((f) => f.label)).toEqual([
+      "Contract value",
+      "Hourly rate",
+      "Delivered estimate",
+    ]);
+  });
+
+  it("reads every row from the same project", () => {
+    const figures = remedyFigures(remedies(), subject());
+    expect(figures[0]?.note).toContain("$10,000.00 agreed");
+    expect(figures[1]?.note).toContain("$150.00/hr");
+    expect(figures[2]?.note).toContain("15h still outstanding");
+  });
+
+  it("keeps all three rows even where a lever has no answer", () => {
+    const figures = remedyFigures(
+      remedies({ price: NO_PRICE, rate: NO_RATE, scope: NO_SCOPE }),
+      subject(),
+    );
+    expect(figures).toHaveLength(3);
+    expect(figures.every((f) => f.value === NO_REMEDY_VALUE)).toBe(true);
+    expect(figures.every((f) => f.note !== null)).toBe(true);
+  });
+});
+
+describe("REMEDY_IS_AGAINST_LOGGED_HOURS", () => {
+  it("names both of the things the figures are measured against", () => {
+    expect(REMEDY_IS_AGAINST_LOGGED_HOURS).toContain("thresholds");
+    expect(REMEDY_IS_AGAINST_LOGGED_HOURS).toContain("hours logged so far");
   });
 });
