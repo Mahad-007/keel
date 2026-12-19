@@ -22,6 +22,7 @@ import { writeDuplicatedProject } from "./duplicate-writes";
 import { BurnDownPanel } from "./burn-down-panel";
 import { BurnPanel } from "./burn-panel";
 import { ProjectionPanel } from "./projection-panel";
+import { RemedyPanel } from "./remedy-panel";
 import { ScopeHealthBanner } from "./scope-health-banner";
 import { DuplicateSection } from "./duplicate-section";
 import { StatusHistory } from "./status-history";
@@ -182,6 +183,22 @@ export function OverviewPanel({
         the tab keeps: what is true now, then what has happened.
       */}
       <BurnPanel summary={burn} />
+      {/*
+        Directly under the figures the question is about. The burn panel says
+        what the engagement has cost and the banner at the top says whether that
+        is a problem; this is the only thing on the tab that says what would fix
+        it, and it reads as the answer to the two of them.
+
+        Above the history and the forecast, because it is about what is true now
+        — the same order the rest of the tab keeps. A reader who has just been
+        told the project is over its contract wants the figure that clears it
+        before they want the shape of how it got there.
+      */}
+      <RemedyPanel
+        summary={burn}
+        lines={scopeLines}
+        thresholds={creepThresholds(thresholds)}
+      />
       {/*
         Directly under the figures it is the history of. A reader who finds the
         share surprising looks at the shape next: the same 60% consumed means
