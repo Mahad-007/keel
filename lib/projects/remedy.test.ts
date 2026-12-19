@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Remedies } from "@/lib/remedy/remedies";
 
-import { describeRemedyLead, reachableRemedyCount } from "./remedy";
+import {
+  describePriceRemedy,
+  describeRemedyLead,
+  reachableRemedyCount,
+} from "./remedy";
 
 /** A set of answers with every lever reachable, overridable one at a time. */
 function remedies(fields: Partial<Remedies> = {}): Remedies {
@@ -77,5 +81,42 @@ describe("describeRemedyLead", () => {
 
   it("says each figure is the least that would do it", () => {
     expect(describeRemedyLead(remedies())).toContain("the least that would do");
+  });
+});
+
+describe("describePriceRemedy", () => {
+  it("carries the difference and the price it is a difference from", () => {
+    const note = describePriceRemedy(remedies().price, 1_000_000);
+    expect(note).toContain("$10,000.01 more than the $10,000.00 agreed");
+  });
+
+  it("says what raising the price does not change", () => {
+    expect(describePriceRemedy(remedies().price, 1_000_000)).toContain(
+      "The hours already logged do not change",
+    );
+  });
+
+  it("reads an unpriced project as having no figure rather than a rise", () => {
+    const note = describePriceRemedy(
+      { contractedCents: 300_001, additionalCents: 300_001 },
+      0,
+    );
+    expect(note).toContain("No price has been agreed");
+    expect(note).not.toContain("$0.00");
+  });
+
+  it("explains an unreachable price instead of dropping the row", () => {
+    expect(describePriceRemedy(NO_PRICE, 1_000_000)).toContain(
+      "No contract value would clear this",
+    );
+  });
+
+  it("says so when the agreed price already covers the hours", () => {
+    expect(
+      describePriceRemedy(
+        { contractedCents: 1_000_000, additionalCents: 0 },
+        1_000_000,
+      ),
+    ).toContain("already covers the hours");
   });
 });
