@@ -37,7 +37,7 @@ function subject(
     progress: {
       deliveredMinutes: 300,
       totalMinutes: 1_200,
-      unweightedUndeliveredCount: 0,
+      unestimatedUndeliveredCount: 0,
       ...progress,
     },
   };
@@ -84,7 +84,7 @@ describe("healthyDeliveredMinutes", () => {
       healthyDeliveredMinutes(
         subject(
           { consumedShare: 0.9, unestimatedCount: 1 },
-          { unweightedUndeliveredCount: 1 },
+          { unestimatedUndeliveredCount: 1 },
         ),
       ),
     ).toBeNull();

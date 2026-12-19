@@ -14,6 +14,11 @@
  * estimate and still have three deliverables outstanding. That difference
  * decides whether the nearly-spent flag goes quiet, which is the difference
  * between a lever that clears the verdict and one that only narrows the gap.
+ *
+ * It is `unestimatedUndeliveredCount` from `lib/scope.ts`, named identically so
+ * that the field and the function it is filled from cannot drift — an estimate
+ * of nought is what this app means by unsized, and that convention is stated
+ * once, there.
  */
 export type ScopeProgress = {
   /** Estimated minutes on the lines already signed off. */
@@ -21,16 +26,14 @@ export type ScopeProgress = {
   /** Estimated minutes on the whole agreed list. */
   readonly totalMinutes: number;
   /**
-   * Lines not signed off that the estimate total gives no weight to: the ones
-   * carrying no estimate, and the ones estimated at nothing.
+   * Lines still open with no estimate on them, which the delivered total gives
+   * no weight to.
    *
-   * Both are invisible to a share weighted by minutes, and both mean the same
-   * thing to this lever — delivering every minute on the list would leave them
-   * open. The two are told apart where it matters, which is the blind spot the
-   * verdict already reports; here they are one count because they have one
-   * consequence.
+   * Invisible to a share weighted by minutes, so delivering every minute on the
+   * list would leave them open — which is the whole reason the count is here
+   * rather than only the two totals.
    */
-  readonly unweightedUndeliveredCount: number;
+  readonly unestimatedUndeliveredCount: number;
 };
 
 /**
@@ -62,6 +65,6 @@ export function wouldFinishScope(
   deliveredMinutes: number,
 ): boolean {
   if (progress.totalMinutes <= 0) return false;
-  if (progress.unweightedUndeliveredCount > 0) return false;
+  if (progress.unestimatedUndeliveredCount > 0) return false;
   return deliveredMinutes >= progress.totalMinutes;
 }

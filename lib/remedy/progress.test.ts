@@ -7,7 +7,7 @@ function progress(fields: Partial<ScopeProgress> = {}): ScopeProgress {
   return {
     deliveredMinutes: 600,
     totalMinutes: 1200,
-    unweightedUndeliveredCount: 0,
+    unestimatedUndeliveredCount: 0,
     ...fields,
   };
 }
@@ -27,14 +27,13 @@ describe("wouldFinishScope", () => {
 
   it("refuses a list with an unsized line still open", () => {
     expect(
-      wouldFinishScope(progress({ unweightedUndeliveredCount: 1 }), 1200),
+      wouldFinishScope(progress({ unestimatedUndeliveredCount: 1 }), 1200),
     ).toBe(false);
   });
 
-  it("refuses a list with a line estimated at nothing still open", () => {
-    // The count covers both, because the minutes cannot see either of them.
+  it("refuses a list with several unsized lines still open", () => {
     expect(
-      wouldFinishScope(progress({ unweightedUndeliveredCount: 2 }), 5000),
+      wouldFinishScope(progress({ unestimatedUndeliveredCount: 2 }), 5000),
     ).toBe(false);
   });
 

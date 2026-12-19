@@ -18,7 +18,7 @@ function progress(fields: Partial<ScopeProgress> = {}): ScopeProgress {
   return {
     deliveredMinutes: 600,
     totalMinutes: 1200,
-    unweightedUndeliveredCount: 0,
+    unestimatedUndeliveredCount: 0,
     ...fields,
   };
 }

@@ -53,7 +53,7 @@ function subject(
     progress: {
       deliveredMinutes,
       totalMinutes,
-      unweightedUndeliveredCount: 0,
+      unestimatedUndeliveredCount: 0,
     },
   };
 }

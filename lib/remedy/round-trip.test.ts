@@ -77,7 +77,7 @@ function subjectFor(
     progress: {
       deliveredMinutes,
       totalMinutes: TOTAL_MINUTES,
-      unweightedUndeliveredCount: 0,
+      unestimatedUndeliveredCount: 0,
     },
   };
 }
