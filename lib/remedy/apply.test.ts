@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  DEFAULT_CREEP_THRESHOLDS,
+  type CreepReadings,
+} from "@/lib/scope-creep";
+
+import { readsHealthy, withContractedCents } from "./apply";
+
+/** A readable project, with the figures a test cares about overridable. */
+function readings(fields: Partial<CreepReadings> = {}): CreepReadings {
+  return {
+    consumedShare: 0.5,
+    deliveredShare: 0.5,
+    lineCount: 4,
+    unestimatedCount: 0,
+    unestimatedDeliveredCount: 0,
+    negativeEstimateCount: 0,
+    burnValued: true,
+    scopeDelivered: false,
+    ...fields,
+  };
+}
+
+describe("readsHealthy", () => {
+  it("accepts a project both axes came out fine on", () => {
+    expect(readsHealthy(readings(), DEFAULT_CREEP_THRESHOLDS)).toBe(true);
+  });
+
+  it("refuses a project past its contract value", () => {
+    expect(
+      readsHealthy(readings({ consumedShare: 1.2 }), DEFAULT_CREEP_THRESHOLDS),
+    ).toBe(false);
+  });
+
+  it("refuses a project nearing its contract value", () => {
+    expect(
+      readsHealthy(readings({ consumedShare: 0.8 }), DEFAULT_CREEP_THRESHOLDS),
+    ).toBe(false);
+  });
+
+  it("refuses a burn running ahead of the delivered work", () => {
+    expect(
+      readsHealthy(
+        readings({ consumedShare: 0.6, deliveredShare: 0.3 }),
+        DEFAULT_CREEP_THRESHOLDS,
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses a withheld verdict, which is not the same as no problem", () => {
+    expect(
+      readsHealthy(readings({ burnValued: false }), DEFAULT_CREEP_THRESHOLDS),
+    ).toBe(false);
+  });
+});
+
+describe("withContractedCents", () => {
+  it("takes the share of the new price", () => {
+    const moved = withContractedCents(readings(), 50_000, 200_000);
+    expect(moved.consumedShare).toBe(0.25);
+  });
+
+  it("leaves the delivery half of the readings alone", () => {
+    const before = readings({ deliveredShare: 0.4, unestimatedCount: 2 });
+    const moved = withContractedCents(before, 50_000, 200_000);
+    expect(moved.deliveredShare).toBe(0.4);
+    expect(moved.unestimatedCount).toBe(2);
+    expect(moved.scopeDelivered).toBe(false);
+  });
+
+  it("reports no share at a price of nothing, as the real project would", () => {
+    expect(withContractedCents(readings(), 50_000, 0).consumedShare).toBeNull();
+  });
+
+  it("reports no share at a price below zero", () => {
+    expect(withContractedCents(readings(), 50_000, -1).consumedShare).toBeNull();
+  });
+
+  it("turns an overspend healthy once the price covers the burn", () => {
+    const over = readings({ consumedShare: 1.6, deliveredShare: 0.9 });
+    expect(
+      readsHealthy(
+        withContractedCents(over, 160_000, 300_000),
+        DEFAULT_CREEP_THRESHOLDS,
+      ),
+    ).toBe(true);
+  });
+});
