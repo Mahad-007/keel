@@ -65,3 +65,42 @@ export function healthyRateCents(subject: RemedySubject): number | null {
 
   return largestHolding(0, subject.rate.cents, holds);
 }
+
+/**
+ * The rate lever: what an hour would have to come down to, and by how much.
+ *
+ * The reduction is the figure that decides anything. A target of $96.00 means
+ * nothing without the $150.00 it is down from, and the gap between them is what
+ * somebody is being asked to give up — per hour, on hours already worked, which
+ * is why it tends to be the lever people look at second.
+ *
+ * Both null together when there is no rate to lower, for the reason the price
+ * lever pairs its two: half a pair is a panel printing a reduction against no
+ * target.
+ *
+ * A target of nought an hour is reported as a figure rather than refused. It is
+ * the true answer to the question — no rate above nothing reads healthy — and
+ * the honest reading of it is that the hours cannot be fitted inside this price
+ * at any rate, which is a sentence worth saying. Calling it null would make it
+ * indistinguishable from a project with no rate set, which is a different thing
+ * with a different fix.
+ */
+export type RateRemedy = {
+  /** The hourly rate that would read healthy, in cents, or null if none. */
+  readonly rateCents: number | null;
+  /** How far below the current rate that is, in cents. Null with no target. */
+  readonly reductionCents: number | null;
+};
+
+/**
+ * What lowering the rate would take.
+ *
+ * One call over the subject, so the target and the reduction are two readings
+ * of one search.
+ */
+export function rateRemedy(subject: RemedySubject): RateRemedy {
+  const target = healthyRateCents(subject);
+
+  if (target === null) return { rateCents: null, reductionCents: null };
+  return { rateCents: target, reductionCents: subject.rate.cents - target };
+}
