@@ -7,6 +7,7 @@ import type { PriceRemedy } from "@/lib/remedy/price";
 import type { RateRemedy } from "@/lib/remedy/rate";
 import type { Remedies } from "@/lib/remedy/remedies";
 import type { ScopeRemedy } from "@/lib/remedy/scope";
+import type { RemedySubject } from "@/lib/remedy/subject";
 
 /**
  * The calculator in words: three figures, each with the sentence that makes it
@@ -294,3 +295,55 @@ export function scopeRemedyFigure(
     note: describeScopeRemedy(remedy, progress),
   };
 }
+
+/**
+ * The three levers as the panel's three rows, in the order a reader meets the
+ * decision.
+ *
+ * The price first, because it is the only one that does not cost the person
+ * reading it anything: the gap between what the work took and what it was sold
+ * for is the client's to cover first, and a panel that led with the rate would
+ * be suggesting they absorb it before they have asked.
+ *
+ * The rate second, because it is the same gap from the other side and reads as
+ * the alternative to the row above it — which is what it is.
+ *
+ * The delivery last, because it is the only one that changes no figure anybody
+ * agreed. It is also the one most likely to be already happening, which is
+ * exactly why it goes at the bottom: a reader who stops after two rows has read
+ * the two changes that need a decision.
+ *
+ * Built from one subject rather than from loose figures, so a row cannot be
+ * priced against a rate another row did not use.
+ */
+export function remedyFigures(
+  remedies: Remedies,
+  subject: RemedySubject,
+): PanelFigure[] {
+  return [
+    priceRemedyFigure(remedies.price, subject.contractedCents),
+    rateRemedyFigure(remedies.rate, subject.rate, subject.loggedMinutes),
+    scopeRemedyFigure(remedies.scope, subject.progress),
+  ];
+}
+
+/**
+ * What every figure above is measured against, under all of them.
+ *
+ * Two things a reader has to know before they quote any of these, and both are
+ * easy to forget once a figure is in front of them.
+ *
+ * The thresholds are the first. A remedy is the least change that clears a
+ * *flag*, and the flag fires at a figure somebody chose — four fifths of the
+ * contract by default, something else if this project or its client says so. A
+ * reader who moves the threshold and finds the remedy has moved should know
+ * that before they find it, not after.
+ *
+ * The hours are the second, and the more expensive one. These figures are
+ * worked out against the hours logged so far, and an engagement that is still
+ * running will log more — so a repricing that clears the flag today is a
+ * repricing that clears it today. The projection panel is where the rest of the
+ * hours are guessed at; this panel does not guess.
+ */
+export const REMEDY_IS_AGAINST_LOGGED_HOURS =
+  "Every figure here is measured against the thresholds at the foot of this tab and the hours logged so far — not the hours this project will end up taking. Move a threshold and these figures move with it; log another week and they move again.";
