@@ -2,9 +2,11 @@ import { formatMinutes } from "@/lib/minutes";
 import { formatCents } from "@/lib/money";
 import type { PanelFigure } from "@/lib/projects/figure";
 import type { EffectiveRate } from "@/lib/rates";
+import type { ScopeProgress } from "@/lib/remedy/progress";
 import type { PriceRemedy } from "@/lib/remedy/price";
 import type { RateRemedy } from "@/lib/remedy/rate";
 import type { Remedies } from "@/lib/remedy/remedies";
+import type { ScopeRemedy } from "@/lib/remedy/scope";
 
 /**
  * The calculator in words: three figures, each with the sentence that makes it
@@ -219,5 +221,76 @@ export function rateRemedyFigure(
         ? NO_REMEDY_VALUE
         : `${formatCents(remedy.rateCents)}/hr`,
     note: describeRateRemedy(remedy, rate, loggedMinutes),
+  };
+}
+
+/**
+ * How to read the delivery figure.
+ *
+ * The one row whose caveat is bigger than its figure, and the caveat has to be
+ * in it. Delivering the work takes hours, those hours burn at the same rate as
+ * every other hour, and the burn is half of what flagged the project — so the
+ * figure is what would close the gap *if the remaining work lands near its
+ * estimate*, which on a project already flagged for running ahead of its
+ * delivery is the assumption most likely to fail. A row that printed "another
+ * 9h signed off" without saying so would be the most quietly misleading line in
+ * the app.
+ *
+ * Finishing the list gets its own sentence, because it is a different piece of
+ * news. A figure short of the total says the gap closes partway through; a
+ * figure at the total says nothing short of the whole list would do, which
+ * happens when the money axis is what flagged the project — four fifths of the
+ * price spent is a flag right up until the last line lands, and a success the
+ * moment it does.
+ *
+ * Three ways to have no answer, and they are three different conversations: a
+ * list nobody has sized, a list with open lines the estimate cannot see, and a
+ * project whose money has gone. Only the last of them is about the engagement;
+ * the first two are about the scope list, and a reader sent to renegotiate when
+ * the fix is an estimate field has been sent to the wrong place.
+ */
+export function describeScopeRemedy(
+  remedy: ScopeRemedy,
+  progress: ScopeProgress,
+): string {
+  const outstanding = progress.totalMinutes - progress.deliveredMinutes;
+
+  if (remedy.deliveredMinutes === null || remedy.additionalMinutes === null) {
+    if (progress.totalMinutes <= 0) {
+      return "Nothing on the scope list carries an estimate, so there is no delivered share to move. Sizing the list is what would make this figure readable.";
+    }
+    if (progress.unestimatedUndeliveredCount > 0) {
+      return "Some lines are still open with no estimate on them, so signing off every estimated minute would still not finish the list — and on this project it is finishing it that would clear the flag.";
+    }
+    return "No amount of delivery would clear this. The money agreed has already gone, and signing off the rest of the work does not bring it back.";
+  }
+  if (remedy.additionalMinutes === 0) {
+    return "The work already signed off is enough — the gap between the money and the work is not what flagged this.";
+  }
+  if (remedy.additionalMinutes >= outstanding) {
+    return `The whole of the ${formatMinutes(outstanding)} still outstanding. Nothing short of finishing the list would do it, because what flagged this project is the price rather than the pace — and a list finished inside its price is a job done rather than a project in trouble.`;
+  }
+  return `Another ${formatMinutes(remedy.additionalMinutes)} of the agreed estimate signed off, out of the ${formatMinutes(outstanding)} still outstanding. The hours that work takes burn at the same rate as every other hour, so this closes the gap only if the remaining work lands near its estimate.`;
+}
+
+/**
+ * The delivered estimate, as a line of the panel.
+ *
+ * The value is where the delivered total would have to get to, not how much
+ * more that is — the same way round as the other two rows, and the figure that
+ * can be checked against the scope tab, where the delivered column adds up to
+ * exactly this.
+ */
+export function scopeRemedyFigure(
+  remedy: ScopeRemedy,
+  progress: ScopeProgress,
+): PanelFigure {
+  return {
+    label: "Delivered estimate",
+    value:
+      remedy.deliveredMinutes === null
+        ? NO_REMEDY_VALUE
+        : formatMinutes(remedy.deliveredMinutes),
+    note: describeScopeRemedy(remedy, progress),
   };
 }
