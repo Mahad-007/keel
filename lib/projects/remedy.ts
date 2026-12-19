@@ -1,6 +1,9 @@
+import { formatMinutes } from "@/lib/minutes";
 import { formatCents } from "@/lib/money";
 import type { PanelFigure } from "@/lib/projects/figure";
+import type { EffectiveRate } from "@/lib/rates";
 import type { PriceRemedy } from "@/lib/remedy/price";
+import type { RateRemedy } from "@/lib/remedy/rate";
 import type { Remedies } from "@/lib/remedy/remedies";
 
 /**
@@ -142,5 +145,79 @@ export function priceRemedyFigure(
         ? NO_REMEDY_VALUE
         : formatCents(remedy.contractedCents),
     note: describePriceRemedy(remedy, contractedCents),
+  };
+}
+
+/**
+ * How to read the rate figure.
+ *
+ * The reduction is the content of this row, and it is the one figure in the
+ * panel that is somebody's own money. Raising the price asks a client for the
+ * gap; lowering the rate absorbs it. The arithmetic does not prefer either, and
+ * neither does this sentence — it names the choice and leaves it, because which
+ * one is right is a judgement about a relationship and the panel has no view
+ * about that.
+ *
+ * The hours the reduction applies to are in the sentence because a rate cut is
+ * retrospective here: it is not what the next hour bills at, it is what every
+ * hour already logged would have to have billed at. "$54.00/hr less" sounds
+ * survivable until it is $54.00 across a hundred hours.
+ *
+ * A target of nothing an hour is called what it is. It really is the answer —
+ * no positive rate fits these hours inside this price — and the reading of it
+ * is that the rate is not the lever, which is more useful than a figure of
+ * $0.00 that a reader would have to interpret.
+ *
+ * The absences are kept apart, because the three mean different things: a rate
+ * nobody has set is a form to fill in, a project set not to bill by the hour is
+ * a decision somebody already made, and a rate below zero is a row to repair.
+ * One sentence covering all three would send two of those readers to the wrong
+ * place.
+ */
+export function describeRateRemedy(
+  remedy: RateRemedy,
+  rate: EffectiveRate,
+  loggedMinutes: number,
+): string {
+  if (remedy.rateCents === null || remedy.reductionCents === null) {
+    if (rate.source === "none") {
+      return "No rate is set on this project or its client, so there is nothing to bring down. The verdict above names the field.";
+    }
+    if (rate.cents === 0) {
+      return "This project is set not to bill by the hour, so its hours are already valued at nothing.";
+    }
+    if (rate.cents < 0) {
+      return "The rate on this project is below zero, which is a row to repair rather than a figure to lower.";
+    }
+    return "No rate would clear this on its own.";
+  }
+  if (remedy.rateCents === 0) {
+    return `Only writing the ${formatMinutes(loggedMinutes)} logged off entirely would fit them inside the agreed price. That is a write-off rather than a rate, so on this project the rate is not the lever.`;
+  }
+  if (remedy.reductionCents === 0) {
+    return "The rate these hours are valued at already fits them inside the agreed price.";
+  }
+  return `${formatCents(remedy.reductionCents)}/hr less than the ${formatCents(rate.cents)}/hr these hours are valued at, across all ${formatMinutes(loggedMinutes)} of them. That is money given up rather than asked for, which is the choice between this row and the one above it.`;
+}
+
+/**
+ * The rate, as a line of the panel.
+ *
+ * `/hr` on the value, matching the rate override on the record above and the
+ * implied rate on the scope tab, so the three rates a reader meets on one
+ * project read as the same kind of figure.
+ */
+export function rateRemedyFigure(
+  remedy: RateRemedy,
+  rate: EffectiveRate,
+  loggedMinutes: number,
+): PanelFigure {
+  return {
+    label: "Hourly rate",
+    value:
+      remedy.rateCents === null
+        ? NO_REMEDY_VALUE
+        : `${formatCents(remedy.rateCents)}/hr`,
+    note: describeRateRemedy(remedy, rate, loggedMinutes),
   };
 }
