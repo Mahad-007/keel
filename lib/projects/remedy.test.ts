@@ -10,7 +10,16 @@ import {
   priceRemedyFigure,
   rateRemedyFigure,
   reachableRemedyCount,
+  describeScopeRemedy,
+  scopeRemedyFigure,
 } from "./remedy";
+
+/** A 20-hour list with five hours signed off. */
+const HALF_SIZED = {
+  deliveredMinutes: 300,
+  totalMinutes: 1_200,
+  unestimatedUndeliveredCount: 0,
+};
 
 /** A rate set on the project itself, $150 an hour. */
 const AT_150 = { cents: 15_000, source: "project" } as const;
@@ -209,5 +218,76 @@ describe("rateRemedyFigure", () => {
       6_000,
     );
     expect(figure.value).toBe(NO_REMEDY_VALUE);
+  });
+});
+
+describe("describeScopeRemedy", () => {
+  it("names the work to sign off against the work outstanding", () => {
+    const note = describeScopeRemedy(remedies().scope, HALF_SIZED);
+    expect(note).toContain("Another 4h of the agreed estimate");
+    expect(note).toContain("out of the 15h still outstanding");
+  });
+
+  it("warns that the work itself burns while it is being done", () => {
+    expect(describeScopeRemedy(remedies().scope, HALF_SIZED)).toContain(
+      "burn at the same rate as every other hour",
+    );
+  });
+
+  it("reads a target at the whole list as finishing it", () => {
+    const note = describeScopeRemedy(
+      { deliveredMinutes: 1_200, additionalMinutes: 900 },
+      HALF_SIZED,
+    );
+    expect(note).toContain("The whole of the 15h still outstanding");
+    expect(note).toContain("the price rather than the pace");
+  });
+
+  it("sends an unsized list to the estimate field", () => {
+    expect(
+      describeScopeRemedy(NO_SCOPE, {
+        deliveredMinutes: 0,
+        totalMinutes: 0,
+        unestimatedUndeliveredCount: 2,
+      }),
+    ).toContain("Sizing the list");
+  });
+
+  it("names the open unsized lines when they are what blocks it", () => {
+    expect(
+      describeScopeRemedy(NO_SCOPE, {
+        ...HALF_SIZED,
+        unestimatedUndeliveredCount: 1,
+      }),
+    ).toContain("still not finish the list");
+  });
+
+  it("says plainly that work does not bring back spent money", () => {
+    expect(describeScopeRemedy(NO_SCOPE, HALF_SIZED)).toContain(
+      "does not bring it back",
+    );
+  });
+
+  it("says so when the delivery already signed off is enough", () => {
+    expect(
+      describeScopeRemedy(
+        { deliveredMinutes: 300, additionalMinutes: 0 },
+        HALF_SIZED,
+      ),
+    ).toContain("already signed off is enough");
+  });
+});
+
+describe("scopeRemedyFigure", () => {
+  it("puts the delivered total in the value, not the difference", () => {
+    const figure = scopeRemedyFigure(remedies().scope, HALF_SIZED);
+    expect(figure.label).toBe("Delivered estimate");
+    expect(figure.value).toBe("9h");
+  });
+
+  it("keeps the row when no amount of delivery would do it", () => {
+    expect(scopeRemedyFigure(NO_SCOPE, HALF_SIZED).value).toBe(
+      NO_REMEDY_VALUE,
+    );
   });
 });
