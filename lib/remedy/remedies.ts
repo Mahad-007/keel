@@ -1,4 +1,8 @@
-import { classifyScopeCreep, type ScopeHealth } from "@/lib/scope-creep";
+import {
+  classifyScopeCreep,
+  creepReasons,
+  type ScopeHealth,
+} from "@/lib/scope-creep";
 
 import { priceRemedy, type PriceRemedy } from "./price";
 import { rateRemedy, type RateRemedy } from "./rate";
@@ -29,6 +33,29 @@ import type { RemedySubject } from "./subject";
 export function needsRemedy(subject: RemedySubject): boolean {
   const health = classifyScopeCreep(subject.readings, subject.thresholds);
   return health === "watch" || health === "over";
+}
+
+/**
+ * Whether the money agreed has already gone.
+ *
+ * The one fact that tells the delivery lever's two silences apart, and it has
+ * to come from outside that lever because the lever only sees minutes. An
+ * unsized line still open stops the scope list from ever counting as finished,
+ * which is why no amount of delivery reads healthy — but *why that matters*
+ * depends entirely on this: below the whole price, finishing the list would
+ * have cleared the flag and the unsized line is the thing in the way; past it,
+ * finishing the list would not have cleared anything, because being over a
+ * contract is not a comparison that delivery can answer.
+ *
+ * Asked of `creepReasons` rather than compared here, so what counts as overspent
+ * is the classifier's own answer at this project's own thresholds. A second
+ * comparison written out in the words layer is how a panel comes to tell a
+ * reader the money is gone under a banner that says it is not.
+ */
+export function contractIsOverspent(subject: RemedySubject): boolean {
+  return creepReasons(subject.readings, subject.thresholds).includes(
+    "contract-overspent",
+  );
 }
 
 /**
