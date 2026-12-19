@@ -5,6 +5,8 @@ import {
   type CreepThresholds,
 } from "@/lib/scope-creep";
 
+import { wouldFinishScope, type ScopeProgress } from "./progress";
+
 /**
  * The readings a project would have if one thing about it changed.
  *
@@ -104,5 +106,44 @@ export function withBurnedCents(
     ...readings,
     consumedShare: consumedShare(contractedCents, burnedCents),
     burnValued,
+  };
+}
+
+/**
+ * The same project with more of its estimate signed off.
+ *
+ * The delivery lever's counterfactual, and the one that shows why this file
+ * exists. Two things move: the delivered share, and — only once the last line
+ * would land — whether the list counts as finished. The second is not a
+ * refinement of the first. It is a different mechanism: the share closes the
+ * gap between money and work, and the finished flag silences the nearly-spent
+ * comparison altogether, so delivering the final hour of a list can clear a
+ * verdict that delivering the hour before it did nothing for.
+ *
+ * `scopeDelivered` is added to rather than replaced, so a project every line of
+ * which is already signed off keeps that fact whatever the minutes say. The
+ * hypothetical can only finish a list; it cannot unfinish one.
+ *
+ * A total of nought leaves the share null, exactly as `deliveredShare` would:
+ * there is no denominator, and inventing one would have an unestimated project
+ * reading as fully delivered the moment the lever asked for nought minutes.
+ *
+ * The unsized counts are left alone, which is right while the lever moves only
+ * estimated minutes — and consistent with `wouldFinishScope`, which refuses to
+ * call a list finished while any line outside the estimate is still open.
+ */
+export function withDeliveredMinutes(
+  readings: CreepReadings,
+  progress: ScopeProgress,
+  deliveredMinutes: number,
+): CreepReadings {
+  return {
+    ...readings,
+    deliveredShare:
+      progress.totalMinutes > 0
+        ? deliveredMinutes / progress.totalMinutes
+        : null,
+    scopeDelivered:
+      readings.scopeDelivered || wouldFinishScope(progress, deliveredMinutes),
   };
 }
