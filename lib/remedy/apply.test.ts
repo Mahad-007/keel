@@ -5,7 +5,11 @@ import {
   type CreepReadings,
 } from "@/lib/scope-creep";
 
-import { readsHealthy, withContractedCents } from "./apply";
+import {
+  readsHealthy,
+  withBurnedCents,
+  withContractedCents,
+} from "./apply";
 
 /** A readable project, with the figures a test cares about overridable. */
 function readings(fields: Partial<CreepReadings> = {}): CreepReadings {
@@ -85,5 +89,49 @@ describe("withContractedCents", () => {
         DEFAULT_CREEP_THRESHOLDS,
       ),
     ).toBe(true);
+  });
+});
+
+describe("withBurnedCents", () => {
+  it("takes the share of the new burn against the agreed price", () => {
+    const moved = withBurnedCents(readings(), 200_000, 50_000, true);
+    expect(moved.consumedShare).toBe(0.25);
+  });
+
+  it("keeps the burn a measurement while a row still holds a rate", () => {
+    expect(withBurnedCents(readings(), 200_000, 0, true).burnValued).toBe(true);
+  });
+
+  it("stops the burn being a measurement when no row holds one", () => {
+    expect(withBurnedCents(readings(), 200_000, 0, false).burnValued).toBe(
+      false,
+    );
+  });
+
+  it("withholds the verdict rather than clearing it at no rate at all", () => {
+    const over = readings({ consumedShare: 1.6, deliveredShare: 0.9 });
+    expect(
+      readsHealthy(
+        withBurnedCents(over, 100_000, 0, false),
+        DEFAULT_CREEP_THRESHOLDS,
+      ),
+    ).toBe(false);
+  });
+
+  it("clears an overspend once a lower rate brings the burn inside", () => {
+    const over = readings({ consumedShare: 1.6, deliveredShare: 0.9 });
+    expect(
+      readsHealthy(
+        withBurnedCents(over, 100_000, 60_000, true),
+        DEFAULT_CREEP_THRESHOLDS,
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves the delivery half of the readings alone", () => {
+    const before = readings({ deliveredShare: 0.4, scopeDelivered: true });
+    const moved = withBurnedCents(before, 200_000, 50_000, true);
+    expect(moved.deliveredShare).toBe(0.4);
+    expect(moved.scopeDelivered).toBe(true);
   });
 });
