@@ -37,9 +37,7 @@ import type { RemedySubject } from "./subject";
  * to move it over — the lever is then a scope list to go and size, which the
  * verdict's own blind spots already name.
  */
-export function healthyDeliveredMinutes(
-  subject: RemedySubject,
-): number | null {
+export function healthyDeliveredMinutes(subject: RemedySubject): number | null {
   const { progress } = subject;
   if (progress.totalMinutes <= 0) return null;
 
@@ -54,4 +52,44 @@ export function healthyDeliveredMinutes(
     progress.totalMinutes,
     holds,
   );
+}
+
+/**
+ * The delivery lever: the delivered estimate that would read healthy, and how
+ * much more work that is than has been signed off.
+ *
+ * The difference is the figure to act on. "32h 30m delivered" is a state; "9h
+ * more signed off" is a fortnight's plan, and it is the half a reader puts
+ * against what is actually outstanding.
+ *
+ * It cannot come out below nought, because the search starts where the project
+ * is today — a project already healthy has nothing more to deliver rather than
+ * something to undeliver.
+ *
+ * Both null together when no amount of delivery would do it, which is the usual
+ * answer on a project that is over its contract: the money has gone, and work
+ * is not how it comes back.
+ */
+export type ScopeRemedy = {
+  /** The delivered estimate that would read healthy, in minutes, or null. */
+  readonly deliveredMinutes: number | null;
+  /** How much more that is than is signed off today. Null with no target. */
+  readonly additionalMinutes: number | null;
+};
+
+/**
+ * What delivering more of the agreed work would take.
+ *
+ * One call over the subject, so the target and the difference are two readings
+ * of one search.
+ */
+export function scopeRemedy(subject: RemedySubject): ScopeRemedy {
+  const target = healthyDeliveredMinutes(subject);
+
+  if (target === null)
+    return { deliveredMinutes: null, additionalMinutes: null };
+  return {
+    deliveredMinutes: target,
+    additionalMinutes: target - subject.progress.deliveredMinutes,
+  };
 }
