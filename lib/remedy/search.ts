@@ -1,0 +1,79 @@
+/**
+ * Finding the smallest change that satisfies a test, by asking the test.
+ *
+ * Every remedy in this folder is the same shape of question: what is the least
+ * this number has to move before the project reads healthy? The tempting way
+ * to answer it is algebra — rearrange the classifier's comparisons, solve for
+ * the input, print the result. That answer is wrong in two ways that matter.
+ *
+ * It is wrong at the boundary, because the thresholds are inclusive. A project
+ * whose burn lands exactly on four fifths of its contract is still `watch`, so
+ * a remedy that solved for equality would hand back a figure that changes
+ * nothing — and the figure it hands back is the one somebody puts in front of
+ * a client.
+ *
+ * And it is wrong whenever the classifier is not a formula. Delivering the last
+ * line of a scope list does not merely raise a share: it flips `scopeDelivered`,
+ * which stops the nearly-spent comparison firing at all. No rearrangement of
+ * the inequality finds that, because it is not in the inequality.
+ *
+ * So nothing here rearranges anything. The levers hand over a monotone test —
+ * "would the verdict read healthy if this number were n" — and these three
+ * functions walk it. The answer cannot disagree with the verdict it was found
+ * from, because finding it consisted of asking the verdict.
+ *
+ * Monotonicity is the one thing a caller has to be right about, and it is the
+ * caller's to argue: each lever's file says why its own test only ever crosses
+ * from false to true once. Handed a test that wobbles, a bisection returns
+ * *a* crossing rather than the first, which is why the property is asserted
+ * where it can be reasoned about rather than checked here, where it cannot.
+ */
+
+/**
+ * How many times a bracket may double before giving up.
+ *
+ * Sixty-four doublings from a cent passes every finite amount of money, so the
+ * limit is not really a bound on the search — it is a bound on a search that
+ * is never going to succeed. A ceiling of nought, which a threshold hand-set to
+ * nothing produces, makes the test false at every price there is; without a
+ * limit the loop would run until the doubling overflowed into infinity and the
+ * comparison started answering nonsense.
+ *
+ * Returning null after a fixed number of tries says "no amount of this would
+ * do it", which is the honest reading and a sentence a panel can print.
+ */
+export const BRACKET_LIMIT = 64;
+
+/**
+ * An integer at or above `from` where the test holds, found by doubling.
+ *
+ * The upper half of an exponential search, and the reason the levers need no
+ * closed form for their answers. Bisection has to start from a pair that
+ * brackets the crossing, and the lower end is always known — it is where the
+ * number sits today, which is a value the test fails — while the upper end is
+ * exactly the figure being looked for. Doubling finds one in logarithmically
+ * many tries without anybody having to know how far away it is.
+ *
+ * The steps are `from`, `from + 1`, `from + 2`, `from + 4`: offsets from the
+ * start rather than a value that doubles, so the walk cannot drift away from a
+ * `from` that is negative or nought and the first few tries are the ones most
+ * likely to succeed. The result is not the answer — it is only known to be at
+ * or past it — and `smallestHolding` is what turns it into one.
+ *
+ * Null when the limit runs out, which means no reachable value satisfies the
+ * test. That is a real state rather than a failure: a project whose tolerance
+ * has been set to nothing cannot be priced back to healthy at any figure.
+ */
+export function bracketUp(
+  from: number,
+  holds: (value: number) => boolean,
+  limit: number = BRACKET_LIMIT,
+): number | null {
+  let offset = 1;
+  for (let tries = 0; tries <= limit; tries += 1) {
+    const at = tries === 0 ? from : from + offset;
+    if (holds(at)) return at;
+    offset *= 2;
+  }
+  return null;
+}
