@@ -1,4 +1,5 @@
 import { formatCents } from "@/lib/money";
+import type { PanelFigure } from "@/lib/projects/figure";
 import type { PriceRemedy } from "@/lib/remedy/price";
 import type { Remedies } from "@/lib/remedy/remedies";
 
@@ -103,4 +104,43 @@ export function describePriceRemedy(
     return `No price has been agreed on this project, so the whole of it. The hours already logged do not change; what changes is that there is finally a figure to measure them against.`;
   }
   return `${formatCents(remedy.additionalCents)} more than the ${formatCents(contractedCents)} agreed. The hours already logged do not change — what changes is the price they are measured against.`;
+}
+
+/**
+ * What stands in the value column when a lever has no answer.
+ *
+ * The same two words for all three rows, because they say the same thing and a
+ * reader scanning the column should not have to read three phrasings of it. The
+ * row's note is where the three differ — a price nothing can clear and an
+ * overspend no delivery can undo are different facts with different things to
+ * do about them, and neither is a figure.
+ *
+ * Words rather than a dash, which would read as a figure the panel failed to
+ * work out rather than a change that does not exist.
+ */
+export const NO_REMEDY_VALUE = "Nothing would";
+
+/**
+ * The repricing, as a line of the panel.
+ *
+ * The target in the value column and the difference in the note, which is the
+ * way round the panel's other figures go: the value is what the engagement
+ * would be worth, and how far that is from today is the sentence under it.
+ *
+ * The label says "contract value" rather than "price" because that is the field
+ * it is a figure for. A reader who decides to act on this row is going to open
+ * the project form and look for the words on it.
+ */
+export function priceRemedyFigure(
+  remedy: PriceRemedy,
+  contractedCents: number,
+): PanelFigure {
+  return {
+    label: "Contract value",
+    value:
+      remedy.contractedCents === null
+        ? NO_REMEDY_VALUE
+        : formatCents(remedy.contractedCents),
+    note: describePriceRemedy(remedy, contractedCents),
+  };
 }
