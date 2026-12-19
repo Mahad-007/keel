@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { BRACKET_LIMIT, bracketUp, smallestHolding } from "./search";
+import {
+  BRACKET_LIMIT,
+  bracketUp,
+  largestHolding,
+  smallestHolding,
+} from "./search";
 
 /** A test that holds from `at` upwards, counting how often it was asked. */
 function atLeast(at: number) {
@@ -108,5 +113,55 @@ describe("smallestHolding", () => {
 
   it("works over negative values, where the midpoint rounds downwards", () => {
     expect(smallestHolding(-50, 50, (n) => n >= -13)).toBe(-13);
+  });
+});
+
+describe("largestHolding", () => {
+  it("finds the last integer the test holds at", () => {
+    expect(largestHolding(0, 100, (n) => n <= 37)).toBe(37);
+  });
+
+  it("answers the top of the range when the test holds throughout", () => {
+    expect(largestHolding(0, 100, () => true)).toBe(100);
+  });
+
+  it("answers the bottom when only the bottom holds", () => {
+    expect(largestHolding(0, 100, (n) => n <= 0)).toBe(0);
+  });
+
+  it("answers a single-value range the test holds at", () => {
+    expect(largestHolding(7, 7, (n) => n === 7)).toBe(7);
+  });
+
+  it("refuses a range nothing in it satisfies", () => {
+    expect(largestHolding(1, 100, (n) => n <= 0)).toBeNull();
+  });
+
+  it("refuses an empty range rather than guessing", () => {
+    expect(largestHolding(10, 9, () => true)).toBeNull();
+  });
+
+  it("tries the bottom before anything else", () => {
+    const asked: number[] = [];
+    largestHolding(0, 1000, (n) => {
+      asked.push(n);
+      return false;
+    });
+    expect(asked).toEqual([0]);
+  });
+
+  it("narrows a two-value range rather than re-asking the one it has", () => {
+    expect(largestHolding(0, 1, (n) => n <= 0)).toBe(0);
+    expect(largestHolding(0, 1, () => true)).toBe(1);
+  });
+
+  it("narrows a rate range in a few dozen calls", () => {
+    let asked = 0;
+    const found = largestHolding(0, 1_000_000, (n) => {
+      asked += 1;
+      return n <= 1;
+    });
+    expect(found).toBe(1);
+    expect(asked).toBeLessThan(40);
   });
 });
