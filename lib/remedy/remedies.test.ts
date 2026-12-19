@@ -83,10 +83,6 @@ describe("needsRemedy", () => {
 });
 
 describe("whatWouldItTake", () => {
-  it("carries the verdict the changes would clear", () => {
-    expect(whatWouldItTake(subject()).health).toBe("over");
-  });
-
   it("offers a price, a rate and no amount of delivery on an overspend", () => {
     const remedies = whatWouldItTake(subject());
     // A quarter delivered caps the burn at half the price, so the contract has
@@ -98,7 +94,6 @@ describe("whatWouldItTake", () => {
 
   it("offers all three on a project merely running ahead of its work", () => {
     const remedies = whatWouldItTake(subject({ loggedMinutes: 2_400 }));
-    expect(remedies.health).toBe("watch");
     expect(remedies.price.additionalCents).toBeGreaterThan(0);
     expect(remedies.rate.reductionCents).toBeGreaterThan(0);
     expect(remedies.scope.additionalMinutes).toBeGreaterThan(0);
@@ -108,7 +103,6 @@ describe("whatWouldItTake", () => {
     const remedies = whatWouldItTake(
       subject({ loggedMinutes: 1_000, deliveredMinutes: 600 }),
     );
-    expect(remedies.health).toBe("healthy");
     expect(remedies.price.additionalCents).toBe(0);
     expect(remedies.rate.reductionCents).toBe(0);
     expect(remedies.scope.additionalMinutes).toBe(0);

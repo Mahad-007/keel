@@ -30,7 +30,6 @@ const AT_150 = { cents: 15_000, source: "project" } as const;
 /** A set of answers with every lever reachable, overridable one at a time. */
 function remedies(fields: Partial<Remedies> = {}): Remedies {
   return {
-    health: "watch",
     price: { contractedCents: 2_000_001, additionalCents: 1_000_001 },
     rate: { rateCents: 7_999, reductionCents: 7_001 },
     scope: { deliveredMinutes: 540, additionalMinutes: 240 },

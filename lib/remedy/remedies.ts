@@ -1,8 +1,4 @@
-import {
-  classifyScopeCreep,
-  creepReasons,
-  type ScopeHealth,
-} from "@/lib/scope-creep";
+import { classifyScopeCreep, creepReasons } from "@/lib/scope-creep";
 
 import { priceRemedy, type PriceRemedy } from "./price";
 import { rateRemedy, type RateRemedy } from "./rate";
@@ -68,11 +64,6 @@ export function contractIsOverspent(subject: RemedySubject): boolean {
  * position and whether the work was going to land anyway. The calculator's job
  * is to put the three figures side by side; the choice is the reader's.
  *
- * The verdict rides along with them, for the reason `CreepAssessment` carries
- * its thresholds: a remedy is a change *back from* something, and a panel that
- * had to resolve the verdict itself could show "what would clear this" under a
- * banner that said something else. One reading of one project.
- *
  * Every lever is searched even where another one is hopeless, because a lever
  * with no answer is itself worth printing. A project whose overspend no amount
  * of delivery can fix should be told so, next to the price that would — the
@@ -80,8 +71,6 @@ export function contractIsOverspent(subject: RemedySubject): boolean {
  * land.
  */
 export type Remedies = {
-  /** The verdict these changes would clear, or null if none was reached. */
-  readonly health: ScopeHealth | null;
   /** What raising the contract value would take. */
   readonly price: PriceRemedy;
   /** What lowering the hourly rate would take. */
@@ -97,10 +86,14 @@ export type Remedies = {
  * — the levers share the readings, the thresholds and the burn, and three
  * separate calls is how a page comes to show a repricing worked out against one
  * set of thresholds beside a delivery figure worked out against another.
+ *
+ * It does not carry the verdict it is a remedy for. Three callers wanted it and
+ * none of them read it: the panel's own visibility is `needsRemedy`, and the one
+ * sentence that turns on how bad things are needs `contractIsOverspent` rather
+ * than a band. A field nothing reads is a field that can quietly go wrong.
  */
 export function whatWouldItTake(subject: RemedySubject): Remedies {
   return {
-    health: classifyScopeCreep(subject.readings, subject.thresholds),
     price: priceRemedy(subject),
     rate: rateRemedy(subject),
     scope: scopeRemedy(subject),

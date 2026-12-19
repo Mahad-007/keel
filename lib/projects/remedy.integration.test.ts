@@ -132,7 +132,7 @@ describe("the calculator over real rows", () => {
     );
 
     const remedies = await remediesFor(project.id);
-    expect(remedies.health).toBe("over");
+    expect(needsRemedy(await subjectFor(project.id))).toBe(true);
     expect(remedies.rate.rateCents).toBeLessThan(20_000);
   });
 
