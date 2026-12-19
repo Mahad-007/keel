@@ -79,3 +79,42 @@ export function bracketUp(
   }
   return null;
 }
+
+/**
+ * The smallest integer in `[lo, hi]` where the test holds, or null if none
+ * does.
+ *
+ * The half of the search that produces the figure a reader is shown. The
+ * bracket establishes that somewhere at or below `hi` the test turns true;
+ * this finds where, and "where" is the whole answer — a remedy is not a price
+ * that works, it is the *lowest* price that works, because the difference
+ * between the two is money somebody is asking a client for and cannot justify.
+ *
+ * It assumes the test crosses from false to true exactly once over the range.
+ * That is the levers' property to argue and they each argue it; handed a test
+ * that crosses twice this returns a crossing rather than the first one, which
+ * is why the assumption is stated rather than checked.
+ *
+ * `hi` is tried before anything else, so a range the test never satisfies
+ * costs one call and comes back null rather than an off-by-one dressed up as
+ * an answer. The bisection that follows holds the invariant that the test
+ * holds at `high` and has not been seen to hold below `low`, which is what
+ * makes the value it converges on the first one.
+ */
+export function smallestHolding(
+  lo: number,
+  hi: number,
+  holds: (value: number) => boolean,
+): number | null {
+  if (hi < lo) return null;
+  if (!holds(hi)) return null;
+
+  let low = lo;
+  let high = hi;
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (holds(mid)) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
