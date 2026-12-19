@@ -7,7 +7,7 @@ import {
   type CreepReadings,
 } from "@/lib/scope-creep";
 
-import { healthyRateCents } from "./rate";
+import { healthyRateCents, rateRemedy } from "./rate";
 import type { RemedySubject } from "./subject";
 
 /**
@@ -129,5 +129,41 @@ describe("healthyRateCents", () => {
 
   it("has no answer with no price for the burn to be a share of", () => {
     expect(healthyRateCents(subject({ contractedCents: 0 }))).toBeNull();
+  });
+});
+
+describe("rateRemedy", () => {
+  it("reports the target and how far it is below the rate today", () => {
+    expect(rateRemedy(subject())).toEqual({
+      rateCents: 7_999,
+      reductionCents: 7_001,
+    });
+  });
+
+  it("gives up nothing on a project that already reads healthy", () => {
+    expect(rateRemedy(subject({ loggedMinutes: 600 }))).toEqual({
+      rateCents: 15_000,
+      reductionCents: 0,
+    });
+  });
+
+  it("names a write-off as nothing an hour rather than as no answer", () => {
+    expect(rateRemedy(subject({ contractedCents: 1 }))).toEqual({
+      rateCents: 0,
+      reductionCents: 15_000,
+    });
+  });
+
+  it("drops both figures when no row holds a rate to lower", () => {
+    expect(
+      rateRemedy({ ...subject(), rate: { cents: 0, source: "none" } }),
+    ).toEqual({ rateCents: null, reductionCents: null });
+  });
+
+  it("drops both figures with no hours for a rate to value", () => {
+    expect(rateRemedy(subject({ loggedMinutes: 0 }))).toEqual({
+      rateCents: null,
+      reductionCents: null,
+    });
   });
 });
