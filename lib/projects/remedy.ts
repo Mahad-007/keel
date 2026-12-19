@@ -1,12 +1,13 @@
 import { formatMinutes } from "@/lib/minutes";
 import { formatCents } from "@/lib/money";
-import type { PanelFigure } from "@/lib/projects/figure";
 import type { EffectiveRate } from "@/lib/rates";
 import type { PriceRemedy } from "@/lib/remedy/price";
 import type { RateRemedy } from "@/lib/remedy/rate";
 import { contractIsOverspent, type Remedies } from "@/lib/remedy/remedies";
 import type { ScopeRemedy } from "@/lib/remedy/scope";
 import type { RemedySubject } from "@/lib/remedy/subject";
+
+import type { PanelFigure } from "./figure";
 
 /**
  * The calculator in words: three figures, each with the sentence that makes it
