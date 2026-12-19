@@ -63,7 +63,7 @@ as an atomic commit and what does not.
 - [x] **Day 041** — Weekly digest generation: a pure function producing a summary of at-risk projects, tested against fixtures.
 - [x] **Day 042** — Digest rendering as both HTML and plain text, with a preview route.
 - [x] **Day 043** — Scope creep attribution: which deliverables consumed the overage, ranked.
-- [ ] **Day 044** — "What would it take" calculator: the rate or scope change that would bring a flagged project back to healthy.
+- [x] **Day 044** — "What would it take" calculator: the rate or scope change that would bring a flagged project back to healthy.
 - [ ] **Day 045** — Historical accuracy report: how well past estimates predicted actual time, per client.
 
 ## Phase 5 — Change orders (46–55)
