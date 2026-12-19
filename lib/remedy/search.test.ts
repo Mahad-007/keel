@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BRACKET_LIMIT, bracketUp } from "./search";
+import { BRACKET_LIMIT, bracketUp, smallestHolding } from "./search";
 
 /** A test that holds from `at` upwards, counting how often it was asked. */
 function atLeast(at: number) {
@@ -59,5 +59,54 @@ describe("bracketUp", () => {
 
   it("reaches past every amount of money in sixty-four doublings", () => {
     expect(bracketUp(1, (n) => n >= 1e15, BRACKET_LIMIT)).not.toBeNull();
+  });
+});
+
+describe("smallestHolding", () => {
+  it("finds the first integer the test holds at", () => {
+    expect(smallestHolding(0, 100, (n) => n >= 37)).toBe(37);
+  });
+
+  it("answers the bottom of the range when the test holds throughout", () => {
+    expect(smallestHolding(5, 100, () => true)).toBe(5);
+  });
+
+  it("answers the top when only the top holds", () => {
+    expect(smallestHolding(0, 100, (n) => n >= 100)).toBe(100);
+  });
+
+  it("answers a single-value range the test holds at", () => {
+    expect(smallestHolding(7, 7, (n) => n === 7)).toBe(7);
+  });
+
+  it("refuses a range nothing in it satisfies", () => {
+    expect(smallestHolding(0, 100, (n) => n >= 101)).toBeNull();
+  });
+
+  it("refuses an empty range rather than guessing", () => {
+    expect(smallestHolding(10, 9, () => true)).toBeNull();
+  });
+
+  it("tries the top before anything else, so a hopeless range is one call", () => {
+    const asked: number[] = [];
+    smallestHolding(0, 1000, (n) => {
+      asked.push(n);
+      return false;
+    });
+    expect(asked).toEqual([1000]);
+  });
+
+  it("narrows a cent range in a few dozen calls rather than a million", () => {
+    let asked = 0;
+    const found = smallestHolding(0, 1_000_000, (n) => {
+      asked += 1;
+      return n >= 999_999;
+    });
+    expect(found).toBe(999_999);
+    expect(asked).toBeLessThan(40);
+  });
+
+  it("works over negative values, where the midpoint rounds downwards", () => {
+    expect(smallestHolding(-50, 50, (n) => n >= -13)).toBe(-13);
   });
 });
